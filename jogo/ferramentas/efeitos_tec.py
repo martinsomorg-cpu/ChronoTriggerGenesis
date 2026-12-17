@@ -1,7 +1,7 @@
-"""Parte 12: efeitos visuais das tecnicas, gravados do SNES (out/sn_ef30.py -> out/ef30/ROTULO.pkl) e convertidos em sprites do Mega Drive.
+"""Parte 12: efeitos visuais das tecnicas, gravados do SNES (make_captures.py -> out/ef30/ROTULO.pkl) e convertidos em sprites do Mega Drive.
 Cada quadro guarda so os sprites do efeito (paletas que nao estavam na tela antes do A e desenhos que nao sao de heroi nem de inimigo),
 na posicao relativa ao alvo (pes do inimigo que pisca, paleta 4 do SNES). As cores vao para a paleta 3 (a do Hero1, fixa em todas as cenas).
-Uso: python ferramentas/efeitos_tec.py  -> res/efeitos_tec.bin, src/efeitos_tec.h e out/ef30_folha_*.png"""
+Uso: python ferramentas/efeitos_tec.py  -> out/ef30_folha_*.png (folhas para conferir); python ferramentas/efeitos_tec.py gera  -> src/efeitos_tec.c e src/efeitos_tec.h"""
 import pickle, sys
 from pathlib import Path
 import numpy as np

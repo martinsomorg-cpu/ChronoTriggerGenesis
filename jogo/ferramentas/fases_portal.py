@@ -1,6 +1,6 @@
 """Grava do proprio jogo (nucleo de teste) os recortes do redemoinho do portal em cada fase das cores (88 20 1e 04).
 No cartucho o jogo so manda a fase certa (objetos.c, fase_pronta). Roda a historia ate 600 d.C. (out/t12.py) com rec_grava = 1.
-Saida: ferramentas/fases_portal.pkl, {(cena, elenco): [n, fase...]} em u32, lido pelo converter.py. Depois: conv_e_monta."""
+Saida: ferramentas/fases_portal.pkl, {(cena, elenco): [n, fase...]} em u32, lido pelo converter.py. Depois: compilar.cmd."""
 import sys, pickle
 from pathlib import Path
 RAIZ = Path(__file__).resolve().parent.parent

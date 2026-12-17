@@ -36,7 +36,7 @@ The whole prologue can be played, and a test bot plays it from start to finish:
 | World map | 1000 AD and 600 AD, with scrolling, entrances, place names and music by region |
 | Battle | ATB gauge, attack, damage and healing techs, dual techs, items, messages, EXP, tech points, level up and the Yakra boss |
 | Menu | Status, equipment, items, techs, settings and party swap; shops (buy and sell) |
-| Chests | The 26 chests of the converted scenes, read from the ROM's chest table. 22 were checked in the game; the 4 in the scenes added last were not yet |
+| Chests | The 25 chests of the converted scenes, read from the ROM's chest table (it has 26 entries for these scenes; the one in scene 12 is not a drawn chest). 22 were checked in the game; the 3 in scenes 13, 14 and 51 were not yet |
 | Music and sound | Converted to the YM2612 + PSG (XGM2 driver). Each song is checked against a recording of the SNES before it goes in |
 
 What is different because it is a Genesis:
@@ -67,8 +67,8 @@ Windows only (the build scripts are `.cmd`). Full instructions in **[HOW_TO_USE.
 2. Put your ROM at `jogo\dados_privados\rom.sfc` (create the `dados_privados` folder).
 3. From the `jogo\` folder: `python ferramentas\make_captures.py` runs the original in the background and makes every capture the converters need (3 to 4 minutes).
 4. Still in `jogo\`: `python ferramentas\gravar_efeitos.py tudo`, then `python ferramentas\so_efeitos.py demo` and `python ferramentas\so_efeitos.py voo`, to record the sound effects of the original.
-5. `compilar.cmd`: converts everything and builds the ROM (25 to 40 minutes on a 28-core PC the first time; longer on a smaller one).
-6. `Jogar.cmd`: plays it in BlastEm.
+5. `.\compilar.cmd`: converts everything and builds the ROM (24 to 36 minutes the first time, measured on a 28-core PC; longer on a smaller one).
+6. `.\Jogar.cmd`: plays it in BlastEm.
 
 ## Controls
 
@@ -80,6 +80,7 @@ On the BlastEm keyboard:
 | `A` | Talk, confirm |
 | Hold `S` | Run |
 | `Q` | Menu (the Genesis X button) |
+| `S` in the menu | Back; it also closes the menu, as `Q` does |
 | `Enter` | START |
 | Hold `S` while powering on | Sound test screen |
 
@@ -90,7 +91,7 @@ The menu needs a 6-button pad, which is the BlastEm default. In another emulator
 - **Engine (`jogo\src\`)**: C on SGDK. It interprets the game's original event script commands, so scenes, dialogue, chests and battles follow the game's own logic, and draws them with the Genesis hardware.
 - **Converters (`jogo\ferramentas\`)**: read backgrounds, collision, characters, scripts, text, chests, enemies, techs and music straight from your ROM and turn them into Genesis data.
 - **Captures**: some screens are learned by watching the original run in an emulator. `make_captures.py` makes all of them from your ROM, by script.
-- **Checkers**: the original and the port run side by side with the same button presses, and image, position and sound are compared frame by frame (`comparar_abertura.py`, `comparar_quarto.py`, `passeio.py` and the walk scripts in `jogo/testes/`). `igual_rom.py` compares two builds of ours, and `jogo/testes/cadeias.sh` plays the whole prologue on our ROM to catch regressions. Each recipe has its checker; what was not compared yet is listed in ROADMAP.md.
+- **Checkers**: our ROM is played with the same button presses as the original and compared with it: frame by frame in the intro (`comparar_abertura.py`, against saved pictures of the original) and in the bedroom (`comparar_quarto.py`, both ROMs), and by photos and positions in the walk scripts of `jogo/testes/`. `passeio.py` walks the original to save the starting states and reference pictures, and `comparar_som.py` and `comparar_efeitos.py` compare the music and the sound effects with recordings of the original. `igual_rom.py` compares two builds of ours, and `jogo/testes/cadeias.sh` plays the whole prologue on our ROM to catch regressions. Each recipe has its checker; what was not compared yet is listed in ROADMAP.md.
 
 [PLANO.md](PLANO.md) explains the method, the recipes and what was learned along the way (in Portuguese). [CONTINUING.md](CONTINUING.md) is the step-by-step guide for going past the prologue.
 

@@ -5,4 +5,4 @@
 
 Everything else is under the MIT license in [LICENSE](LICENSE).
 
-Not included (each user downloads them): SGDK itself, the libretro cores (Snes9x, Genesis Plus GX), BlastEm, Python, NumPy and Pillow.
+Not included (each user downloads them): SGDK itself, the libretro cores (Snes9x, Genesis Plus GX), BlastEm, Python, NumPy, Pillow, Java and Git for Windows.

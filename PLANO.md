@@ -175,11 +175,11 @@ O jogo foi dividido em partes, uma sessão por parte. As primeiras constroem os 
 
 ## 7. Rotina de toda sessão
 
-1. Ler **só**: este plano (seções 1, 2 e a linha da sessão), `jogo\LEIA-ME.md` e os arquivos que vai mexer.
+1. Ler **só**: este plano (seções 1 e 2), `jogo\LEIA-ME.md` e os arquivos que vai mexer.
 2. Rodar o original no trecho da sessão e guardar as imagens de gabarito.
 3. Converter as cenas, jogar com o robô, comparar lado a lado e corrigir o que diferir.
 4. Pedir o teste do autor com uma lista curta do que olhar.
-5. Fechar: atualizar `LEIA-ME.md`, marcar a sessão na seção 9 e guardar uma cópia da ROM em `jogo\entregas\`.
+5. Fechar: atualizar `LEIA-ME.md`, atualizar o `ROADMAP.md` e guardar uma cópia da ROM em `jogo\entregas\`.
 
 **Para gastar pouco:**
 - Teste completo só no fim; durante o trabalho, só o trecho mexido.

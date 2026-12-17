@@ -13,13 +13,13 @@ Motor em C (SGDK) e ferramentas em Python para portar o Chrono Trigger (SNES) pa
 | [Git for Windows](https://gitforwindows.org) | qualquer | pelo Git Bash, que roda os testes `.sh` (`testes\cadeias.sh`...). Não precisa para montar e jogar |
 | Java | 8 ou mais novo | no PATH (o SGDK usa para o som) |
 | [SGDK](https://github.com/Stephane-D/SGDK/releases) | 2.11, o pacote para Windows | `ferramentas\SGDK-2.11\` (dentro dela ficam `bin`, `inc`, `lib`...) |
-| [Núcleos libretro](https://buildbot.libretro.com/nightly/windows/x86_64/latest/) | `snes9x_libretro.dll` e `genesis_plus_gx_libretro.dll`, 64 bits. Testado com o Snes9x 1.63 (f79edac) e o Genesis Plus GX 1.7.4 (51348f6). Vêm em `.zip`: extraia o `.dll` | `ferramentas\emulador-teste\` (os conversores e os testes rodam as duas ROMs por eles, sem janela) |
+| [Núcleos libretro](https://buildbot.libretro.com/nightly/windows/x86_64/latest/) | `snes9x_libretro.dll` e `genesis_plus_gx_libretro.dll`, 64 bits. Testado com o Snes9x 1.63 (f79edac) e o Genesis Plus GX 1.7.4 (51348f6); SHA-1 dos arquivos testados: `f11612f50d841710b5b03a44bbe37c00f913e617` e `beb7fceea870cc5d0c3de7f82c96278ce4ad2a89`. O link tem as versões mais recentes, que podem ser mais novas. Vêm em `.zip`: extraia o `.dll` | `ferramentas\emulador-teste\` (os conversores e os testes rodam as duas ROMs por eles, sem janela) |
 | [BlastEm](https://www.retrodev.com/blastem/) | 0.6.2, win32 | `ferramentas\blastem\blastem-win32-0.6.2\` (para jogar) |
 
-Ponha a pasta num caminho curto, sem espaço nem acento, como `C:\ctg\` (caminho com espaço não foi testado). A pasta fica assim:
+Baixe a pasta com `git clone https://github.com/martinsomorg-cpu/ChronoTriggerGenesis C:\ctg` (ou, no GitHub, Code → Download ZIP, e extraia). Use um caminho curto, sem espaço nem acento, como `C:\ctg\` (caminho com espaço não foi testado). A pasta fica assim:
 
 ```
-ChronoTriggerGenesis\
+ctg\
   COMO_USAR.md   PLANO.md
   ferramentas\   SGDK-2.11\  emulador-teste\  blastem\      <- você instala
   referencia\gabarito\                                      <- suas capturas do original (passo 3)
@@ -122,7 +122,7 @@ Sai `jogo\jogo.bin`. Para só recompilar o C, sem refazer os dados:
 .\Jogar.cmd
 ```
 
-No teclado do BlastEm: setas andam, `A` fala e confirma, `S` segurado corre, `Q` abre o menu (o botão X do Mega Drive; precisa do controle de 6 botões, o padrão do BlastEm), `Enter` é o START. Segurando `S` ao ligar abre a tela de sons. O `Jogar.cmd` toca o `jogo.bin`, que o `compilar.cmd` e o `monta.cmd` atualizam.
+No teclado do BlastEm: setas andam, `A` fala e confirma, `S` segurado corre, `Q` abre o menu (o botão X do Mega Drive; precisa do controle de 6 botões, o padrão do BlastEm), `Enter` é o START. No menu, `S` volta e fecha. Segurando `S` ao ligar abre a tela de sons. O `Jogar.cmd` toca o `jogo.bin`, que o `compilar.cmd` e o `monta.cmd` atualizam.
 
 ## 7. Como continuar
 
@@ -153,7 +153,7 @@ Em 17/12/2026 esta pasta foi copiada para um lugar vazio e recebeu só o SGDK, o
 Ela não sai byte a byte igual à nossa, nem pode sair. As gravações do chip de som (os efeitos gravados na Feira, a música da abertura com as gaivotas, a música 33) dependem da história do chip, e outro caminho muda um pouco essa história. As telas do menu saem de um estado com a mesma cena e o mesmo grupo, mas com HP diferente (sorteio das lutas). O `fases_portal.pkl` não é feito aqui (veja o ROADMAP.md). O `igual_rom.py` contra a nossa ROM: a imagem é igual em 12.449 de 12.480 quadros da demonstração e em 4.747 de 4.980 até o quarto. Os quadros diferentes são de duas cenas sem controle que a nossa pasta guarda num cache antigo; as mesmas cenas saem iguais com estas capturas e com as nossas. O som difere 1,6 a 2,0 dB em média.
 
 
-O mesmo teste foi repetido em 17/12/2026, de cópias novas dos commits `b55240b` e `2557ce0` (a conferência da ROM e depois as correções de uma revisão independente): mesmo resultado nas duas, e a ROM saiu igual byte a byte à da primeira vez (16.646.144 bytes, SHA-1 começando com `d5c65b2d`): duas montagens do zero dão a mesma ROM. Depois, `bash testes/cadeias.sh` jogou o prólogo inteiro sozinho (2 min 42 s).
+O mesmo teste foi repetido em 17/12/2026, de cópias novas dos commits `b55240b` e `2557ce0` (a conferência da ROM e depois as correções de uma revisão independente): mesmo resultado nas duas, e a ROM saiu igual byte a byte à da primeira vez (16.646.144 bytes, SHA-1 `d5c65b2def817c02ce58f4a16680eabb77ba35e7`; para ver o da sua, no PowerShell, na pasta `jogo\`: `Get-FileHash -Algorithm SHA1 jogo.bin`): duas montagens do zero no mesmo PC, com as versões dos núcleos do passo 1, dão a mesma ROM. Com outras versões dos núcleos a ROM pode sair diferente (não testado). Depois, `bash testes/cadeias.sh` jogou o prólogo inteiro sozinho (2 min 42 s).
 
 ## Créditos
 

@@ -24,7 +24,7 @@ From then on, every change is compared with this baseline and with the original.
 
 ## 1. First: make room on the cartridge
 
-The prologue ROM already uses about **15.9 of the 16 MB** the build accepts (15.88 MB when built from scratch from this repository):
+The prologue ROM built from scratch from this repository takes **15.88 of the 16 MB** the build accepts. Measured from the author's build (15.6 MB):
 
 | What | Space |
 | --- | --- |
@@ -32,12 +32,14 @@ The prologue ROM already uses about **15.9 of the 16 MB** the build accepts (15.
 | Scenes: maps, graphics, scripts, text and effects of the prologue | about 7.3 MB |
 | The 27 songs (XGM2, mostly sampled sound) | about 4.2 MB, roughly 160 KB per song |
 | The intro "tapes" (title, attract demo, flight, time tunnel) and the game menu | about 2.1 MB |
+| Unused at the end of the scene banks (512 KB each, not filled to the end) | about 1.5 MB |
 
 `ferramentas/cartucho.py` stops the build past 16 MB (`cartucho: over 16 MB`), because the test emulator core no longer sees the banks above it. So **the first job of anyone who continues is to free space**; no new chapter fits before that. The numbers of each build are in `out\secoes.txt` and `out\cartucho.json`.
 
 Where the space can come from (none of this is implemented; the savings are estimates):
 
 - **Compress the graphics and maps.** Today `converter.py` writes the tiles and maps of every scene as plain C arrays (`src/dados*.c`, one file per bank) with no compression. SGDK has decompressors on the console side (LZ4W, fast; APLIB, smaller) and its `rescomp` tool can produce compressed tilesets and maps. Two ways: make the converter emit `.res` entries with compression for `rescomp`, or compress the arrays in Python in a format SGDK unpacks and call the unpacker when a scene loads (the scene loader is in `src/main.c` and `src/tela.c`; the bank switching in `src/bancos.c`). Watch the RAM: unpacking needs a buffer, and VRAM uploads happen while the screen is off. This is likely the biggest saving.
+- **Use the free ends of the scene banks.** About 1.5 MB is unused at the ends of the scene banks. Today only the end of the last one takes songs (`cartucho.py`); songs that fit could go into the others too (not tried).
 - **Make the songs smaller.** Most of each song is sampled sound (`ferramentas/amostras.py`, called by `musica.py`; the songs are packed by `empacota.py` and glued at the end of the ROM by `cartucho.py junta`). Share instruments between songs, shorten the samples, loop instead of storing long passages, and move more instruments to pure FM (`timbres.py`). Every song changed this way has to pass its checker again (`python ferramentas/padrao.py N`) and the human ear.
 - **A bigger cartridge**, only if the two above are not enough: the mapper in `cartucho.py` would have to go past 16 MB, and testing would need an emulator, and a flash cart or real hardware, that support it.
 
@@ -133,7 +135,7 @@ Only buttons, positions, frame counts and memory addresses go in the file, nothi
 python ferramentas\receita.py N
 ```
 
-The choices are saved in `ferramentas/receitas/NN.json` (delete it to start over). Then add `N` to `USADAS` in `ferramentas/musica.py` and rebuild. It must pass `python ferramentas/padrao.py N` and the human ear. Mind the space (section 1): each song costs about 200 KB today.
+The choices are saved in `ferramentas/receitas/NN.json` (delete it to start over). Then add `N` to `USADAS` in `ferramentas/musica.py` and rebuild. It must pass `python ferramentas/padrao.py N` and the human ear. Mind the space (section 1): each song costs about 160 KB today.
 
 **Sound effects.** Add the scene to `CENAS` in `ferramentas/efeitos.py`, record the effects the new scripts ask for (`python ferramentas/gravar_efeitos.py 61 78 ...`, or `tudo`), rebuild and check with `python ferramentas/comparar_efeitos.py`.
 
@@ -184,7 +186,7 @@ Read first, in this order: CONTINUING.md (the steps), PLANO.md (rules, recipes a
 ROADMAP.md (what is missing) and jogo/FILES.md (what each file does). Read only the parts of the code you will change.
 
 Rules:
-- Before any new chapter, free cartridge space (CONTINUING.md, section 1): the ROM is at 15.9 of 16 MB.
+- Before any new chapter, free cartridge space (CONTINUING.md, section 1): the ROM built from scratch is at 15.88 of 16 MB.
 - Keep a copy of the last good ROM. After every change: python ferramentas/igual_rom.py base.bin out/rom.bin
   for changes that should not show (it covers only the attract demo and the start up to the bedroom),
   and bash testes/cadeias.sh (in Git Bash) to check that the prologue still plays.

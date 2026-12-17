@@ -4,7 +4,7 @@ An engine in C (SGDK) and tools in Python for porting Chrono Trigger (SNES) to t
 
 **There is no game here.** No ROM, graphics, music, text or tables from any game are included. You use your own copy, dumped from your own cartridge, and the converters generate everything on your PC. Do not publish what they generate.
 
-The tools print their messages in Portuguese, and file and folder names are in Portuguese too (`jogo` = game, `ferramentas` = tools, `referencia` = reference, `gabarito` = reference captures, `dados_privados` = private data).
+The setup checks and the main error messages are in English. Most other output of the tools is in Portuguese, and so are the file and folder names (`jogo` = game, `ferramentas` = tools, `referencia` = reference, `gabarito` = reference captures, `dados_privados` = private data).
 
 ## 1. What to install
 
@@ -15,13 +15,13 @@ The tools print their messages in Portuguese, and file and folder names are in P
 | [Git for Windows](https://gitforwindows.org) | any | for Git Bash, which runs the `.sh` tests (`testes\cadeias.sh`...). Not needed to build and play |
 | Java | 8 or newer | on the PATH (SGDK uses it for sound) |
 | [SGDK](https://github.com/Stephane-D/SGDK/releases) | 2.11, the Windows package | `ferramentas\SGDK-2.11\` (`bin`, `inc`, `lib`... go inside it) |
-| [libretro cores](https://buildbot.libretro.com/nightly/windows/x86_64/latest/) | `snes9x_libretro.dll` and `genesis_plus_gx_libretro.dll`, 64-bit. Tested with Snes9x 1.63 (f79edac) and Genesis Plus GX 1.7.4 (51348f6). They come zipped: extract the `.dll` | `ferramentas\emulador-teste\` (the converters and the tests run both ROMs through them, headless) |
+| [libretro cores](https://buildbot.libretro.com/nightly/windows/x86_64/latest/) | `snes9x_libretro.dll` and `genesis_plus_gx_libretro.dll`, 64-bit. Tested with Snes9x 1.63 (f79edac) and Genesis Plus GX 1.7.4 (51348f6); SHA-1 of the tested files: `f11612f50d841710b5b03a44bbe37c00f913e617` and `beb7fceea870cc5d0c3de7f82c96278ce4ad2a89`. The link has the latest builds, which may be newer. They come zipped: extract the `.dll` | `ferramentas\emulador-teste\` (the converters and the tests run both ROMs through them, headless) |
 | [BlastEm](https://www.retrodev.com/blastem/) | 0.6.2, win32 | `ferramentas\blastem\blastem-win32-0.6.2\` (to play) |
 
-Put the folder at a short path without spaces or accents, such as `C:\ctg\` (paths with spaces were not tried). The folder looks like this:
+Get the folder with `git clone https://github.com/martinsomorg-cpu/ChronoTriggerGenesis C:\ctg` (or, on GitHub, Code → Download ZIP, and extract it). Use a short path without spaces or accents, such as `C:\ctg\` (paths with spaces were not tried). The folder looks like this:
 
 ```
-ChronoTriggerGenesis\
+ctg\
   HOW_TO_USE.md   PLANO.md
   ferramentas\   SGDK-2.11\  emulador-teste\  blastem\      <- you install these
   referencia\gabarito\                                      <- your captures of the original (step 3)
@@ -124,7 +124,7 @@ The output is `jogo\jogo.bin`. To only recompile the C code, without regeneratin
 .\Jogar.cmd
 ```
 
-On the BlastEm keyboard: arrows move, `A` talks and confirms, holding `S` runs, `Q` opens the menu (the Genesis X button; it needs a 6-button pad, the BlastEm default), `Enter` is START. Holding `S` while powering on opens the sound test screen. `Jogar.cmd` plays `jogo.bin`, which `compilar.cmd` and `monta.cmd` update.
+On the BlastEm keyboard: arrows move, `A` talks and confirms, holding `S` runs, `Q` opens the menu (the Genesis X button; it needs a 6-button pad, the BlastEm default), `Enter` is START. In the menu, `S` goes back and closes it. Holding `S` while powering on opens the sound test screen. `Jogar.cmd` plays `jogo.bin`, which `compilar.cmd` and `monta.cmd` update.
 
 ## 7. How to keep going
 
@@ -155,7 +155,7 @@ On 17 Dec 2026 this folder was copied to an empty place and got only SGDK, the t
 It is not byte-identical to ours, and cannot be: the recordings of the sound chip (the effects recorded in the fair, the intro song with the seagulls, song 33) depend on the chip's history, which another route changes a little. The menu screens come from a state with the same scene and party but different HP (battle dice), and `fases_portal.pkl` is not made here (see ROADMAP.md). `igual_rom.py` against our ROM: the image is the same in 12,449 of 12,480 frames of the demo and 4,747 of 4,980 up to the bedroom. The frames that differ are two non-interactive scenes that our own folder keeps in an older cache (the same scenes come out the same from these captures and from ours). The sound differs by 1.6 to 2.0 dB on average.
 
 
-The same test was repeated on 17 Dec 2026 from fresh clones of commits `b55240b` and `2557ce0` (the ROM check, then the fixes of an independent review): same result both times, and the ROM came out byte-identical to the first run (16,646,144 bytes, SHA-1 starting `d5c65b2d`): two builds from scratch give the same ROM. `bash testes/cadeias.sh` then played the whole prologue by itself (2 min 42 s).
+The same test was repeated on 17 Dec 2026 from fresh clones of commits `b55240b` and `2557ce0` (the ROM check, then the fixes of an independent review): same result both times, and the ROM came out byte-identical to the first run (16,646,144 bytes, SHA-1 `d5c65b2def817c02ce58f4a16680eabb77ba35e7`; to see yours, in PowerShell, from `jogo\`: `Get-FileHash -Algorithm SHA1 jogo.bin`): two builds from scratch on the same PC, with the core versions of step 1, give the same ROM. With other core versions the ROM may differ (not tried). `bash testes/cadeias.sh` then played the whole prologue by itself (2 min 42 s).
 
 ## Credits
 

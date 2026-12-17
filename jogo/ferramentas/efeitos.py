@@ -29,7 +29,7 @@ RUIDO = .4                                         # ruido do chip no volume 0, 
 def usados():
     r = {i[1] if i[0] == 0xE8 else i[2] for c in CENAS for i in Roteiro(Cena(c).roteiro).cmd.values() if i[0] == 0xE8 or i[0] == 0xEC and i[1] in (0x18, 0x19)}
     fora = {n for n in r if n not in FIXOS and continuo(n)}
-    if fora: print("efeitos que tocam sem parar no SNES, ainda mudos (falta a repeticao):", sorted(fora))
+    if fora: print("effects left silent: they loop in the original (looping is not done yet), or they have no recording:", sorted(fora))
     return sorted((r - fora) | set(FIXOS) | set(BAUS))
 
 

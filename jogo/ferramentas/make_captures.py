@@ -5,9 +5,9 @@ through the prologue and saves the states, photos and recordings where the conve
   jogo/out/snes_bt/, jogo/out/snes_tun/e12720.sta, jogo/out/ef30/*.pkl,
   jogo/dados_privados/som/abertura_gaivotas.wav and jogo/ferramentas/batalha_glifos.npy.
 Nothing taken from the ROM is written in this file: only buttons, positions, frame counts and memory addresses.
-The emulator is deterministic, so the same ROM always gives the same captures.
+The emulator is deterministic, so the same ROM always gives the same captures with the same core versions (HOW_TO_USE.md, step 1).
 
-Usage (from the jogo folder):  python ferramentas/make_captures.py [--out FOLDER] [--from STAGE] [--to STAGE] [--list]
+Usage (from the jogo folder):  python ferramentas/make_captures.py [--out FOLDER] [--from STAGE] [--to STAGE] [--list] [--force] [--help]
   --out    root folder to write to (default: the folder that holds jogo/). The work states are cached in jogo/out/capturas/.
   --from   start at this stage, using the cached states of the stages before it.
   --to     stop after this stage.
@@ -36,7 +36,10 @@ from partitura import ARGS
 
 ROOT = RAIZ.parent
 if "--out" in sys.argv:
-    ROOT = Path(sys.argv[sys.argv.index("--out") + 1]).resolve()
+    _i = sys.argv.index("--out") + 1
+    if _i >= len(sys.argv) or sys.argv[_i].startswith("--"):
+        sys.exit("--out needs a folder, such as: python ferramentas/make_captures.py --out C:/captures")
+    ROOT = Path(sys.argv[_i]).resolve()
 GAB = ROOT / "referencia/gabarito"
 OUT = ROOT / "jogo/out"
 WORK = OUT / "capturas"
