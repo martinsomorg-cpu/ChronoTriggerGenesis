@@ -11,7 +11,8 @@ The tools print their messages in Portuguese, and file and folder names are in P
 | What | Version used | Where to put it |
 |---|---|---|
 | Windows | 11 (10 should work, not tried) | |
-| [Python](https://www.python.org) | 3.14 (the code also parses on 3.10 to 3.13, not run on them) | on the PATH. Then: `pip install numpy pillow` |
+| [Python](https://www.python.org) | 3.14 (the code also parses on 3.10 to 3.13, not run on them) | the 64-bit installer (the emulator cores are 64-bit), on the PATH. Then: `pip install numpy pillow` |
+| [Git for Windows](https://gitforwindows.org) | any | for Git Bash, which runs the `.sh` tests (`testes\cadeias.sh`...). Not needed to build and play |
 | Java | 8 or newer | on the PATH (SGDK uses it for sound) |
 | [SGDK](https://github.com/Stephane-D/SGDK/releases) | 2.11, the Windows package | `ferramentas\SGDK-2.11\` (`bin`, `inc`, `lib`... go inside it) |
 | [libretro cores](https://buildbot.libretro.com/nightly/windows/x86_64/latest/) | `snes9x_libretro.dll` and `genesis_plus_gx_libretro.dll`, 64-bit | `ferramentas\emulador-teste\` (the converters and the tests run both ROMs through them, headless) |
@@ -144,7 +145,7 @@ On the BlastEm keyboard: arrows move, `A` or `D` talks and confirms, holding `S`
 | `ModuleNotFoundError: numpy` (or `PIL`) | `pip install numpy pillow` |
 | `conferir_entradas.py` lists something missing | Follow the line it prints: a program (step 1), a capture (step 3) or the sound effects (step 4) |
 | The build stops with `java` not found | Install Java and put it on the PATH (SGDK uses it for sound) |
-| `cartucho: passou de 16 MB` | The ROM went over 16 MB: see CONTINUING.md, section 1 |
+| `cartucho: over 16 MB` | The ROM went over 16 MB: see CONTINUING.md, section 1 |
 | Anything else | Open an issue on GitHub with the step, the command and the last lines of the error. Never attach the ROM, save states or captures |
 
 ## What was verified in this folder

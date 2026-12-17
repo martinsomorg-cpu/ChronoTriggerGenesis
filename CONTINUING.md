@@ -32,7 +32,7 @@ The prologue ROM already uses about **15.9 of the 16 MB** the build accepts (15.
 | Scenes: maps, graphics, scripts, text and effects of the prologue | about 7.3 MB |
 | The 32 songs (XGM2, mostly sampled sound) | about 6.3 MB, roughly 200 KB per song |
 
-`ferramentas/cartucho.py` stops the build past 16 MB (`cartucho: passou de 16 MB`), because the test emulator core no longer sees the banks above it. So **the first job of anyone who continues is to free space**; no new chapter fits before that. The numbers of each build are in `out\secoes.txt` and `out\cartucho.json`.
+`ferramentas/cartucho.py` stops the build past 16 MB (`cartucho: over 16 MB`), because the test emulator core no longer sees the banks above it. So **the first job of anyone who continues is to free space**; no new chapter fits before that. The numbers of each build are in `out\secoes.txt` and `out\cartucho.json`.
 
 Where the space can come from (none of this is implemented; the savings are estimates):
 

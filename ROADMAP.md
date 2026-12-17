@@ -13,7 +13,7 @@ The prologue ROM already uses about 15.9 MB of the 16 MB the build accepts (15.8
 | What | Space |
 | --- | --- |
 | Engine code | about 0.5 MB |
-| Scenes, maps, graphics, scripts, text and effects of the 61 prologue scenes | about 7.3 MB |
+| Scenes, maps, graphics, scripts, text and effects of the 60 prologue scenes | about 7.3 MB |
 | The 32 songs (XGM2, mostly sampled sound) | about 6.3 MB, roughly 200 KB per song |
 
 The 16 MB ceiling comes from `ferramentas/cartucho.py`: past it, the test emulator core no longer sees the banks. The rest of the game will not fit as things are now. Ways out, best first:

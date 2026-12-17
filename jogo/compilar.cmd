@@ -19,4 +19,4 @@ python ferramentas\cenas_fita.py || exit /b 1
 python ferramentas\fita.py || exit /b 1
 call "%~dp0monta.cmd" || exit /b 1
 copy /y out\rom.bin "jogo.bin" >nul
-echo Pronto: jogo.bin
+echo Done: jogo.bin (out\rom.bin is the same ROM)

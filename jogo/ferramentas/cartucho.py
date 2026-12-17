@@ -61,7 +61,7 @@ def mapa():
     ld = ld.replace("  .stab 0 (NOLOAD) :", extra + "\n  .stab 0 (NOLOAD) :", 1)
     (R / "out/cartucho.ld").write_text(ld)
     print("cartucho: bancos de cena", b, "| total %.2f MB" % (pos / 1048576))
-    if pos > 0x1000000: sys.exit("cartucho: passou de 16 MB; o emulador de teste nao enxerga os bancos dali (a musica do titulo some e o comeco pula)")
+    if pos > 0x1000000: sys.exit("cartucho: over 16 MB; the test emulator core does not see the banks past it (the title music goes silent and the start skips). See CONTINUING.md, section 1")
 
 
 def junta():
@@ -73,7 +73,7 @@ def junta():
         if m:
             tam[m[1]] = (int(m[2], 16), int(m[4], 16))
     fixo = tam["data"][0] + tam["data"][1]
-    assert fixo <= FIXOS * BANCO, f"a parte fixa passou de 1 MB: {fixo}"
+    assert fixo <= FIXOS * BANCO, f"cartucho: the fixed part went over 1 MB ({fixo} bytes). See CONTINUING.md, section 1"
     livre_antes = EFEITOS - tam["text"][0]            # o codigo cresce ate o endereco dos efeitos
     fixo = tam["text"][0] + tam["fixo2"][0] + tam["data"][0]
     for n, (t, _) in tam.items():

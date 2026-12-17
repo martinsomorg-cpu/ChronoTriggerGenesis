@@ -6,7 +6,7 @@ This kit rebuilds the prologue and is the base for going further; it is not a co
 
 It is not an emulator. An engine written in C with [SGDK](https://github.com/Stephane-D/SGDK) runs on the console and executes the game's own event scripts, and a set of Python converters turns the maps, graphics, text, battles and music of your SNES ROM into a Genesis ROM.
 
-▶️ **[Watch the 2:38 demo on YouTube](https://www.youtube.com/watch?v=LGf3WjCYdx4)** (captions in Portuguese)
+▶️ **[Watch the 2:38 demo on YouTube](https://www.youtube.com/watch?v=LGf3WjCYdx4)** (the titles on screen are in Portuguese)
 
 > [!IMPORTANT]
 > **You need your own copy of the game.** The engine and the tools contain no ROM data, no game code and no game assets. The Genesis ROM is built on your computer from your own dump of *Chrono Trigger* for SNES. See [Your ROM](#your-rom).
@@ -32,7 +32,7 @@ The whole prologue can be played, and a test bot plays it from start to finish:
 
 | Part | What works |
 |---|---|
-| Scenes | 61 scenes converted, with their characters, dialogue and original scripts. The engine runs 98.6% of the script commands used in them |
+| Scenes | 60 scenes converted, with their characters, dialogue and original scripts. The engine runs 98.6% of the script commands used in them |
 | World map | 1000 AD and 600 AD, with scrolling, entrances, place names and music by region |
 | Battle | ATB gauge, attack, damage and healing techs, dual techs, items, messages, EXP, tech points, level up and the Yakra boss |
 | Menu | Status, equipment, items, techs, settings and party swap; shops (buy and sell) |
@@ -41,10 +41,10 @@ The whole prologue can be played, and a test bot plays it from start to finish:
 
 What is different because it is a Genesis:
 
-- **Colors:** 64 on screen from a palette of 512, against 256 from 32,768 on the SNES. Some tones shift.
+- **Colors:** 4 palettes of 16 on screen (61 usable colors) from a palette of 512, against 256 from 32,768 on the SNES. Some tones shift.
 - **Transparency:** almost none on the Genesis. Clouds and crystals are dithered, and some light effects are simpler.
 - **Sound:** a different chip. Flutes, strings and bass are FM-synthesized, and sound effects lose what is above 6.5 kHz.
-- **Mode 7 style rotation** (the race, the flight) is redone with tricks, so it is simpler.
+- **Mode 7 style rotation** (the flight in the intro) is redone with pre-made frames, so it is simpler. The later scenes that use it (the race, the time machine flights) are not done yet.
 
 Tested on Windows 11 (Windows 10 not tried), in BlastEm 0.6.2 and Genesis Plus GX. The ROM is about 16 MB, with bank switching. Not tested on real hardware.
 
