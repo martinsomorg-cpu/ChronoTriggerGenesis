@@ -32,7 +32,7 @@ The whole prologue can be played, and a test bot plays it from start to finish:
 
 | Part | What works |
 |---|---|
-| Scenes | 56 scenes converted, with their characters, dialogue and original scripts. The engine runs 99.4% of the script commands used in them (`python testes/next_scenes.py --missing`) |
+| Scenes | 56 scenes converted, with their characters, dialogue and original scripts. The engine runs 99.4% of the script commands used in them (`python testes/next_scenes.py --missing`, from the `jogo` folder) |
 | World map | 1000 AD and 600 AD, with scrolling, entrances, place names and music by region |
 | Battle | ATB gauge, attack, damage and healing techs, dual techs, items, messages, EXP, tech points, level up and the Yakra boss |
 | Menu | Status, equipment, items, techs, settings and party swap; shops (buy and sell) |

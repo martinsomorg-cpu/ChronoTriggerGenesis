@@ -23,7 +23,8 @@ falta = [(p, "program: see HOW_TO_USE.md, step 1") for p in PROGRAMAS if not (R 
 for p, d in ENTRADAS:
     f = R / p
     if not f.exists() or (f.is_dir() and not any(f.iterdir())): falta.append((p, d.replace("`", "")))
-if not any((R / "jogo/dados_privados/efeitos").glob("*.wav")): falta.append(("jogo/dados_privados/efeitos/", "run, from the jogo folder: python ferramentas/gravar_efeitos.py tudo (HOW_TO_USE.md, step 4)"))
+# the first and the last effect that gravar_efeitos.py tudo records (0 to 254 on the USA ROM), and the chest sound
+if not all((R / "jogo/dados_privados/efeitos" / f).exists() for f in ("000.wav", "101.wav", "254.wav")): falta.append(("jogo/dados_privados/efeitos/", "run, from the jogo folder: python ferramentas/gravar_efeitos.py tudo (HOW_TO_USE.md, step 4)"))
 import shutil
 if not shutil.which("java"): falta.append(("java", "program: Java, on the PATH (the music and the intro tapes use it; HOW_TO_USE.md, step 1)"))
 ef = R / "jogo/dados_privados/efeitos"

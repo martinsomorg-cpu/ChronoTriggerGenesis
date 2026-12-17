@@ -12,16 +12,16 @@ English version of [LEIA-ME.md](LEIA-ME.md). How to install, convert, build and 
   - `fala.c`: the dialogue box. `som.c`: music, sound effects and the sound test screen.
   - `fita.c`: plays the scenes with no player (title, attract demo and the flight).
   - `menu.c`: the Active/Wait and naming screens. `mundo.c`: the world map. `bancos.c`: cartridge bank switching.
-  - `menu_jogo.c`: the in-game menu (X on the field): icon bar, status, equipment, items, techs, settings and party swap. Its graphics come from `ferramentas/menu_jogo.py` (`res/menu_jogo.bin`, in 2 banks of its own opened by `abre_bloco`; the SNES per-column scrolling is redone in the line interrupt). The stats math (`atributos_de`, in `batalha.c`) is the same one the battle uses. Techs per hero: tech points and learning come from the ROM tables (`her_tpf`/`her_tec` in `batalha.c`). The same menu opens on the world map (`menu_jogo_com`, with the way back in `mundo.c`).
+  - `menu_jogo.c`: the in-game menu (X on the field): icon bar, status, equipment, items, techs, settings and party swap. Its graphics come from `ferramentas/menu_jogo.py` (`res/menu_jogo.bin`, in 2 banks of its own opened by `abre_bloco`; the SNES per-column scrolling is redone in the line interrupt). Equipment swap, items (type, color, scrolling, description, use) and the stats math (`atributos_de`, in `batalha.c`, the same one the battle uses). Techs per hero: tech points and learning come from the ROM tables (`her_tpf`/`her_tec` in `batalha.c`). The same menu opens on the world map (`menu_jogo_com`, with the way back in `mundo.c`).
   - `batalha.c`: the battle engine.
 - `src/dados.c` and `res/`: generated, do not edit.
 - **Converters (`ferramentas/`)**
   - `converter.py`: makes the data. It uses `rom.py` (reads the SNES ROM; `rom_confere.py` checks it first), `cores.py` (chooses the colors), `fichas.py` (characters cut into tiles) and `roteiros.py` (translates the scripts).
   - `mundo.py`: converts the world map (`mundo_rom.py` reads it from the ROM). It caches its work in `out/mundo_0.pkl`; run alone, it redoes it and draws `out/mundo_*.png`. In 600 AD the SNES layer 3 becomes shadow sprites (color 15 of palette 3, 32×32 blocks, `desenha_nuvens`); to redo only 600 AD: `mundo.pega(True, 1)`, then `converter.py`.
-  - `efeitos_tec.py`: the tech visual effects, recorded from the SNES (`make_captures.py` → `out/ef30/*.pkl`). `gera` writes `src/efeitos_tec.c/.h` in bank 13, with the attack and the path of the user. Slash, Aura and Aura Whirl are in it too. Test on ours: `testes/tec30.py` and `testes/folha30.py`.
-  - `luz.py`: the light of the windows and the altar over the characters (`luz_cenas`; `luz_ve` in `objetos.c`).
+  - `efeitos_tec.py`: the tech visual effects, recorded from the SNES (`make_captures.py` → `out/ef30/*.pkl`). `gera` writes `src/efeitos_tec.c/.h` in bank 13 (bank slot 3 of the processor during the battle), with the attack and the path of the user. Slash, Aura and Aura Whirl are in it too. Test on ours: `testes/tec30.py` and `testes/folha30.py`.
+  - `luz.py`: the light of the windows and the altar over the characters (a map per block and a light table per drawing, `luz_cenas`; `luz_ve` in `objetos.c`).
   - `batalha.py`: the battle tables (enemies, attacks, techs, messages; `MSGS` 3 is the "Double Technique" title). After changing it, run `python ferramentas\batalha.py`.
-  - `menu_jogo.py`: the menu graphics, including the hero figures on the tech and swap screens (`bon*`, state `tec_m` from `make_captures.py`; `boneco()` in `menu_jogo.c`).
+  - `menu_jogo.py`: the menu graphics, including the hero figures on the tech and swap screens (`bon*`, state `tec_m` from `make_captures.py`; `boneco()` in `menu_jogo.c`, tiles at 0xD800, palette 3).
   - **`receita.py N`: a new song in one command**, from the SNES to the checker. The choices are saved in `ferramentas/receitas/NN.json`.
   - `refina.py`: color finishing, used by the map and ready for other backgrounds.
   - `musica.py`: makes the songs. It uses `partitura.py` (reads the notes from the ROM), `timbres.py` (synthesized sounds) and `amostras.py` (sampled instruments, from the ROM).
@@ -55,7 +55,7 @@ Helpers used by the ones above, or for one kind of check. Most of them start wit
 
 ## Technical notes
 
-- Heroes (Hero1, Hero2, Hero3): one character sheet in the fixed part for every scene, with the color swap done on the copy (`converter.py`). Ready-made sheets per scene cost about 2 MB.
+- Heroes (Hero1, Hero2, Hero3): one character sheet in the fixed part for every scene, with the color swap done on the copy (`converter.py`). Ready-made sheets per scene cost about 2 MB. In the scene 132 battle, Hero3 uses the ready-made sheet (`PRONTOS_LUTA`, `converter.py`).
 - The sound effects of the fixed part sit at 0x8D100 (`EFEITOS` in `cartucho.py`), so the code can grow without moving the sound. If the linker says "codigo passou do endereco dos efeitos" (the code went past the effects address), move more tables to `DEPOIS_EFEITOS` (`converter.py`).
 - Menu: with the picture on, the video chip takes only about 2 VSRAM writes per line, so `menu_jogo.py` (`remapeia`) changes the scrolling only where the phase changes, and does the changes early.
 - Menu test on the core: `bash testes/teste_menu.sh folder -:20 X:1 -:40 ...` (the Genesis X button is the L of the RetroPad, 6-button pad).
