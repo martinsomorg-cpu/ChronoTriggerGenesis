@@ -153,7 +153,7 @@ Em 17/12/2026 esta pasta foi copiada para um lugar vazio e recebeu só o SGDK, o
 Ela não sai byte a byte igual à nossa, nem pode sair. As gravações do chip de som (os efeitos gravados na Feira, a música da abertura com as gaivotas, a música 33) dependem da história do chip, e outro caminho muda um pouco essa história. As telas do menu saem de um estado com a mesma cena e o mesmo grupo, mas com HP diferente (sorteio das lutas). O `fases_portal.pkl` não é feito aqui (veja o ROADMAP.md). O `igual_rom.py` contra a nossa ROM: a imagem é igual em 12.449 de 12.480 quadros da demonstração e em 4.747 de 4.980 até o quarto. Os quadros diferentes são de duas cenas sem controle que a nossa pasta guarda num cache antigo; as mesmas cenas saem iguais com estas capturas e com as nossas. O som difere 1,6 a 2,0 dB em média.
 
 
-O mesmo teste foi repetido em 17/12/2026, de cópias novas dos commits `b55240b` e `2557ce0` (a conferência da ROM e depois as correções de uma revisão independente): mesmo resultado nas duas, e a ROM saiu igual byte a byte à da primeira vez (16.646.144 bytes, SHA-1 começando com `d5c65b2d`): duas montagens do zero dão a mesma ROM. Depois, `bash testes/cadeias.sh` jogou o prólogo inteiro sozinho (2 min 42 s). Os commits seguintes só mudaram mensagens e documentos.
+O mesmo teste foi repetido em 17/12/2026, de cópias novas dos commits `b55240b` e `2557ce0` (a conferência da ROM e depois as correções de uma revisão independente): mesmo resultado nas duas, e a ROM saiu igual byte a byte à da primeira vez (16.646.144 bytes, SHA-1 começando com `d5c65b2d`): duas montagens do zero dão a mesma ROM. Depois, `bash testes/cadeias.sh` jogou o prólogo inteiro sozinho (2 min 42 s).
 
 ## Créditos
 
