@@ -48,7 +48,7 @@ What is different because it is a Genesis:
 
 Tested on Windows 10/11, in BlastEm 0.6.2 and Genesis Plus GX. The ROM is about 16 MB, with bank switching. Not tested on real hardware.
 
-What is still missing is listed in **[ROADMAP.md](ROADMAP.md)**, item by item. The rest of the game (after the prologue) is not converted.
+What is still missing is listed in **[ROADMAP.md](ROADMAP.md)**, item by item. The rest of the game (after the prologue) is not converted; [CONTINUING.md](CONTINUING.md) says how to go on, starting with freeing cartridge space.
 
 ## Your ROM
 
@@ -86,7 +86,7 @@ On the BlastEm keyboard:
 - **Engine (`jogo\src\`)**: C on SGDK. It interprets the game's original event script commands, so scenes, dialogue, chests and battles follow the game's own logic, and draws them with the Genesis hardware.
 - **Converters (`jogo\ferramentas\`)**: read backgrounds, collision, characters, scripts, text, chests, enemies, techs and music straight from your ROM and turn them into Genesis data.
 - **Captures**: some screens are learned by watching the original run in an emulator. `make_captures.py` makes all of them from your ROM, by script.
-- **Checkers**: the original and the port run side by side with the same button presses, and image, position and sound are compared frame by frame (`igual_rom.py`, `testar.py`, `passeio.py`). Nothing went in without passing them.
+- **Checkers**: the original and the port run side by side with the same button presses, and image, position and sound are compared frame by frame (`igual_rom.py`, `testar.py`, `passeio.py`), and `jogo/testes/cadeias.sh` plays the whole prologue on our ROM to catch regressions. Nothing went in without passing them.
 
 [PLANO.md](PLANO.md) explains the method, the recipes and what was learned along the way (in Portuguese). [CONTINUING.md](CONTINUING.md) is the step-by-step guide for going past the prologue.
 
