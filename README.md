@@ -11,6 +11,16 @@ An engine in C (SGDK 2.11) and a set of Python tools that port **Chrono Trigger*
 - **[PLANO.md](PLANO.md)**: the working plan, with the method, the recipes and what was learned along the way. It is in Portuguese, as are most code comments and file names.
 - **[LICENSE](LICENSE)**: MIT. It covers our code only, not the game, not the ROM and not anything generated from it.
 
+## Continuing with an AI agent
+
+This port was built with an AI coding agent (Claude Code) running on the author's PC, and the repository is set up for that:
+
+- Use an agent that can run commands on your machine (Claude Code, Codex or similar). A plain chat cannot build the ROM or run the checks.
+- Point it at `PLANO.md` first: the ground rules, the recipes that already work and the lessons learned. It is in Portuguese, which is fine for the agent.
+- Then give it one item of `ROADMAP.md` at a time. Each item says where to work and how to check it.
+- Every change has a scripted check (frame-by-frame and sound comparison with the original, scene chains), so the agent can verify its own work.
+- A human still has to play the result in an emulator and approve it: the checks catch numbers, not taste.
+
 ---
 
 Em português: motor em C (SGDK 2.11) e ferramentas em Python que portam o Chrono Trigger (SNES) para o Mega Drive, a partir da ROM do próprio usuário. É feito para esse jogo só; para outros jogos servem o método e algumas ferramentas (gráficos, bancos, comparação com o original). Não contém ROM nem material de jogo nenhum. Comece por [COMO_USAR.md](COMO_USAR.md).
