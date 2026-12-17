@@ -88,6 +88,41 @@ On the BlastEm keyboard:
 
 [PLANO.md](PLANO.md) explains the method, the recipes and what was learned along the way (in Portuguese).
 
+## Names in the code and docs
+
+`PLANO.md`, `ROADMAP.md`, `jogo/LEIA-ME.md` and the code comments were written with placeholder names instead of the game's. They mean:
+
+| Placeholder | Real name |
+| --- | --- |
+| `Hero1` | Crono |
+| `Hero2` | Marle |
+| `Hero3` | Lucca |
+| `Hero4` | Robo |
+| `Hero5` | Frog |
+| `Hero6` | Ayla |
+| `Hero7` | Magus |
+| `Chefe1` | Yakra |
+| `Chefe2` | Ozzie |
+| `Chefe3` | Flea |
+| `Rainha` | Leene (the queen) |
+| `Vila1` | Truce |
+| `Maquina1` | Telepod |
+| `Nave1` | Epoch |
+| `Nave2` | Blackbird |
+| `Inimigo1` | Naga-ettes |
+| `Inimigo2` | Diablos |
+| `Inimigo3` | Hench |
+| `Inimigo4` | Gnasher |
+| `Tec1` | Cyclone |
+| `Tec2` | Flame Toss |
+| `Tec3` | Slurp |
+| `Item1` | Tonic |
+| `Item2` | Ether |
+| `o jogo de origem` | Chrono Trigger |
+| `GPKT` | CTMD, the project's working name |
+| `letreiro` | the word *trigger* |
+| `quadrado` | the word *square* |
+
 ## Continuing with an AI agent
 
 This port was built with an AI coding agent (Claude Code) running on the author's PC, and the repository is set up for that:

@@ -1,6 +1,6 @@
 # ChronoTriggerGenesis: how to use
 
-An engine in C (SGDK) and tools in Python for porting an SNES RPG to the Sega Genesis / Mega Drive.
+An engine in C (SGDK) and tools in Python for porting Chrono Trigger (SNES) to the Sega Genesis / Mega Drive.
 
 **There is no game here.** No ROM, graphics, music, text or tables from any game are included. You use your own copy, dumped from your own cartridge, and the converters generate everything on your PC. Do not publish what they generate.
 

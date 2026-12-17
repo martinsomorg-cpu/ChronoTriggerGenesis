@@ -1,4 +1,4 @@
-# Plano do GPKT: o port de um jogo de SNES para Mega Drive
+# Plano do CTMD: o port do Chrono Trigger (SNES) para o Mega Drive
 
 Plano de trabalho do projeto original, sem o diário das sessões nem o que descreve o conteúdo do jogo. As entregas, capturas e scripts de `out/` citados aqui não vêm nesta pasta. Criado em 13/12/2026. **Este é o único documento que manda.** Os arquivos `00_LEIA_PRIMEIRO.md`, `01_PRIMEIRA_MENSAGEM.txt` e os ZIPs são do Codex: servem só de histórico, não seguir.
 
