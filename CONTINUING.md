@@ -24,7 +24,7 @@ From then on, every change is compared with this baseline and with the original.
 
 ## 1. First: make room on the cartridge
 
-The prologue ROM already uses about **15.6 of the 16 MB** the build accepts:
+The prologue ROM already uses about **15.9 of the 16 MB** the build accepts (15.88 MB when built from scratch from this repository):
 
 | What | Space |
 | --- | --- |
@@ -183,7 +183,7 @@ Read first, in this order: CONTINUING.md (the steps), PLANO.md (rules, recipes a
 ROADMAP.md (what is missing) and jogo/LEIA-ME.md (what each file does). Read only the parts of the code you will change.
 
 Rules:
-- Before any new chapter, free cartridge space (CONTINUING.md, section 1): the ROM is at 15.6 of 16 MB.
+- Before any new chapter, free cartridge space (CONTINUING.md, section 1): the ROM is at 15.9 of 16 MB.
 - Keep a copy of the last good ROM. After every change: python ferramentas/igual_rom.py base.bin out/rom.bin
   for changes that should not show, and bash testes/cadeias.sh to check that the prologue still plays.
 - Every new scene is checked against the original with the same buttons (image, position, sound), using the

@@ -8,7 +8,7 @@ The repository rebuilds what was done: the prologue. The engine, the converters 
 
 ### 1. Cartridge space (the first problem to solve)
 
-The prologue ROM already uses about 15.6 MB of the 16 MB the build accepts. Measured from the build (`jogo/out/secoes.txt` and `jogo/out/cartucho.json`):
+The prologue ROM already uses about 15.9 MB of the 16 MB the build accepts (15.88 MB when built from scratch from this repository). Measured from the build (`jogo/out/secoes.txt` and `jogo/out/cartucho.json`):
 
 | What | Space |
 | --- | --- |
