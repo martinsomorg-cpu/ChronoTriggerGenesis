@@ -155,7 +155,7 @@ On 17 Dec 2026 this folder was copied to an empty place and got only SGDK, the t
 It is not byte-identical to ours, and cannot be: the recordings of the sound chip (the effects recorded in the fair, the intro song with the seagulls, song 33) depend on the chip's history, which another route changes a little. The menu screens come from a state with the same scene and party but different HP (battle dice), and `fases_portal.pkl` is not made here (see ROADMAP.md). `igual_rom.py` against our ROM: the image is the same in 12,449 of 12,480 frames of the demo and 4,747 of 4,980 up to the bedroom. The frames that differ are two non-interactive scenes that our own folder keeps in an older cache (the same scenes come out the same from these captures and from ours). The sound differs by 1.6 to 2.0 dB on average.
 
 
-The same test was repeated on 17 Dec 2026 from a fresh clone of commit `b55240b` (the one that added the ROM check): same result, and the ROM came out byte-identical to the first run (16,646,144 bytes, SHA-1 starting `d5c65b2d`): two builds from scratch give the same ROM. `bash testes/cadeias.sh` then played the whole prologue by itself (2 min 42 s). The commits after it only changed messages and documents.
+The same test was repeated on 17 Dec 2026 from fresh clones of commits `b55240b` and `2557ce0` (the ROM check, then the fixes of an independent review): same result both times, and the ROM came out byte-identical to the first run (16,646,144 bytes, SHA-1 starting `d5c65b2d`): two builds from scratch give the same ROM. `bash testes/cadeias.sh` then played the whole prologue by itself (2 min 42 s). The commits after it only changed messages and documents.
 
 ## Credits
 
