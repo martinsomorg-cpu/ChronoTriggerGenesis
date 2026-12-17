@@ -67,7 +67,7 @@ To read the script of a scene, with its dialogue: `python ferramentas/ver_roteir
 ## 3. Add a scene
 
 1. Add its number to `GRUPOS` in `ferramentas/converter.py`. Each entry is a tuple: scenes in the same tuple share one set of colors, which is what scenes of the same map need (they scroll into each other). Add one chapter at a time, not the whole game.
-2. Check the party lists right below `GRUPOS`: `AUSENTES` (heroes the story keeps out of the party in a scene), `COM_FROG`, `CATEDRAL`, `VOLTA600`. A hero who is in the party in the original but not in our list will be missing, and the other way round.
+2. Check the party lists right below `GRUPOS`: `AUSENTES` (heroes the story keeps out of the party in a scene), `COM_HERO5` (Frog in the party), `CATEDRAL`, `VOLTA600`. A hero who is in the party in the original but not in our list will be missing, and the other way round.
 3. If the scene has sound effects, add its number to `CENAS` in `ferramentas/efeitos.py` and record them (section 5).
 4. Build: `.\compilar.cmd` (the full conversion; `.\monta.cmd` only recompiles the C).
 5. Read `PLACAR.md` (written by every build, in the `jogo\` folder): the row *Comandos dos roteiros dessas cenas que o jogo executa* is how many script commands of the converted scenes the engine runs, out of the total. For the commands of a given scene that the engine does not run yet:
