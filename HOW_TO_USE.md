@@ -1,4 +1,4 @@
-# GenesisPortKit: how to use
+# ChronoTriggerGenesis: how to use
 
 An engine in C (SGDK) and tools in Python for porting an SNES RPG to the Sega Genesis / Mega Drive.
 
@@ -20,7 +20,7 @@ The tools print their messages in Portuguese, and file and folder names are in P
 The folder looks like this:
 
 ```
-GenesisPortKit\
+ChronoTriggerGenesis\
   HOW_TO_USE.md   PLANO.md
   ferramentas\   SGDK-2.11\  emulador-teste\  blastem\      <- you install these
   referencia\gabarito\                                      <- your captures of the original (step 3)

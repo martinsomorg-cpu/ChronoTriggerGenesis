@@ -1,4 +1,4 @@
-# GenesisPortKit: o que cada arquivo faz
+# ChronoTriggerGenesis: o que cada arquivo faz
 
 Como instalar, converter, compilar e jogar: `..\COMO_USAR.md`. O método: `..\PLANO.md`.
 

@@ -1,4 +1,4 @@
-# GenesisPortKit
+# ChronoTriggerGenesis
 
 An engine in C (SGDK 2.11) and a set of Python tools that port **Chrono Trigger** (SNES) natively to the Sega Genesis / Mega Drive, currently up to the end of the prologue. It is not an emulator: the engine runs on the console and executes the game's original event scripts.
 
