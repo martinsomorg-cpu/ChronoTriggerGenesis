@@ -6,7 +6,7 @@ This kit rebuilds the prologue and is the base for going further; it is not a co
 
 It is not an emulator. An engine written in C with [SGDK](https://github.com/Stephane-D/SGDK) runs on the console and executes the game's own event scripts, and a set of Python converters turns the maps, graphics, text, battles and music of your SNES ROM into a Genesis ROM.
 
-▶️ **[Watch the 2:38 demo on YouTube](https://www.youtube.com/watch?v=LGf3WjCYdx4)**
+▶️ **[Watch the 2:38 demo on YouTube](https://www.youtube.com/watch?v=LGf3WjCYdx4)** (captions in Portuguese)
 
 > [!IMPORTANT]
 > **You need your own copy of the game.** The engine and the tools contain no ROM data, no game code and no game assets. The Genesis ROM is built on your computer from your own dump of *Chrono Trigger* for SNES. See [Your ROM](#your-rom).
@@ -46,7 +46,7 @@ What is different because it is a Genesis:
 - **Sound:** a different chip. Flutes, strings and bass are FM-synthesized, and sound effects lose what is above 6.5 kHz.
 - **Mode 7 style rotation** (the race, the flight) is redone with tricks, so it is simpler.
 
-Tested on Windows 10/11, in BlastEm 0.6.2 and Genesis Plus GX. The ROM is about 16 MB, with bank switching. Not tested on real hardware.
+Tested on Windows 11 (Windows 10 not tried), in BlastEm 0.6.2 and Genesis Plus GX. The ROM is about 16 MB, with bank switching. Not tested on real hardware.
 
 What is still missing is listed in **[ROADMAP.md](ROADMAP.md)**, item by item. The rest of the game (after the prologue) is not converted; [CONTINUING.md](CONTINUING.md) says how to go on, starting with freeing cartridge space.
 
@@ -92,7 +92,7 @@ On the BlastEm keyboard:
 
 ## Names in the code and docs
 
-`PLANO.md`, `ROADMAP.md`, `jogo/LEIA-ME.md` and the code comments were written with placeholder names instead of the game's. They mean:
+`PLANO.md`, `ROADMAP.md`, `jogo/LEIA-ME.md` (in English: [jogo/FILES.md](jogo/FILES.md)) and the code comments were written with placeholder names instead of the game's. They mean:
 
 | Placeholder | Real name |
 | --- | --- |
@@ -141,7 +141,7 @@ The source code is MIT-licensed. It does not cover the game, the ROM or anything
 
 ## Credits
 
-- [SGDK](https://github.com/Stephane-D/SGDK) by Stephane Dallongeville, including the XGM2 sound driver (MIT).
+- [SGDK](https://github.com/Stephane-D/SGDK) by Stephane Dallongeville, including the XGM2 sound driver (MIT). `jogo/motor_som/` is a modified copy of that driver; its license is in `jogo/motor_som/LICENSE-SGDK.txt`.
 - The [libretro](https://www.libretro.com) cores [snes9x](https://github.com/libretro/snes9x) and [Genesis Plus GX](https://github.com/libretro/Genesis-Plus-GX), used headless by the converters and the checkers.
 - [BlastEm](https://www.retrodev.com/blastem/) by Michael Pavone, for playing and testing.
 - [NumPy](https://numpy.org) and [Pillow](https://python-pillow.org).

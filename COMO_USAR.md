@@ -8,7 +8,7 @@ Motor em C (SGDK) e ferramentas em Python para portar o Chrono Trigger (SNES) pa
 
 | O quê | Versão usada | Onde pôr |
 |---|---|---|
-| Windows | 10 ou 11 | |
+| Windows | 11 (o 10 deve funcionar, não testado) | |
 | [Python](https://www.python.org) | 3.14 (o código também passa na leitura do 3.10 ao 3.13, sem ter rodado neles) | no PATH. Depois: `pip install numpy pillow` |
 | Java | 8 ou mais novo | no PATH (o SGDK usa para o som) |
 | [SGDK](https://github.com/Stephane-D/SGDK/releases) | 2.11, o pacote para Windows | `ferramentas\SGDK-2.11\` (dentro dela ficam `bin`, `inc`, `lib`...) |

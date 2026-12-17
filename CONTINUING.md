@@ -2,7 +2,7 @@
 
 This repository rebuilds the prologue and is the base for going further. It is **not** a converter that ports the whole game by itself: each new chapter needs work on the converters and on the engine, checked against the original. This guide says what that work is, where it goes in the code and how to check it.
 
-Read it after [HOW_TO_USE.md](HOW_TO_USE.md) (you need a working build of the prologue first). [ROADMAP.md](ROADMAP.md) lists what is missing, item by item, and [PLANO.md](PLANO.md) (in Portuguese) has the rules, the recipes and the lessons learned. [jogo/LEIA-ME.md](jogo/LEIA-ME.md) says what each file does.
+Read it after [HOW_TO_USE.md](HOW_TO_USE.md) (you need a working build of the prologue first). [ROADMAP.md](ROADMAP.md) lists what is missing, item by item, and [PLANO.md](PLANO.md) (in Portuguese) has the rules, the recipes and the lessons learned. [jogo/FILES.md](jogo/FILES.md) says what each file does (Portuguese original: [jogo/LEIA-ME.md](jogo/LEIA-ME.md)).
 
 > [!WARNING]
 > **Nothing past the prologue has been tried yet.** The steps below are the ones that built the prologue, applied to the next chapters. Where a step was never run on a scene outside the prologue, it says *not tried yet*. Expect surprises.
@@ -180,7 +180,7 @@ You are continuing ChronoTriggerGenesis, a native Genesis/Mega Drive port of the
 (jogo/dados_privados/rom.sfc). The prologue is done. Your job is the next chapter, one chapter at a time.
 
 Read first, in this order: CONTINUING.md (the steps), PLANO.md (rules, recipes and lessons; in Portuguese),
-ROADMAP.md (what is missing) and jogo/LEIA-ME.md (what each file does). Read only the parts of the code you will change.
+ROADMAP.md (what is missing) and jogo/FILES.md (what each file does). Read only the parts of the code you will change.
 
 Rules:
 - Before any new chapter, free cartridge space (CONTINUING.md, section 1): the ROM is at 15.9 of 16 MB.
@@ -193,7 +193,7 @@ Rules:
   only a short summary. At most 8 emulators at the same time.
 - Nothing taken from the ROM goes into the repository (no .sta, .png, .wav, .pkl or .bin).
 - Mark what you checked and what you only suppose. At the end of each chapter, update PLANO.md, ROADMAP.md
-  and jogo/LEIA-ME.md, and ask me to play it in BlastEm before going on.
+  and jogo/FILES.md (and jogo/LEIA-ME.md), and ask me to play it in BlastEm before going on.
 ```
 
 ## What was checked, and what was not

@@ -10,7 +10,7 @@ The tools print their messages in Portuguese, and file and folder names are in P
 
 | What | Version used | Where to put it |
 |---|---|---|
-| Windows | 10 or 11 | |
+| Windows | 11 (10 should work, not tried) | |
 | [Python](https://www.python.org) | 3.14 (the code also parses on 3.10 to 3.13, not run on them) | on the PATH. Then: `pip install numpy pillow` |
 | Java | 8 or newer | on the PATH (SGDK uses it for sound) |
 | [SGDK](https://github.com/Stephane-D/SGDK/releases) | 2.11, the Windows package | `ferramentas\SGDK-2.11\` (`bin`, `inc`, `lib`... go inside it) |
