@@ -5,7 +5,8 @@ from pathlib import Path
 
 import numpy as np
 
-ROM = (Path(__file__).resolve().parent.parent / "dados_privados/rom.sfc").read_bytes()
+import sys as _sys; _sys.path.insert(0, str(Path(__file__).resolve().parent)); from rom_confere import confere
+ROM = confere()     # stops with a clear message if the ROM is missing or the wrong one
 u16 = lambda a: ROM[a] | ROM[a + 1] << 8
 ponteiro = lambda tab, i: (u16(tab + i * 3) | ROM[tab + i * 3 + 2] << 16) - 0xC00000
 CENAS, DESCRITORES, MAPAS, MONTAGEM12, MONTAGEM3, GRAFICOS, PALETAS = \

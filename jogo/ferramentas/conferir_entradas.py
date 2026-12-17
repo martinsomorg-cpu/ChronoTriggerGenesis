@@ -9,6 +9,10 @@ for p, d in ENTRADAS:
     f = R / p
     if not f.exists() or (f.is_dir() and not any(f.iterdir())): falta.append((p, d.replace("`", "")))
 if not (R / "jogo/dados_privados/efeitos").exists(): falta.append(("jogo/dados_privados/efeitos/", "rode: python ferramentas/gravar_efeitos.py tudo"))
+if (R / "jogo/dados_privados/rom.sfc").exists():
+    sys.path.insert(0, str(Path(__file__).resolve().parent)); from rom_confere import problema
+    p = problema((R / "jogo/dados_privados/rom.sfc").read_bytes())
+    if p: falta.append(("jogo/dados_privados/rom.sfc", p))
 for p, d in falta: print(f"falta  {p}\n       {d}")
 print("tudo no lugar" if not falta else f"{len(falta)} itens faltando")
 sys.exit(1 if falta else 0)

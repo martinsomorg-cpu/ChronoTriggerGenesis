@@ -696,7 +696,7 @@ def main():
     names = [s.__name__ for s in STAGES]
     a = names.index(sys.argv[sys.argv.index("--from") + 1]) if "--from" in sys.argv else 0
     b = names.index(sys.argv[sys.argv.index("--to") + 1]) + 1 if "--to" in sys.argv else len(names)
-    if not (RAIZ / "dados_privados/rom.sfc").exists(): sys.exit("missing: jogo/dados_privados/rom.sfc (your ROM)")
+    from rom_confere import confere; confere()     # stops with a clear message if the ROM is missing or the wrong one
     WORK.mkdir(parents=True, exist_ok=True)
     o = Game(lider=1); t00 = time.time()
     for s in STAGES[a:b]:

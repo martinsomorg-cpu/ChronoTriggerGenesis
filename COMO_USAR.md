@@ -9,7 +9,7 @@ Motor em C (SGDK) e ferramentas em Python para portar o Chrono Trigger (SNES) pa
 | O quê | Versão usada | Onde pôr |
 |---|---|---|
 | Windows | 10 ou 11 | |
-| [Python](https://www.python.org) | 3.14 | no PATH. Depois: `pip install numpy pillow` |
+| [Python](https://www.python.org) | 3.14 (o código também passa na leitura do 3.10 ao 3.13, sem ter rodado neles) | no PATH. Depois: `pip install numpy pillow` |
 | Java | 8 ou mais novo | no PATH (o SGDK usa para o som) |
 | [SGDK](https://github.com/Stephane-D/SGDK/releases) | 2.11, o pacote para Windows | `ferramentas\SGDK-2.11\` (dentro dela ficam `bin`, `inc`, `lib`...) |
 | [Núcleos libretro](https://buildbot.libretro.com/nightly/windows/x86_64/latest/) | `snes9x_libretro.dll` e `genesis_plus_gx_libretro.dll`, 64 bits | `ferramentas\emulador-teste\` (os conversores e os testes rodam as duas ROMs por eles, sem janela) |
@@ -34,6 +34,14 @@ Sem cabeçalho de copiador, 4.194.304 bytes, versão norte-americana. Os endere�
 ```powershell
 Get-FileHash jogo\dados_privados\rom.sfc
 ```
+
+As ferramentas conferem sozinhas e param com uma mensagem clara se a versão estiver errada ou se tiver cabeçalho. Para conferir só a ROM, da pasta `jogo\`:
+
+```powershell
+python ferramentas\rom_confere.py
+```
+
+Se disser que a ROM tem cabeçalho de 512 bytes, `python ferramentas\rom_confere.py --strip-header` tira e guarda uma cópia da original.
 
 ## 3. As capturas do original
 
@@ -125,6 +133,17 @@ No teclado do BlastEm: setas andam, `A` ou `D` fala e confirma, `S` segurado cor
 - **Música nova:** `python ferramentas\receita.py N`.
 - **Mudança interna que não devia aparecer:** `python ferramentas\igual_rom.py velha.bin nova.bin`.
 - `jogo\LEIA-ME.md` diz o que cada arquivo faz.
+
+## Se der errado
+
+| Mensagem ou sintoma | O que fazer |
+| --- | --- |
+| `wrong ROM` ou `copier header` | Passo 2: só a versão americana funciona; `rom_confere.py --strip-header` tira o cabeçalho |
+| `ModuleNotFoundError: numpy` (ou `PIL`) | `pip install numpy pillow` |
+| `conferir_entradas.py` diz que falta algo | Siga a linha que ele mostra: um programa (passo 1), uma captura (passo 3) ou os efeitos (passo 4) |
+| A montagem para dizendo que não acha o `java` | Instale o Java e ponha no PATH (o SGDK usa para o som) |
+| `cartucho: passou de 16 MB` | A ROM passou de 16 MB: veja o CONTINUING.md, seção 1 |
+| Outra coisa | Abra uma issue no GitHub com o passo, o comando e as últimas linhas do erro. Nunca anexe a ROM, estados salvos ou capturas |
 
 ## O que foi conferido nesta pasta
 

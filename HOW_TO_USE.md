@@ -11,7 +11,7 @@ The tools print their messages in Portuguese, and file and folder names are in P
 | What | Version used | Where to put it |
 |---|---|---|
 | Windows | 10 or 11 | |
-| [Python](https://www.python.org) | 3.14 | on the PATH. Then: `pip install numpy pillow` |
+| [Python](https://www.python.org) | 3.14 (the code also parses on 3.10 to 3.13, not run on them) | on the PATH. Then: `pip install numpy pillow` |
 | Java | 8 or newer | on the PATH (SGDK uses it for sound) |
 | [SGDK](https://github.com/Stephane-D/SGDK/releases) | 2.11, the Windows package | `ferramentas\SGDK-2.11\` (`bin`, `inc`, `lib`... go inside it) |
 | [libretro cores](https://buildbot.libretro.com/nightly/windows/x86_64/latest/) | `snes9x_libretro.dll` and `genesis_plus_gx_libretro.dll`, 64-bit | `ferramentas\emulador-teste\` (the converters and the tests run both ROMs through them, headless) |
@@ -36,6 +36,14 @@ No copier header, 4,194,304 bytes, North American version. The addresses used by
 ```powershell
 Get-FileHash jogo\dados_privados\rom.sfc
 ```
+
+The tools check it themselves and stop with a clear message if it is the wrong version or has a header. To check it on its own, from the `jogo\` folder:
+
+```powershell
+python ferramentas\rom_confere.py
+```
+
+If it says the ROM has a 512-byte copier header, `python ferramentas\rom_confere.py --strip-header` removes it and keeps a copy of the original.
 
 ## 3. The captures of the original
 
@@ -127,6 +135,17 @@ On the BlastEm keyboard: arrows move, `A` or `D` talks and confirms, holding `S`
 - **New song:** `python ferramentas\receita.py N`.
 - **An internal change that should not be visible:** `python ferramentas\igual_rom.py old.bin new.bin`.
 - `jogo\LEIA-ME.md` says what each file does.
+
+## If something goes wrong
+
+| Message or symptom | What to do |
+| --- | --- |
+| `wrong ROM` or `copier header` | Step 2: only the USA version works; `rom_confere.py --strip-header` removes a header |
+| `ModuleNotFoundError: numpy` (or `PIL`) | `pip install numpy pillow` |
+| `conferir_entradas.py` lists something missing | Follow the line it prints: a program (step 1), a capture (step 3) or the sound effects (step 4) |
+| The build stops with `java` not found | Install Java and put it on the PATH (SGDK uses it for sound) |
+| `cartucho: passou de 16 MB` | The ROM went over 16 MB: see CONTINUING.md, section 1 |
+| Anything else | Open an issue on GitHub with the step, the command and the last lines of the error. Never attach the ROM, save states or captures |
 
 ## What was verified in this folder
 
