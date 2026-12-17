@@ -39,7 +39,15 @@ Get-FileHash jogo\dados_privados\rom.sfc
 
 Nem tudo dá para ler direto da ROM. Algumas telas o conversor aprende **olhando o jogo original rodar**: ele abre um estado salvo do snes9x, lê a memória de vídeo e converte. Esses estados têm gráfico do jogo dentro, então não vêm aqui: você faz os seus, uma vez.
 
-Os estados são do núcleo `snes9x_libretro.dll` (o conteúdo cru de `retro_serialize`). `jogo\ferramentas\original.py` roda o original e salva: `open(arquivo, "wb").write(o.estado())`. `jogo\ferramentas\passeio.py` anda pelo jogo por script.
+**O jeito fácil:** um comando faz todas. Da pasta `jogo\`, depois dos passos 1 e 2 (alguns minutos):
+
+```powershell
+python ferramentas\make_captures.py
+```
+
+Ele liga a sua ROM no núcleo `snes9x_libretro.dll`, sem janela, e joga o prólogo sozinho por um caminho fixo: aperta os botões, vence as lutas e salva cada captura onde os conversores procuram. O emulador é determinístico: a mesma ROM sempre dá as mesmas capturas. Os estados de trabalho ficam em `jogo\out\capturas\` (apague a pasta para recomeçar); `--list` mostra as etapas e `--from NOME` recomeça numa delas.
+
+**À mão, em vez disso:** os estados são do mesmo núcleo (o conteúdo cru de `retro_serialize`). `jogo\ferramentas\original.py` roda o original e salva: `open(arquivo, "wb").write(o.estado())`. `jogo\ferramentas\passeio.py` anda pelo jogo por script. O `make_captures.py` mostra o caminho e o quadro de cada captura.
 
 Para ver o que falta, a qualquer momento:
 
@@ -51,6 +59,7 @@ python jogo\ferramentas\conferir_entradas.py
 |---|---|
 | `referencia/gabarito/mao.png` | recorte da mãozinha das perguntas, de uma tela do original com uma escolha aberta |
 | `referencia/gabarito/feira.sta` | estado: jogador livre na praça da feira (efeitos sonoros) |
+| `referencia/gabarito/mapa_entrada.sta` | estado: chegada ao primeiro mapa do mundo, saindo de casa (as cores da água, em `mundo.py`) |
 | `referencia/gabarito/mapa1000.sta` | estado: jogador livre no primeiro mapa do mundo (mapa e gravação de músicas) |
 | `referencia/gabarito/mapa600_entrada.sta` | estado: chegada ao mapa do mundo da segunda época |
 | `referencia/gabarito/fim_nome.sta` | estado: logo depois de confirmar o primeiro nome (o voo da abertura) |
@@ -59,20 +68,29 @@ python jogo\ferramentas\conferir_entradas.py
 | `referencia/gabarito/nome_hero5.sta` | estado: tela de nome do espadachim aberta |
 | `referencia/gabarito/menu/` | pasta: um estado por tela do menu e da loja, e em `desc/` um por descrição de item e de técnica (os nomes estão em `menu_jogo.py`) |
 | `jogo/out/snes_bt/` | pasta: fotos 256x224 de uma luta no original, por número de quadro (os quadros estão em `batalha.py`) |
+| `jogo/out/ef30/` | pasta: o efeito de cada técnica, gravado quadro a quadro de uma luta do original (os nomes estão em `efeitos_tec.py`) |
 | `jogo/out/snes_tun/e12720.sta` | estado: começo do túnel do tempo (cena sem jogador; ver `cenas_fita.py`) |
 | `jogo/dados_privados/som/abertura_gaivotas.wav` | gravação do original: a música da abertura no mar, com as gaivotas (ver `abertura()`, em `musica.py`) |
 | `jogo/ferramentas/batalha_glifos.npy` | as letras da batalha, tiradas da memória de vídeo do original (ver `batalha.py`) |
 | `jogo/ferramentas/fases_portal.pkl` (opcional) | gerado por `fases_portal.py` depois da primeira compilação; sem ele o jogo compila e calcula o portal na hora |
 
 
-O que **não** precisa de captura (sai só da ROM): cenários, colisão, personagens, roteiros, falas, baús, inimigos, técnicas e a maior parte das músicas. As músicas gravadas inteiras o `musica.py` grava sozinho, e os efeitos saem de um comando (passo 4).
+O que **não** precisa de captura (sai só da ROM): cenários, colisão, personagens, roteiros, falas, baús, inimigos, técnicas e a maior parte das músicas. As músicas gravadas inteiras o `musica.py` grava sozinho, e os efeitos saem de três comandos (passo 4).
 
 ## 4. Converter
 
-Da pasta `jogo\`, uma vez, para gravar os efeitos sonoros do original (alguns minutos):
+Da pasta `jogo\`, uma vez, para gravar os efeitos sonoros do original (alguns minutos). O primeiro grava um por um na Feira; os outros dois gravam os que a abertura e o voo usam, com a música calada:
 
 ```powershell
 python ferramentas\gravar_efeitos.py tudo
+```
+
+```powershell
+python ferramentas\so_efeitos.py demo
+```
+
+```powershell
+python ferramentas\so_efeitos.py voo
 ```
 
 ## 5. Compilar
@@ -99,6 +117,7 @@ No teclado do BlastEm: setas andam, `A` ou `D` fala e confirma, `S` segurado cor
 
 ## 7. Como continuar
 
+- **Leia o [ROADMAP.md](ROADMAP.md)** (em inglês): o que falta, onde mexer e como conferir cada item.
 - **Leia o `PLANO.md`.** A seção 0 tem as bases e a tabela de receitas: para música, efeito, cenário, roteiro e cena inteira já existe um caminho pronto, com o conferidor de cada um. As seções 3 e 4 guardam o que já se aprendeu sobre o aparelho, o som e o cartucho.
 - **O método é sempre o mesmo:** roda o original e a sua ROM com os mesmos botões (`original.py`, `testar.py`, `passeio.py`), compara imagem, posição e som, corrige na receita e repete.
 - **Cena nova:** acrescente o número dela em `GRUPOS`, no `converter.py`.
@@ -108,9 +127,9 @@ No teclado do BlastEm: setas andam, `A` ou `D` fala e confirma, `S` segurado cor
 
 ## O que foi conferido nesta pasta
 
-Em 16/12/2026 esta pasta foi copiada para um lugar vazio e recebeu só o SGDK, os dois núcleos, a ROM e as capturas do passo 3. Os efeitos foram gravados, todos os conversores rodaram do zero, o `compilar.cmd` montou uma ROM de 15,5 MB e ela ligou no Genesis Plus GX. A primeira conversão levou cerca de uma hora e pouco num PC de 28 núcleos que fazia outras coisas ao mesmo tempo.
+Em 17/12/2026 esta pasta foi copiada para um lugar vazio e recebeu só o SGDK, os dois núcleos e a ROM, sem captura nenhuma. O `make_captures.py` fez sozinho todas as capturas do passo 3, a partir do jogo ligado do zero, em 3 min 16 s. O `conferir_entradas.py` não achou falta. Os três comandos de efeitos do passo 4 e o `compilar.cmd` (36 min, num PC de 28 núcleos) montaram uma ROM de 15,9 MB que roda.
 
-As capturas usadas no teste já existiam. O passo 3 feito do zero por outra pessoa não foi testado.
+Ela não sai byte a byte igual à nossa, nem pode sair. As gravações do chip de som (os efeitos gravados na Feira, a música da abertura com as gaivotas, as músicas 33 e 55) dependem da história do chip, e outro caminho muda um pouco essa história. As telas do menu saem de um estado com a mesma cena e o mesmo grupo, mas com HP diferente (sorteio das lutas). O `fases_portal.pkl` não é feito aqui (veja o ROADMAP.md). O `igual_rom.py` contra a nossa ROM: a imagem é igual em 12.449 de 12.480 quadros da demonstração e em 4.747 de 4.980 até o quarto. Os quadros diferentes são de duas cenas sem controle que a nossa pasta guarda num cache antigo; as mesmas cenas saem iguais com estas capturas e com as nossas. O som difere 1,6 a 2,0 dB em média.
 
 
 ## Créditos

@@ -9,6 +9,7 @@ if not exist res\efeitos mkdir res\efeitos
 python ferramentas\conferir_entradas.py || exit /b 1
 python ferramentas\converter.py || exit /b 1
 python ferramentas\batalha.py || exit /b 1
+python ferramentas\efeitos_tec.py gera || exit /b 1
 python ferramentas\musica.py || exit /b 1
 python ferramentas\efeitos.py || exit /b 1
 python ferramentas\motor_som.py || exit /b 1
