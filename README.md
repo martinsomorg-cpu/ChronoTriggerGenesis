@@ -32,18 +32,18 @@ The whole prologue can be played, and a test bot plays it from start to finish:
 
 | Part | What works |
 |---|---|
-| Scenes | 60 scenes converted, with their characters, dialogue and original scripts. The engine runs 98.6% of the script commands used in them |
+| Scenes | 56 scenes converted, with their characters, dialogue and original scripts. The engine runs 99.4% of the script commands used in them (`python testes/next_scenes.py --missing`) |
 | World map | 1000 AD and 600 AD, with scrolling, entrances, place names and music by region |
 | Battle | ATB gauge, attack, damage and healing techs, dual techs, items, messages, EXP, tech points, level up and the Yakra boss |
 | Menu | Status, equipment, items, techs, settings and party swap; shops (buy and sell) |
-| Chests | All 22 chests of the converted scenes |
+| Chests | The 26 chests of the converted scenes, read from the ROM's chest table. 22 were checked in the game; the 4 in the scenes added last were not yet |
 | Music and sound | Converted to the YM2612 + PSG (XGM2 driver). Each song is checked against a recording of the SNES before it goes in |
 
 What is different because it is a Genesis:
 
 - **Colors:** 4 palettes of 16 on screen (61 usable colors) from a palette of 512, against 256 from 32,768 on the SNES. Some tones shift.
 - **Transparency:** almost none on the Genesis. Clouds and crystals are dithered, and some light effects are simpler.
-- **Sound:** a different chip. Flutes, strings and bass are FM-synthesized, and sound effects lose what is above 6.5 kHz.
+- **Sound:** a different chip. Flutes, strings and bass are FM-synthesized, and sound effects lose what is above 5 kHz (the sampled instruments of the songs, above 6.5 kHz).
 - **Mode 7 style rotation** (the flight in the intro) is redone with pre-made frames, so it is simpler. The later scenes that use it (the race, the time machine flights) are not done yet.
 
 Tested on Windows 11 (Windows 10 not tried), in BlastEm 0.6.2 and Genesis Plus GX. The ROM is about 16 MB, with bank switching. Not tested on real hardware.
@@ -63,11 +63,12 @@ What is still missing is listed in **[ROADMAP.md](ROADMAP.md)**, item by item. T
 
 Windows only (the build scripts are `.cmd`). Full instructions in **[HOW_TO_USE.md](HOW_TO_USE.md)** (in Portuguese: [COMO_USAR.md](COMO_USAR.md)). In short:
 
-1. Install Python 3 with `pip install numpy pillow`, Java, SGDK 2.11, the `snes9x` and `genesis_plus_gx` libretro cores, and BlastEm.
-2. Put your ROM at `jogo\dados_privados\rom.sfc`.
-3. `python ferramentas\make_captures.py`: runs the original in the background and makes every capture the converters need (about 3 minutes).
-4. `compilar.cmd`: converts everything and builds the ROM (about 40 minutes on a 28-core PC the first time; longer on a smaller one).
-5. `Jogar.cmd`: plays it in BlastEm.
+1. Install Python 3.12 or newer (64-bit) with `pip install numpy pillow`, Java, Git for Windows (for the tests), SGDK 2.11, the `snes9x` and `genesis_plus_gx` libretro cores, and BlastEm.
+2. Put your ROM at `jogo\dados_privados\rom.sfc` (create the `dados_privados` folder).
+3. From the `jogo\` folder: `python ferramentas\make_captures.py` runs the original in the background and makes every capture the converters need (3 to 4 minutes).
+4. Still in `jogo\`: `python ferramentas\gravar_efeitos.py tudo`, then `python ferramentas\so_efeitos.py demo` and `python ferramentas\so_efeitos.py voo`, to record the sound effects of the original.
+5. `compilar.cmd`: converts everything and builds the ROM (25 to 40 minutes on a 28-core PC the first time; longer on a smaller one).
+6. `Jogar.cmd`: plays it in BlastEm.
 
 ## Controls
 
@@ -76,17 +77,20 @@ On the BlastEm keyboard:
 | Key | Action |
 | --- | --- |
 | Arrows | Move |
-| `A` or `D` | Talk, confirm |
+| `A` | Talk, confirm |
 | Hold `S` | Run |
+| `Q` | Menu (the Genesis X button) |
 | `Enter` | START |
-| Hold `B` while powering on | Sound test screen |
+| Hold `S` while powering on | Sound test screen |
+
+The menu needs a 6-button pad, which is the BlastEm default. In another emulator, set the controller to a 6-button pad.
 
 ## How it works
 
 - **Engine (`jogo\src\`)**: C on SGDK. It interprets the game's original event script commands, so scenes, dialogue, chests and battles follow the game's own logic, and draws them with the Genesis hardware.
 - **Converters (`jogo\ferramentas\`)**: read backgrounds, collision, characters, scripts, text, chests, enemies, techs and music straight from your ROM and turn them into Genesis data.
 - **Captures**: some screens are learned by watching the original run in an emulator. `make_captures.py` makes all of them from your ROM, by script.
-- **Checkers**: the original and the port run side by side with the same button presses, and image, position and sound are compared frame by frame (`igual_rom.py`, `testar.py`, `passeio.py`), and `jogo/testes/cadeias.sh` plays the whole prologue on our ROM to catch regressions. Nothing went in without passing them.
+- **Checkers**: the original and the port run side by side with the same button presses, and image, position and sound are compared frame by frame (`comparar_abertura.py`, `comparar_quarto.py`, `passeio.py` and the walk scripts in `jogo/testes/`). `igual_rom.py` compares two builds of ours, and `jogo/testes/cadeias.sh` plays the whole prologue on our ROM to catch regressions. Each recipe has its checker; what was not compared yet is listed in ROADMAP.md.
 
 [PLANO.md](PLANO.md) explains the method, the recipes and what was learned along the way (in Portuguese). [CONTINUING.md](CONTINUING.md) is the step-by-step guide for going past the prologue.
 
@@ -141,7 +145,7 @@ The source code is MIT-licensed. It does not cover the game, the ROM or anything
 
 ## Credits
 
-- [SGDK](https://github.com/Stephane-D/SGDK) by Stephane Dallongeville, including the XGM2 sound driver (MIT). `jogo/motor_som/` is a modified copy of that driver; its license is in `jogo/motor_som/LICENSE-SGDK.txt`.
+- [SGDK](https://github.com/Stephane-D/SGDK) by Stephane Dallongeville, including the XGM2 sound driver (MIT). `jogo/motor_som/` is a modified copy of that driver and `jogo/src/boot/` comes from SGDK's project template: see [THIRD_PARTY.md](THIRD_PARTY.md).
 - The [libretro](https://www.libretro.com) cores [snes9x](https://github.com/libretro/snes9x) and [Genesis Plus GX](https://github.com/libretro/Genesis-Plus-GX), used headless by the converters and the checkers.
 - [BlastEm](https://www.retrodev.com/blastem/) by Michael Pavone, for playing and testing.
 - [NumPy](https://numpy.org) and [Pillow](https://python-pillow.org).

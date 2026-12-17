@@ -57,7 +57,7 @@ def continuo(n):
 def le(n):
     w = wave.open(str(RAIZ / ("dados_privados/efeitos/%03d.wav" % n))); x = np.frombuffer(w.readframes(w.getnframes()), np.int16).reshape(-1, 2).mean(1)
     if n in CORTA: x = x[:int(CORTA[n] * w.getframerate())] * np.minimum(1, np.linspace(CORTA[n] * 50, 0, int(CORTA[n] * w.getframerate())))
-    assert len(x) < 7.9 * 32000, "efeito %d e continuo: precisa de repeticao, ainda nao feita" % n
+    assert len(x) < 7.9 * 32000, "effect %d is continuous: it needs looping, not done yet" % n
     e = np.array([abs(x[i:i + 320]).max() for i in range(0, len(x), 320)]); fim = (np.nonzero(e > e.max() / 128)[0][-1] + 1) * 320
     return x[:fim], w.getframerate()
 
@@ -122,7 +122,7 @@ def tons(x, f):
 if __name__ == "__main__":
     res, h, tab, total, modo = [], [], [], 0, os.environ.get("MODO"); (RAIZ / "res/efeitos").mkdir(exist_ok=True); banco = por_cena(); fixo = 0
     for n in usados():
-        if not (RAIZ / ("dados_privados/efeitos/%03d.wav" % n)).exists(): print("efeito %d: mudo no original" % n); continue
+        if not (RAIZ / ("dados_privados/efeitos/%03d.wav" % n)).exists(): print("effect %d: no recording (silent in the original, or not recorded yet: HOW_TO_USE.md, step 4)" % n); continue
         x, f = le(n)
         if n in TONS if not modo else modo == "tons":
             linhas = ["{%s, 0xFF}" % ", ".join("0x%04X" % (v << 12 | per) for per, v in l) for l in tons(x, f)]; b = b""

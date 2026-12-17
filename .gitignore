@@ -26,5 +26,6 @@ jogo/src/*_dados.h
 jogo/src/cartucho.h
 jogo/src/lista_*.h
 jogo/src/motor_som.*
+jogo/src/efeitos_tec.*
 /referencia/
 /ferramentas/

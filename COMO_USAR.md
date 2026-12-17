@@ -9,14 +9,14 @@ Motor em C (SGDK) e ferramentas em Python para portar o Chrono Trigger (SNES) pa
 | O quê | Versão usada | Onde pôr |
 |---|---|---|
 | Windows | 11 (o 10 deve funcionar, não testado) | |
-| [Python](https://www.python.org) | 3.14 (o código também passa na leitura do 3.10 ao 3.13, sem ter rodado neles) | o instalador de 64 bits (os núcleos dos emuladores são de 64 bits), no PATH. Depois: `pip install numpy pillow` |
+| [Python](https://www.python.org) | 3.14 foi a usada. Precisa do 3.12 ou mais novo (o `converter.py` usa f-strings do 3.12); 3.12 e 3.13 não testados | o instalador de 64 bits (os núcleos dos emuladores são de 64 bits), no PATH. Depois: `pip install numpy pillow` |
 | [Git for Windows](https://gitforwindows.org) | qualquer | pelo Git Bash, que roda os testes `.sh` (`testes\cadeias.sh`...). Não precisa para montar e jogar |
 | Java | 8 ou mais novo | no PATH (o SGDK usa para o som) |
 | [SGDK](https://github.com/Stephane-D/SGDK/releases) | 2.11, o pacote para Windows | `ferramentas\SGDK-2.11\` (dentro dela ficam `bin`, `inc`, `lib`...) |
-| [Núcleos libretro](https://buildbot.libretro.com/nightly/windows/x86_64/latest/) | `snes9x_libretro.dll` e `genesis_plus_gx_libretro.dll`, 64 bits | `ferramentas\emulador-teste\` (os conversores e os testes rodam as duas ROMs por eles, sem janela) |
+| [Núcleos libretro](https://buildbot.libretro.com/nightly/windows/x86_64/latest/) | `snes9x_libretro.dll` e `genesis_plus_gx_libretro.dll`, 64 bits. Testado com o Snes9x 1.63 (f79edac) e o Genesis Plus GX 1.7.4 (51348f6). Vêm em `.zip`: extraia o `.dll` | `ferramentas\emulador-teste\` (os conversores e os testes rodam as duas ROMs por eles, sem janela) |
 | [BlastEm](https://www.retrodev.com/blastem/) | 0.6.2, win32 | `ferramentas\blastem\blastem-win32-0.6.2\` (para jogar) |
 
-A pasta fica assim:
+Ponha a pasta num caminho curto, sem espaço nem acento, como `C:\ctg\` (caminho com espaço não foi testado). A pasta fica assim:
 
 ```
 ChronoTriggerGenesis\
@@ -28,7 +28,7 @@ ChronoTriggerGenesis\
 
 ## 2. Onde pôr a sua ROM
 
-`jogo\dados_privados\rom.sfc`
+`jogo\dados_privados\rom.sfc` (crie a pasta `dados_privados`: ela não vem no repositório)
 
 Sem cabeçalho de copiador, 4.194.304 bytes, versão norte-americana. Os endereços das ferramentas são dessa versão. O SHA-256 da que foi usada começa com `06D1C2B0`:
 
@@ -54,7 +54,7 @@ Nem tudo dá para ler direto da ROM. Algumas telas o conversor aprende **olhando
 python ferramentas\make_captures.py
 ```
 
-Ele liga a sua ROM no núcleo `snes9x_libretro.dll`, sem janela, e joga o prólogo sozinho por um caminho fixo: aperta os botões, vence as lutas e salva cada captura onde os conversores procuram. O emulador é determinístico: a mesma ROM sempre dá as mesmas capturas. Os estados de trabalho ficam em `jogo\out\capturas\` (apague a pasta para recomeçar); `--list` mostra as etapas e `--from NOME` recomeça numa delas.
+Ele liga a sua ROM no núcleo `snes9x_libretro.dll`, sem janela, e joga o prólogo sozinho por um caminho fixo: aperta os botões, vence as lutas e salva cada captura onde os conversores procuram. O emulador é determinístico: a mesma ROM sempre dá as mesmas capturas, com as versões dos núcleos do passo 1. Os estados de trabalho ficam em `jogo\out\capturas\` (apague a pasta para recomeçar); `--list` mostra as etapas e `--from NOME` recomeça numa delas.
 
 **À mão, em vez disso:** os estados são do mesmo núcleo (o conteúdo cru de `retro_serialize`). `jogo\ferramentas\original.py` roda o original e salva: `open(arquivo, "wb").write(o.estado())`. `jogo\ferramentas\passeio.py` anda pelo jogo por script. O `make_captures.py` mostra o caminho e o quadro de cada captura.
 
@@ -86,7 +86,7 @@ python jogo\ferramentas\conferir_entradas.py
 
 O que **não** precisa de captura (sai só da ROM): cenários, colisão, personagens, roteiros, falas, baús, inimigos, técnicas e a maior parte das músicas. As músicas gravadas inteiras o `musica.py` grava sozinho, e os efeitos saem de três comandos (passo 4).
 
-## 4. Converter
+## 4. Gravar os efeitos sonoros
 
 Da pasta `jogo\`, uma vez, para gravar os efeitos sonoros do original (alguns minutos). O primeiro grava um por um na Feira; os outros dois gravam os que a abertura e o voo usam, com a música calada:
 
@@ -122,7 +122,7 @@ Sai `jogo\jogo.bin`. Para só recompilar o C, sem refazer os dados:
 .\Jogar.cmd
 ```
 
-No teclado do BlastEm: setas andam, `A` ou `D` fala e confirma, `S` segurado corre, `Enter` é o START. Segurando `B` ao ligar abre a tela de sons.
+No teclado do BlastEm: setas andam, `A` fala e confirma, `S` segurado corre, `Q` abre o menu (o botão X do Mega Drive; precisa do controle de 6 botões, o padrão do BlastEm), `Enter` é o START. Segurando `S` ao ligar abre a tela de sons. O `Jogar.cmd` toca o `jogo.bin`, que o `compilar.cmd` e o `monta.cmd` atualizam.
 
 ## 7. Como continuar
 
@@ -150,7 +150,7 @@ No teclado do BlastEm: setas andam, `A` ou `D` fala e confirma, `S` segurado cor
 
 Em 17/12/2026 esta pasta foi copiada para um lugar vazio e recebeu só o SGDK, os dois núcleos e a ROM, sem captura nenhuma. O `make_captures.py` fez sozinho todas as capturas do passo 3, a partir do jogo ligado do zero, em 3 min 16 s. O `conferir_entradas.py` não achou falta. Os três comandos de efeitos do passo 4 e o `compilar.cmd` (36 min, num PC de 28 núcleos) montaram uma ROM de 15,9 MB que roda.
 
-Ela não sai byte a byte igual à nossa, nem pode sair. As gravações do chip de som (os efeitos gravados na Feira, a música da abertura com as gaivotas, as músicas 33 e 55) dependem da história do chip, e outro caminho muda um pouco essa história. As telas do menu saem de um estado com a mesma cena e o mesmo grupo, mas com HP diferente (sorteio das lutas). O `fases_portal.pkl` não é feito aqui (veja o ROADMAP.md). O `igual_rom.py` contra a nossa ROM: a imagem é igual em 12.449 de 12.480 quadros da demonstração e em 4.747 de 4.980 até o quarto. Os quadros diferentes são de duas cenas sem controle que a nossa pasta guarda num cache antigo; as mesmas cenas saem iguais com estas capturas e com as nossas. O som difere 1,6 a 2,0 dB em média.
+Ela não sai byte a byte igual à nossa, nem pode sair. As gravações do chip de som (os efeitos gravados na Feira, a música da abertura com as gaivotas, a música 33) dependem da história do chip, e outro caminho muda um pouco essa história. As telas do menu saem de um estado com a mesma cena e o mesmo grupo, mas com HP diferente (sorteio das lutas). O `fases_portal.pkl` não é feito aqui (veja o ROADMAP.md). O `igual_rom.py` contra a nossa ROM: a imagem é igual em 12.449 de 12.480 quadros da demonstração e em 4.747 de 4.980 até o quarto. Os quadros diferentes são de duas cenas sem controle que a nossa pasta guarda num cache antigo; as mesmas cenas saem iguais com estas capturas e com as nossas. O som difere 1,6 a 2,0 dB em média.
 
 
 O mesmo teste foi repetido em 17/12/2026, de uma cópia nova do commit `b55240b` (o que pôs a conferência da ROM): mesmo resultado, e a ROM saiu igual byte a byte à da primeira vez (16.646.144 bytes, SHA-1 começando com `d5c65b2d`): duas montagens do zero dão a mesma ROM. Depois, `bash testes/cadeias.sh` jogou o prólogo inteiro sozinho (2 min 42 s). Os commits seguintes só mudaram mensagens e documentos.
@@ -159,4 +159,4 @@ O mesmo teste foi repetido em 17/12/2026, de uma cópia nova do commit `b55240b`
 
 - A [licença MIT](LICENSE) deste repositório vale só para o nosso código. Não vale para o jogo nem para a ROM, nem para o que se gera a partir dela.
 - [SGDK](https://github.com/Stephane-D/SGDK), de Stephane Dallongeville, licença MIT. `jogo\motor_som\` é uma cópia modificada do motor de som XGM2 dele, e `jogo\src\boot\` vem do modelo dele.
-- Os nomes de personagens e lugares do jogo de origem foram trocados por nomes neutros (`hero1`, `chefe1`...), inclusive nos comentários e no plano. O projeto não tem ligação com os donos de nenhum jogo nem com os fabricantes dos consoles.
+- Os nomes de personagens e lugares do jogo de origem foram trocados por nomes neutros (`hero1`, `chefe1`...), na maior parte dos comentários e no plano. O projeto não tem ligação com os donos de nenhum jogo nem com os fabricantes dos consoles.

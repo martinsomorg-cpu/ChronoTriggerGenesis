@@ -28,12 +28,29 @@ English version of [LEIA-ME.md](LEIA-ME.md). How to install, convert, build and 
   - `empacota.py`: packs the music in the engine's format (SGDK's loses the loop). `gravar_original.py` and `comparar_som.py`: record the SNES music and compare it with ours. `ajusta_timbre.py`: searches the chip settings for an instrument.
   - `gravar_efeitos.py`, `efeitos.py` and `comparar_efeitos.py`: record the SNES sound effects, convert and compare them. `so_efeitos.py`: records the effects inside the intro, with the music muted; they come out with the number + 256.
   - `cenas_fita.py`, `tomada.py`, `fontes.py` and `fita.py`: make the intro "tapes" from the original (`ppu.py` reads the SNES video). They cache their work in `out/fita`: delete the scene's `.md` after changing `fita.py`, and its `.pkl` too after changing the others. `conferir_fita.py demo|voo` compares the video memory. `telas.py`: choice screens.
-  - `cartucho.py`: the ROM map above 4 MB; glues the songs and tapes at the end and checks the songs against `aprovadas/`. `makefile`: SGDK's, with that map.
+  - `cartucho.py`: the ROM map above 4 MB; glues the songs and tapes at the end and checks the songs against `aprovadas/` when that folder exists (it is not in the repository: it holds the songs you approved). `makefile`: SGDK's, with that map.
   - `make_captures.py`: makes every capture of the original that the converters need (HOW_TO_USE.md, step 3). `conferir_entradas.py`: lists what is missing.
-- `motor_som/`: a copy of SGDK's XGM2 sound driver with one change of ours, the volume of the sampled sounds in the music (the sound effects do not change). `ferramentas/motor_som.py` assembles it and writes `src/motor_som.s`. MIT license, by Stephane Dallongeville: see `motor_som/LICENSE-SGDK.txt`.
-- `PLACAR.md`: generated; how much of the scripts already runs.
+- `motor_som/`: a copy of SGDK's XGM2 sound driver with one change of ours, the volume of the sampled sounds in the music (the sound effects do not change). `ferramentas/motor_som.py` assembles it and writes `src/motor_som.s`. MIT license, by Stephane Dallongeville: see [../THIRD_PARTY.md](../THIRD_PARTY.md). `src/boot/` also comes from SGDK.
+- `PLACAR.md`: generated; how much of the scripts already runs. It counts scenes 1 and 2 twice (they are built twice, as the bedroom and the kitchen) and two black screens, so `python testes/next_scenes.py` gives the exact numbers.
 - `testes/`: tests on our game. `bash testes/cadeias.sh` plays the whole prologue, scene by scene, and saves a state at each stop (`out/md_*.sta`); `teste_menu*.py`, `tec30.py` and `folha30.py` test the menu and the techs; `next_scenes.py` lists the next scenes and the script commands still missing.
 - `dados_privados/`: your original ROM and the data extracted from it. Never publish it.
+
+## Other tools
+
+Helpers used by the ones above, or for one kind of check. Their first lines (in Portuguese) say how to run them. Some comments cite proof scripts in `out/` that are not published.
+
+- `ferramentas/igual_rom.py`: do two builds of ours play the same? Compares image and sound with the same buttons, in the attract demo and the start up to the bedroom.
+- `ferramentas/padrao.py N`: checks a converted song against the sound rules, before a human listens.
+- `ferramentas/testar.py`: plays our ROM alone (no window) and checks the result. `ferramentas/pula.py`: takes the game straight to a scene (emulator only, by changing memory).
+- `ferramentas/original.py`: runs the original SNES ROM with no window, as the reference. `ferramentas/passeio.py`: walks the original like a player, to save starting states and reference pictures (`Nosso` walks ours). `ferramentas/passeio_mapa.py`: the same walk over the whole world map, on both ROMs.
+- `ferramentas/comparar_abertura.py` and `comparar_quarto.py`: play the intro, and the bedroom scene, on both ROMs with the same buttons and compare frame by frame.
+- `ferramentas/teste_etapa1.py`: plays the first stage and then walks at random, checking for locks and speed.
+- `ferramentas/ver_roteiro.py`: lists a scene's script with its dialogue. `ferramentas/desmonta.py`: reads the original's 65816 code, to find the game's rules.
+- `ferramentas/cena_grande.py`: scrolling backgrounds (the fair and similar): both layers, with the layer 3 light or shadow already added, become Genesis tiles and colors. `ferramentas/folha_gente.py`: a sheet of a scene group's characters, SNES on top, Genesis colors below.
+- `ferramentas/fases_portal.py`: records, from our game, the cut-outs of the portal swirl in each color phase.
+- Music tuning: `acerta.py` (searches the recipe settings that bring a song closer to the SNES), `afina_vozes.py` (the tuning of each instrument), `ajusta_real.py` (searches the chip voice that matches the measured harmonics), `comparar_vozes.py` (compares a song voice by voice), `voz_mega.py`, `info_musica.py`, `entrega_par.py` and `entrega_som.py` (audio for a human to listen to, SNES then Genesis), `vozes.sh`.
+- BlastEm: `blastem.ps1` (plays a ROM with no screen and saves pictures and sound), `blastem_tela.ps1` (a picture of the BlastEm window), `blastem_ram.py` (reads the game memory from BlastEm).
+- `testes/`: `anda.py`, `rota.py`, `segura.py` and `cena_a.py` walk or press buttons on both ROMs (`s` = original, `m` = ours); the `cadeia*.sh` are the scene chains that `cadeias.sh` runs; `onde_sta.py` says where a state is; `heap_livre.py` shows the free memory.
 
 ## Technical notes
 

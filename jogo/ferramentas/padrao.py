@@ -38,7 +38,7 @@ def confere(n, arquivo=None):
               ("grave a agudo (ate 5 kHz) a no maximo 4 decibeis do SNES", max(map(abs, faixa)) <= 4, " ".join("%+.1f" % x for x in faixa)), ("notas: semelhanca media de 0,85 ou mais (a Feira aprovada tem 0,864)", np.mean(r) >= .85, "%.3f, minima %.3f" % (np.mean(r), min(r))),
               ("sem estourar", pico < 32000, "pico %d" % pico)]
     print("== musica", n)
-    for q, ok, x in regras: print("  ", "ok   " if ok else "FALHA", q, "|", x)
+    for q, ok, x in regras: print("  ", "ok   " if ok else "FAIL ", q, "|", x)
     return all(ok for _, ok, _ in regras)
 
 

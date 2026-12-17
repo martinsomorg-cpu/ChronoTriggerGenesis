@@ -24,6 +24,13 @@ for p, d in ENTRADAS:
     f = R / p
     if not f.exists() or (f.is_dir() and not any(f.iterdir())): falta.append((p, d.replace("`", "")))
 if not (R / "jogo/dados_privados/efeitos").exists(): falta.append(("jogo/dados_privados/efeitos/", "run, from the jogo folder: python ferramentas/gravar_efeitos.py tudo (HOW_TO_USE.md, step 4)"))
+import shutil
+if not shutil.which("java"): falta.append(("java", "program: Java, on the PATH (the music and the intro tapes use it; HOW_TO_USE.md, step 1)"))
+ef = R / "jogo/dados_privados/efeitos"
+if ef.exists():
+    for qual, nums in (("demo", (77, 85, 107, 108, 114, 117, 118, 163)), ("voo", (69,))):     # the cuts of CORTES in so_efeitos.py, saved as the number + 256
+        if any(not (ef / ("%03d.wav" % (n + 256))).exists() for n in nums):
+            falta.append((f"jogo/dados_privados/efeitos/ ({qual})", f"run, from the jogo folder: python ferramentas/so_efeitos.py {qual} (HOW_TO_USE.md, step 4)"))
 if (R / "jogo/dados_privados/rom.sfc").exists():
     sys.path.insert(0, str(Path(__file__).resolve().parent)); from rom_confere import problema
     p = problema((R / "jogo/dados_privados/rom.sfc").read_bytes())

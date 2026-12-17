@@ -768,7 +768,7 @@ def gravada(n):
     if aj.get("agudo"):                             # o som gravado perde agudo: sobe o que fica acima de 2,5 kHz
         F_, g_ = np.fft.rfft(x), np.fft.rfftfreq(len(x), 1 / r); x = np.fft.irfft(F_ * (1 + (10 ** (aj["agudo"] / 20) - 1) / (1 + np.exp((2500 - g_) / 500))), len(x))
             # do primeiro som em diante (a gravacao comeca calada)
-    a, b = round(ini * s0 * r), round((ini + per) * s0 * r); assert len(x) >= b, "gravar de novo com mais segundos"
+    a, b = round(ini * s0 * r), round((ini + per) * s0 * r); assert len(x) >= b, "record it again with more seconds"
     laco, fim = round(ini * s0 / QUADRO), round((ini + per) * s0 / QUADRO); ac, banco, onde, canais, tocadas = {}, bytearray(), {}, [], []
     em = lambda q, f, pri=1: ac.setdefault(q, []).append((pri, f)) if q < fim else None
     for q, (de, ate) in ((0, (0, a)), (laco, (a, b))):

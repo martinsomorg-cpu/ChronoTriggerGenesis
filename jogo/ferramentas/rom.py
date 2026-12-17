@@ -239,7 +239,7 @@ def instrucao(d, p):
     elif op == 0x88:
         n = 1 if a == 0 else 3 if a < 0x40 else 4 if a < 0x60 else 1 + (d[p + 2] | d[p + 3] << 8)
     else:
-        raise ValueError(f"comando {op:02X} desconhecido em {p}")
+        raise ValueError(f"unknown script command {op:02X} at {p} (see CONTINUING.md, section 4)")
     return d[p:p + 1 + n]
 
 

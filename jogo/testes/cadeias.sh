@@ -1,5 +1,5 @@
 #!/bin/bash
-# todas as cadeias do nosso, em ordem (depois de recompilar): ate md_130.sta
+# todas as cadeias do nosso, em ordem (depois de recompilar), ate o fim do prologo (cena 8). All the chains of our ROM, in order, to the end of the prologue
 cd "$(dirname "$0")/.."
 t0=$(date +%s)
 bash testes/cadeia_toda.sh || { echo FALHOU_toda; exit 1; }

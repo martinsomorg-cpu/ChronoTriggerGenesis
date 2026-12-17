@@ -41,7 +41,7 @@ class Bancos:
                     return n
             if not self.livres(): break
             self.novo()
-        raise RuntimeError(f"a cena nao enxerga mais bancos: {sorted(self.cena)} usados {[self.uso.get(b) for b in sorted(self.cena)]}, faltam {tam}")
+        raise RuntimeError(f"the scene no longer sees enough banks: {sorted(self.cena)} used {[self.uso.get(b) for b in sorted(self.cena)]}, {tam} bytes missing")
 
 
 bancos = Bancos()
@@ -480,7 +480,7 @@ def codificar(t):
             print("aviso: variavel de texto por fazer", ped)
             c = []
         out += c
-        assert x <= 244, "linha de fala larga demais: " + t
+        assert x <= 244, "dialogue line too wide: " + t
     return out + [0xFF]
 
 

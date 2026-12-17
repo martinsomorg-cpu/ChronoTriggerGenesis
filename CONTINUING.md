@@ -7,14 +7,14 @@ Read it after [HOW_TO_USE.md](HOW_TO_USE.md) (you need a working build of the pr
 > [!WARNING]
 > **Nothing past the prologue has been tried yet.** The steps below are the ones that built the prologue, applied to the next chapters. Where a step was never run on a scene outside the prologue, it says *not tried yet*. Expect surprises.
 
-All commands run from the `jogo\` folder unless said otherwise. The `.sh` scripts need a bash (Git Bash works).
+All commands run from the `jogo\` folder unless said otherwise. Run the `.sh` scripts in **Git Bash** (right-click the `jogo` folder > *Open Git Bash here*), not in PowerShell: there, `bash` may be the one from WSL, or not exist. In Git Bash, write paths with `/` (`out/rom.bin`).
 
 ## 0. Before you change anything: a baseline
 
 1. Build the prologue as in HOW_TO_USE.md and keep a copy of the ROM: `copy out\rom.bin base.bin` (keep it outside `out\`, which the build rewrites).
 2. Run the scene chains once, so you know they pass on your build:
 
-   ```powershell
+   ```bash
    bash testes/cadeias.sh
    ```
 
@@ -30,7 +30,8 @@ The prologue ROM already uses about **15.9 of the 16 MB** the build accepts (15.
 | --- | --- |
 | Engine code | about 0.5 MB |
 | Scenes: maps, graphics, scripts, text and effects of the prologue | about 7.3 MB |
-| The 32 songs (XGM2, mostly sampled sound) | about 6.3 MB, roughly 200 KB per song |
+| The 27 songs (XGM2, mostly sampled sound) | about 4.2 MB, roughly 160 KB per song |
+| The intro "tapes" (title, attract demo, flight, time tunnel) and the game menu | about 2.1 MB |
 
 `ferramentas/cartucho.py` stops the build past 16 MB (`cartucho: over 16 MB`), because the test emulator core no longer sees the banks above it. So **the first job of anyone who continues is to free space**; no new chapter fits before that. The numbers of each build are in `out\secoes.txt` and `out\cartucho.json`.
 
@@ -40,7 +41,7 @@ Where the space can come from (none of this is implemented; the savings are esti
 - **Make the songs smaller.** Most of each song is sampled sound (`ferramentas/amostras.py`, called by `musica.py`; the songs are packed by `empacota.py` and glued at the end of the ROM by `cartucho.py junta`). Share instruments between songs, shorten the samples, loop instead of storing long passages, and move more instruments to pure FM (`timbres.py`). Every song changed this way has to pass its checker again (`python ferramentas/padrao.py N`) and the human ear.
 - **A bigger cartridge**, only if the two above are not enough: the mapper in `cartucho.py` would have to go past 16 MB, and testing would need an emulator, and a flash cart or real hardware, that support it.
 
-Check after each change: `python ferramentas/igual_rom.py base.bin out\rom.bin` (image and sound must not change), and `bash testes/cadeias.sh`.
+Check after each change: `python ferramentas/igual_rom.py base.bin out\rom.bin` (image and sound must not change; it covers the attract demo and the start up to the bedroom only), `bash testes/cadeias.sh` (in Git Bash), and look at the scenes your change touches: there is no automatic image check for the other scenes yet.
 
 ## 2. Find the next scenes
 
@@ -156,9 +157,9 @@ The method is always the same: the same button presses on the original and on ou
 
 | To check | Command |
 | --- | --- |
-| A change that should not show (refactor, compression) | `python ferramentas/igual_rom.py base.bin out\rom.bin [frames]`: every frame of image and the sound, with the same buttons |
+| A change that should not show (refactor, compression) | `python ferramentas/igual_rom.py base.bin out\rom.bin [frames]`: every frame of image and the sound, with the same buttons, in the attract demo and the start up to the bedroom (not the other scenes) |
 | The whole prologue still plays (regression) | `bash testes/cadeias.sh` |
-| A walk in both ROMs | `python testes/anda.py s\|m state_in state_out name x,y x,y ...` (`s` = SNES original, `m` = ours); also `testes/rota.py`, `testes/segura.py` and `testes/cena_a.py`, each explained in its first lines |
+| A walk in both ROMs | `python testes/anda.py s\|m state_in state_out name x,y x,y ...` (`s` = SNES original, `m` = ours); also `testes/rota.py`, `testes/segura.py` and `testes/cena_a.py`, each explained in its first lines (in Portuguese) |
 | Our ROM, headless, with photos | `python ferramentas/testar.py folder` |
 | The original, by script | `ferramentas/original.py` and `ferramentas/passeio.py` (`Passeio` walks the original; `Nosso` walks ours) |
 | Where a state is | `python testes/onde_sta.py out\md_120.sta` |
@@ -185,7 +186,8 @@ ROADMAP.md (what is missing) and jogo/FILES.md (what each file does). Read only 
 Rules:
 - Before any new chapter, free cartridge space (CONTINUING.md, section 1): the ROM is at 15.9 of 16 MB.
 - Keep a copy of the last good ROM. After every change: python ferramentas/igual_rom.py base.bin out/rom.bin
-  for changes that should not show, and bash testes/cadeias.sh to check that the prologue still plays.
+  for changes that should not show (it covers only the attract demo and the start up to the bedroom),
+  and bash testes/cadeias.sh (in Git Bash) to check that the prologue still plays.
 - Every new scene is checked against the original with the same buttons (image, position, sound), using the
   scripts in testes/ and ferramentas/. Do not call something done without that check.
 - Use the recipes that already work (PLANO.md, section 0) instead of inventing new ways.

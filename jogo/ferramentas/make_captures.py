@@ -13,6 +13,7 @@ Usage (from the jogo folder):  python ferramentas/make_captures.py [--out FOLDER
   --to     stop after this stage.
   --list   print the stages and exit.
   --force  write over the captures that are already there (by default they are kept).
+  --help   print this text and exit.
 It takes a few minutes (about 4 on a fast PC)."""
 import ctypes as C
 import os
@@ -690,10 +691,20 @@ MSG_FRAMES = {1580: ("129_01560.png", "129_tec145.png")}     # the message strip
 
 def main():
     global o
+    if "-h" in sys.argv or "--help" in sys.argv:
+        print(__doc__); return
+    args, i = sys.argv[1:], 0
+    while i < len(args):
+        if args[i] in ("--out", "--from", "--to"): i += 2
+        elif args[i] in ("--list", "--force"): i += 1
+        else: sys.exit(f"unknown option: {args[i]} (python ferramentas/make_captures.py --help)")
     if "--list" in sys.argv:
         for s in STAGES: print(f"{s.__name__:18} {s.__doc__.splitlines()[0]}")
         return
     names = [s.__name__ for s in STAGES]
+    for k in ("--from", "--to"):
+        if k in sys.argv and (sys.argv.index(k) + 1 >= len(sys.argv) or sys.argv[sys.argv.index(k) + 1] not in names):
+            sys.exit(f"{k} needs one of the stages: {', '.join(names)}")
     a = names.index(sys.argv[sys.argv.index("--from") + 1]) if "--from" in sys.argv else 0
     b = names.index(sys.argv[sys.argv.index("--to") + 1]) + 1 if "--to" in sys.argv else len(names)
     from rom_confere import confere; confere()     # stops with a clear message if the ROM is missing or the wrong one

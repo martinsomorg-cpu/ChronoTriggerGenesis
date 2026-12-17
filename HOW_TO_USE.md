@@ -11,14 +11,14 @@ The tools print their messages in Portuguese, and file and folder names are in P
 | What | Version used | Where to put it |
 |---|---|---|
 | Windows | 11 (10 should work, not tried) | |
-| [Python](https://www.python.org) | 3.14 (the code also parses on 3.10 to 3.13, not run on them) | the 64-bit installer (the emulator cores are 64-bit), on the PATH. Then: `pip install numpy pillow` |
+| [Python](https://www.python.org) | 3.14 was used. It needs 3.12 or newer (`converter.py` uses f-strings from 3.12); 3.12 and 3.13 not tried | the 64-bit installer (the emulator cores are 64-bit), on the PATH. Then: `pip install numpy pillow` |
 | [Git for Windows](https://gitforwindows.org) | any | for Git Bash, which runs the `.sh` tests (`testes\cadeias.sh`...). Not needed to build and play |
 | Java | 8 or newer | on the PATH (SGDK uses it for sound) |
 | [SGDK](https://github.com/Stephane-D/SGDK/releases) | 2.11, the Windows package | `ferramentas\SGDK-2.11\` (`bin`, `inc`, `lib`... go inside it) |
-| [libretro cores](https://buildbot.libretro.com/nightly/windows/x86_64/latest/) | `snes9x_libretro.dll` and `genesis_plus_gx_libretro.dll`, 64-bit | `ferramentas\emulador-teste\` (the converters and the tests run both ROMs through them, headless) |
+| [libretro cores](https://buildbot.libretro.com/nightly/windows/x86_64/latest/) | `snes9x_libretro.dll` and `genesis_plus_gx_libretro.dll`, 64-bit. Tested with Snes9x 1.63 (f79edac) and Genesis Plus GX 1.7.4 (51348f6). They come zipped: extract the `.dll` | `ferramentas\emulador-teste\` (the converters and the tests run both ROMs through them, headless) |
 | [BlastEm](https://www.retrodev.com/blastem/) | 0.6.2, win32 | `ferramentas\blastem\blastem-win32-0.6.2\` (to play) |
 
-The folder looks like this:
+Put the folder at a short path without spaces or accents, such as `C:\ctg\` (paths with spaces were not tried). The folder looks like this:
 
 ```
 ChronoTriggerGenesis\
@@ -30,7 +30,7 @@ ChronoTriggerGenesis\
 
 ## 2. Where to put your ROM
 
-`jogo\dados_privados\rom.sfc`
+`jogo\dados_privados\rom.sfc` (create the `dados_privados` folder: it is not in the repository)
 
 No copier header, 4,194,304 bytes, North American version. The addresses used by the tools are for that version. The SHA-256 of the one that was used starts with `06D1C2B0`:
 
@@ -56,7 +56,7 @@ Not everything can be read straight from the ROM. The converter learns some scre
 python ferramentas\make_captures.py
 ```
 
-It powers on your ROM in the `snes9x_libretro.dll` core, with no window, and plays the prologue by itself on a fixed route: it presses the buttons, wins the battles and saves each capture where the converters look for it. The emulator is deterministic, so the same ROM always gives the same captures. Its work states stay in `jogo\out\capturas\` (delete that folder to start over); `--list` shows the stages and `--from NAME` starts again at one of them.
+It powers on your ROM in the `snes9x_libretro.dll` core, with no window, and plays the prologue by itself on a fixed route: it presses the buttons, wins the battles and saves each capture where the converters look for it. The emulator is deterministic, so the same ROM always gives the same captures with the core versions of step 1. Its work states stay in `jogo\out\capturas\` (delete that folder to start over); `--list` shows the stages and `--from NAME` starts again at one of them.
 
 **By hand, instead:** the states are from the same core (the raw output of `retro_serialize`). `jogo\ferramentas\original.py` runs the original and saves them: `open(file, "wb").write(o.estado())`. `jogo\ferramentas\passeio.py` walks through the game by script. `make_captures.py` shows the route and the frame of each capture.
 
@@ -88,7 +88,7 @@ python jogo\ferramentas\conferir_entradas.py
 
 What does **not** need a capture (it comes from the ROM alone): backgrounds, collision, characters, scripts, dialogue, chests, enemies, techniques and most of the music. The songs that are recorded whole are recorded by `musica.py` on its own, and the sound effects come from three commands (step 4).
 
-## 4. Convert
+## 4. Record the sound effects
 
 From the `jogo\` folder, once, to record the sound effects of the original (a few minutes). The first command records them one by one in the fair; the other two record the ones the intro and the flight use, with the music muted:
 
@@ -124,7 +124,7 @@ The output is `jogo\jogo.bin`. To only recompile the C code, without regeneratin
 .\Jogar.cmd
 ```
 
-On the BlastEm keyboard: arrows move, `A` or `D` talks and confirms, holding `S` runs, `Enter` is START. Holding `B` while powering on opens the sound test screen.
+On the BlastEm keyboard: arrows move, `A` talks and confirms, holding `S` runs, `Q` opens the menu (the Genesis X button; it needs a 6-button pad, the BlastEm default), `Enter` is START. Holding `S` while powering on opens the sound test screen. `Jogar.cmd` plays `jogo.bin`, which `compilar.cmd` and `monta.cmd` update.
 
 ## 7. How to keep going
 
@@ -135,7 +135,7 @@ On the BlastEm keyboard: arrows move, `A` or `D` talks and confirms, holding `S`
 - **New scene:** add its number to `GRUPOS`, in `converter.py`.
 - **New song:** `python ferramentas\receita.py N`.
 - **An internal change that should not be visible:** `python ferramentas\igual_rom.py old.bin new.bin`.
-- `jogo\LEIA-ME.md` says what each file does.
+- `jogo\FILES.md` says what each file does (in Portuguese: `jogo\LEIA-ME.md`).
 
 ## If something goes wrong
 
@@ -152,7 +152,7 @@ On the BlastEm keyboard: arrows move, `A` or `D` talks and confirms, holding `S`
 
 On 17 Dec 2026 this folder was copied to an empty place and got only SGDK, the two cores and the ROM: no capture at all. `make_captures.py` made every capture of step 3 by itself, from power-on, in 3 min 16 s. `conferir_entradas.py` found nothing missing. The three effect commands of step 4 and `compilar.cmd` (36 min, a PC with 28 cores) built a 15.9 MB ROM that runs.
 
-It is not byte-identical to ours, and cannot be: the recordings of the sound chip (the effects recorded in the fair, the intro song with the seagulls, songs 33 and 55) depend on the chip's history, which another route changes a little. The menu screens come from a state with the same scene and party but different HP (battle dice), and `fases_portal.pkl` is not made here (see ROADMAP.md). `igual_rom.py` against our ROM: the image is the same in 12,449 of 12,480 frames of the demo and 4,747 of 4,980 up to the bedroom. The frames that differ are two non-interactive scenes that our own folder keeps in an older cache (the same scenes come out the same from these captures and from ours). The sound differs by 1.6 to 2.0 dB on average.
+It is not byte-identical to ours, and cannot be: the recordings of the sound chip (the effects recorded in the fair, the intro song with the seagulls, song 33) depend on the chip's history, which another route changes a little. The menu screens come from a state with the same scene and party but different HP (battle dice), and `fases_portal.pkl` is not made here (see ROADMAP.md). `igual_rom.py` against our ROM: the image is the same in 12,449 of 12,480 frames of the demo and 4,747 of 4,980 up to the bedroom. The frames that differ are two non-interactive scenes that our own folder keeps in an older cache (the same scenes come out the same from these captures and from ours). The sound differs by 1.6 to 2.0 dB on average.
 
 
 The same test was repeated on 17 Dec 2026 from a fresh clone of commit `b55240b` (the one that added the ROM check): same result, and the ROM came out byte-identical to the first run (16,646,144 bytes, SHA-1 starting `d5c65b2d`): two builds from scratch give the same ROM. `bash testes/cadeias.sh` then played the whole prologue by itself (2 min 42 s). The commits after it only changed messages and documents.
@@ -161,4 +161,4 @@ The same test was repeated on 17 Dec 2026 from a fresh clone of commit `b55240b`
 
 - The [MIT license](LICENSE) of this repository covers our code only. It does not cover the game or the ROM, nor anything generated from them.
 - [SGDK](https://github.com/Stephane-D/SGDK), by Stephane Dallongeville, MIT license. `jogo\motor_som\` is a modified copy of its XGM2 sound driver, and `jogo\src\boot\` comes from its template.
-- The names of characters and places from the source game were replaced with neutral names (`hero1`, `chefe1`...), including in comments and in the plan. The project is not affiliated with the owners of any game or with the console manufacturers.
+- The names of characters and places from the source game were replaced with neutral names (`hero1`, `chefe1`...), in most comments and in the plan. The project is not affiliated with the owners of any game or with the console manufacturers.

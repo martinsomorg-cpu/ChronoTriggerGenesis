@@ -19,7 +19,7 @@ if sys.argv[1] == "roda":
 
 n = int(sys.argv[3]) if len(sys.argv) > 3 else 12500
 JOGO = "700:START,900:A,960:A,1000:START,2900:A,2960:A,3020:A,3080:A,3400:DOWN,3500:LEFT,3700:A"
-for nome, q, bot in (("demonstracao", n, ""), ("ate o quarto", 5000, JOGO)):
+for nome, q, bot in (("attract demo", n, ""), ("up to the bedroom", 5000, JOGO)):
     d = []
     for k, rom in enumerate(sys.argv[1:3]):
         s = str(R / f"out/igual_{k}.npz")
@@ -38,5 +38,5 @@ for nome, q, bot in (("demonstracao", n, ""), ("ate o quarto", 5000, JOGO)):
     W = 2205; F = [np.abs(np.fft.rfft(z[:m // W * W].reshape(-1, W) * np.hanning(W), axis=1)) for z in (x, y)]
     B = np.geomspace(2, W // 2, 25).astype(int); E = [np.log10(np.add.reduceat(f ** 2, B, axis=1)[:, :-1] + 1e3) * 10 for f in F]
     vivo = E[0].max(1) > 60; dif = np.abs(E[0] - E[1]).mean(1)[vivo]
-    print(f"{nome}: espectro: janelas de 50 ms com som {vivo.sum()}, diferenca media {dif.mean():.2f} dB, com mais de 3 dB {int((dif > 3).sum())}")
-    print(f"{nome}: quadros iguais {ig.sum()} de {len(ig)} (deslocados {melhor}); diferentes em {[int(z) + 10 for z in np.nonzero(~ig)[0][:12]]} | som: atraso {min(at):.1f} a {max(at):.1f} ms, semelhanca minima {min(co):.3f}, mediana {np.median(co):.3f}")
+    print(f"{nome}: spectrum: 50 ms windows with sound {vivo.sum()}, mean difference {dif.mean():.2f} dB, over 3 dB {int((dif > 3).sum())}")
+    print(f"{nome}: equal frames {ig.sum()} of {len(ig)} (shifted {melhor}); different at {[int(z) + 10 for z in np.nonzero(~ig)[0][:12]]} | sound: delay {min(at):.1f} to {max(at):.1f} ms, minimum similarity {min(co):.3f}, median {np.median(co):.3f}")

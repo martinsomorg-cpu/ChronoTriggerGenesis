@@ -60,7 +60,7 @@ def mapa():
     extra = "".join(f"  .banco{n} 0x{(2 + n % 4) * BANCO:X} : AT(0x{n * BANCO:X}) {{ *(.banco{n}) }}\n" for n in b)
     ld = ld.replace("  .stab 0 (NOLOAD) :", extra + "\n  .stab 0 (NOLOAD) :", 1)
     (R / "out/cartucho.ld").write_text(ld)
-    print("cartucho: bancos de cena", b, "| total %.2f MB" % (pos / 1048576))
+    print("cartucho: scene banks", b, "| total %.2f MB" % (pos / 1048576))
     if pos > 0x1000000: sys.exit("cartucho: over 16 MB; the test emulator core does not see the banks past it (the title music goes silent and the start skips). See CONTINUING.md, section 1")
 
 
@@ -77,15 +77,15 @@ def junta():
     livre_antes = EFEITOS - tam["text"][0]            # o codigo cresce ate o endereco dos efeitos
     fixo = tam["text"][0] + tam["fixo2"][0] + tam["data"][0]
     for n, (t, _) in tam.items():
-        assert not n.startswith("banco") or t <= BANCO, f"{n} cheio: {t}"
+        assert not n.startswith("banco") or t <= BANCO, f"{n} full: {t} bytes"
         if n.startswith("banco"):                   # nada colado no fim do banco pode ficar por cima dele
             ini = int(n[5:]) * BANCO
-            assert all(not (ini <= p < ini + t) for p in onde.values()), f"{n} cresceu por cima de uma musica: rodar de novo (cartucho.py mapa usa o tamanho da ultima montagem)"
+            assert all(not (ini <= p < ini + t) for p in onde.values()), f"{n} grew over a song: run the build again (cartucho.py mapa uses the sizes of the last build)"
     for n, p in sorted(onde.items(), key=lambda x: x[1]):
         d = next(R.glob(f"res/{n}.*[bc]*")) if n.startswith("fita") or n == "menu_jogo" else R / f"res/{n}.xgc"
         d = d.read_bytes()
         ap = R / f"aprovadas/{n}.xgc"
-        assert not ap.exists() or ap.read_bytes() == d, f"{n} mudou: o autor aprovou outra"
+        assert not ap.exists() or ap.read_bytes() == d, f"{n} changed: the approved version in aprovadas/ is different"
         rom.extend(b"\0" * (p - len(rom)))
         assert len(rom) == p
         rom += d
@@ -93,7 +93,7 @@ def junta():
     s = sum(int.from_bytes(rom[i:i + 2], "big") for i in range(0x200, len(rom), 2)) & 0xFFFF
     rom[0x18E:0x190] = s.to_bytes(2, "big")
     (R / "out/rom.bin").write_bytes(rom)
-    print("ROM %.2f MB | parte fixa %d de 1024 KB (codigo: %d KB livres antes dos efeitos) |" % (len(rom) / 1048576, fixo // 1024, livre_antes // 1024), ", ".join(f"{n} {t // 1024}" for n, (t, _) in tam.items() if n.startswith("banco")), "de 512 KB cada")
+    print("ROM %.2f MB | fixed part %d of 1024 KB (code: %d KB free before the effects) |" % (len(rom) / 1048576, fixo // 1024, livre_antes // 1024), ", ".join(f"{n} {t // 1024}" for n, (t, _) in tam.items() if n.startswith("banco")), "of 512 KB each")
 
 
 mapa() if sys.argv[1] == "mapa" else junta()
