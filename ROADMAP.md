@@ -4,7 +4,7 @@ What is still missing in the port, as of December 2026. The prologue plays from 
 
 ## The rest of the game: read this first
 
-The repository rebuilds what was done: the prologue. The engine, the converters and the checkers were written for the whole game (they read the full ROM, not only the prologue), but going further needs the work below, roughly in this order.
+The repository rebuilds what was done: the prologue. The engine, the converters and the checkers were written for the whole game (they read the full ROM, not only the prologue), but going further needs the work below, roughly in this order. The step-by-step guide, with the commands and the files, is [CONTINUING.md](CONTINUING.md).
 
 ### 1. Cartridge space (the first problem to solve)
 
@@ -74,5 +74,5 @@ The same as for the prologue: one chapter at a time, every change compared with 
 
 ## Building from the repository
 
-- **Portal phases (`fases_portal.pkl`, optional).** `ferramentas/fases_portal.py` runs our ROM through the story with a route script that is not published (`out/t12.py`). Without the pkl the game still builds and computes the portal swirl at runtime, but the ROM is not byte-identical to ours. Fix: publish the route as a function in `fases_portal.py`. Check: `ferramentas/igual_rom.py` against a build that has the pkl.
+- **Portal phases (`fases_portal.pkl`, optional).** `ferramentas/fases_portal.py` runs our ROM through the story with the route `jogo/testes/t12.py`, but reads it from `out/t12.py`: copy it there first (not tried from a fresh folder). Without the pkl the game still builds and computes the portal swirl at runtime, but the ROM is not byte-identical to ours. Fix: make `fases_portal.py` read the route from `testes/`. Check: `ferramentas/igual_rom.py` against a build that has the pkl.
 - **The sound recordings cannot be byte-identical to ours.** They depend on the sound chip's history (echo buffer, timer phase). This covers the sound effects recorded in the fair and the intro song with the seagulls. A route other than ours, such as `make_captures.py`, records them a little differently. Check: by ear. `igual_rom.py` shows only the sound banks changing.

@@ -117,6 +117,7 @@ No teclado do BlastEm: setas andam, `A` ou `D` fala e confirma, `S` segurado cor
 
 ## 7. Como continuar
 
+- **Para seguir depois do prólogo:** o passo a passo está no [CONTINUING.md](CONTINUING.md) (em inglês): de onde vêm as próximas cenas, como acrescentar cenas, comandos de roteiro, capturas, música, batalha e as conferências.
 - **Leia o [ROADMAP.md](ROADMAP.md)** (em inglês): o que falta, onde mexer e como conferir cada item.
 - **Leia o `PLANO.md`.** A seção 0 tem as bases e a tabela de receitas: para música, efeito, cenário, roteiro e cena inteira já existe um caminho pronto, com o conferidor de cada um. As seções 3 e 4 guardam o que já se aprendeu sobre o aparelho, o som e o cartucho.
 - **O método é sempre o mesmo:** roda o original e a sua ROM com os mesmos botões (`original.py`, `testar.py`, `passeio.py`), compara imagem, posição e som, corrige na receita e repete.

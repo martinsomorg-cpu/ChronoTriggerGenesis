@@ -119,6 +119,7 @@ On the BlastEm keyboard: arrows move, `A` or `D` talks and confirms, holding `S`
 
 ## 7. How to keep going
 
+- **Going past the prologue:** follow [CONTINUING.md](CONTINUING.md), step by step (where the next scenes come from, adding scenes, script commands, captures, music, battle and the checks).
 - **Read [ROADMAP.md](ROADMAP.md)** for what is still missing, where to change it and how to check it.
 - **Read `PLANO.md`** (in Portuguese). Section 0 has the ground rules and the table of recipes: for music, sound effects, backgrounds, scripts and a whole scene there is already a working path, each with its own checker. Sections 3 and 4 hold what has already been learned about the console, the sound and the cartridge.
 - **The method is always the same:** run the original and your ROM with the same button presses (`original.py`, `testar.py`, `passeio.py`), compare image, position and sound, fix the recipe and repeat.

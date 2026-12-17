@@ -2,6 +2,8 @@
 
 **A native Sega Genesis / Mega Drive port of *Chrono Trigger* (SNES)**, playable from power-on to the end of the prologue.
 
+This kit rebuilds the prologue and is the base for going further; it is not a converter that ports the whole game by itself. How to continue past the prologue, step by step: **[CONTINUING.md](CONTINUING.md)**.
+
 It is not an emulator. An engine written in C with [SGDK](https://github.com/Stephane-D/SGDK) runs on the console and executes the game's own event scripts, and a set of Python converters turns the maps, graphics, text, battles and music of your SNES ROM into a Genesis ROM.
 
 ▶️ **[Watch the 2:38 demo on YouTube](https://www.youtube.com/watch?v=LGf3WjCYdx4)**
@@ -86,7 +88,7 @@ On the BlastEm keyboard:
 - **Captures**: some screens are learned by watching the original run in an emulator. `make_captures.py` makes all of them from your ROM, by script.
 - **Checkers**: the original and the port run side by side with the same button presses, and image, position and sound are compared frame by frame (`igual_rom.py`, `testar.py`, `passeio.py`). Nothing went in without passing them.
 
-[PLANO.md](PLANO.md) explains the method, the recipes and what was learned along the way (in Portuguese).
+[PLANO.md](PLANO.md) explains the method, the recipes and what was learned along the way (in Portuguese). [CONTINUING.md](CONTINUING.md) is the step-by-step guide for going past the prologue.
 
 ## Names in the code and docs
 
@@ -128,7 +130,7 @@ On the BlastEm keyboard:
 This port was built with an AI coding agent (Claude Code) running on the author's PC, and the repository is set up for that:
 
 - Use an agent that can run commands on your machine (Claude Code, Codex or similar). A plain chat cannot build the ROM or run the checks.
-- Point it at `PLANO.md` first: the ground rules, the recipes that already work and the lessons learned. It is in Portuguese, which is fine for the agent.
+- Point it at [CONTINUING.md](CONTINUING.md) first: the steps for the next chapters and, in section 9, a prompt to paste. Then `PLANO.md`: the ground rules, the recipes that already work and the lessons learned. It is in Portuguese, which is fine for the agent.
 - Then give it one item of `ROADMAP.md` at a time. Each item says where to work and how to check it.
 - Every change has a scripted check (frame-by-frame and sound comparison with the original, scene chains), so the agent can verify its own work.
 - A human still has to play the result in an emulator and approve it: the checks catch numbers, not taste.
