@@ -302,7 +302,7 @@ DMA_WAIT_TIME       EQU     VARS+$EC        ; wait time counter of last frame (I
 IDLE_TIME_TMP       EQU     VARS+$ED        ; current idle time counter
 DMA_WAIT_TIME_TMP   EQU     VARS+$EE        ; current wait time counter
 
-PCM_VOL             EQU     VARS+$EF        ; projeto PT16: 0 = som gravado no volume cheio
+PCM_VOL             EQU     VARS+$EF        ; projeto GPKT: 0 = som gravado no volume cheio
 
 DEBUG0              EQU     FM0_STATE+$48   ; debug space 0 (reserve 8 bytes for that)
 DEBUG1              EQU     FM1_STATE+$48   ; debug space 1 (reserve 8 bytes for that)
@@ -809,7 +809,7 @@ pcm2
             JP      NZ, .play               ;                       ' 7     |
 
 .silent
-            LD      A, (PCM_VOL)            ; volume dos sons gravados (mudanca do projeto PT16): 0 = cheio
+            LD      A, (PCM_VOL)            ; volume dos sons gravados (mudanca do projeto GPKT): 0 = cheio
             OR      A
             JP      NZ, .baixa
 
@@ -877,7 +877,7 @@ pcm2
             JP      .play_vai
 
 .play                                       ;                       ' 49
-            LD      A, (PCM_VOL)            ; projeto PT16: com efeito tocando, a musica tambem obedece ao volume
+            LD      A, (PCM_VOL)            ; projeto GPKT: com efeito tocando, a musica tambem obedece ao volume
             OR      A
             LD      C, 0
             JP      NZ, .baixa_l

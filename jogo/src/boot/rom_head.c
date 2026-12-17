@@ -10,8 +10,8 @@ const ROMHeader rom_header = {
     "SEGA SSF        ",         // cartucho com troca de bancos (o dos cartuchos regravaveis); ver src/bancos.c
 #endif
     "(C)SGDK 2024    ",
-    "PT16                                            ",
-    "PT16                                            ",
+    "GPKT                                            ",
+    "GPKT                                            ",
     "GM 00000000-00",
     0x000,
     "JD              ",

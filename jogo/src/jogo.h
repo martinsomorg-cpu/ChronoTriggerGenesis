@@ -1,4 +1,4 @@
-// PT16: o que as partes do jogo dividem entre si.
+// GPKT: o que as partes do jogo dividem entre si.
 #ifndef JOGO_H
 #define JOGO_H
 #include <genesis.h>

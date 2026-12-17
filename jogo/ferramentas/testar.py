@@ -5,7 +5,7 @@ from pathlib import Path
 from PIL import Image
 RAIZ = Path(__file__).resolve().parent.parent
 core = C.CDLL(str(RAIZ.parent / "ferramentas/emulador-teste/genesis_plus_gx_libretro.dll"))
-CAMINHO = Path(os.environ.get("PT16_ROM", RAIZ / "out/rom.bin"))
+CAMINHO = Path(os.environ.get("GPKT_ROM", RAIZ / "out/rom.bin"))
 ROM = CAMINHO.read_bytes()
 BOT = dict(B=0, A=1, START=3, UP=4, DOWN=5, LEFT=6, RIGHT=7, C=8)     # RetroPad: Y=A, B=B, A=C no nucleo
 
@@ -42,7 +42,7 @@ assert core.retro_load_game(C.byref(Info(str(CAMINHO).encode(), C.cast(buf, C.c_
 core.retro_set_controller_port_device(0, 1)
 core.retro_get_memory_data.restype = C.c_void_p; core.retro_get_memory_size.restype = C.c_size_t
 ram = core.retro_get_memory_data(2)
-simb = {m[2]: int(m[1], 16) & 0xFFFF for m in re.finditer(r"^([0-9a-f]+) \w (\w+)", Path(os.environ.get("PT16_SIMB", RAIZ / "out/symbol.txt")).read_text(), re.M)}
+simb = {m[2]: int(m[1], 16) & 0xFFFF for m in re.finditer(r"^([0-9a-f]+) \w (\w+)", Path(os.environ.get("GPKT_SIMB", RAIZ / "out/symbol.txt")).read_text(), re.M)}
 
 def u8(a): return C.c_uint8.from_address(ram + (a ^ 1)).value       # o nucleo guarda a RAM com os bytes trocados
 def u16(a): return u8(a) << 8 | u8(a + 1)

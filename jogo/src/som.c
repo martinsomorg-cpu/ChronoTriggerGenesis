@@ -312,7 +312,7 @@ void tela_de_sons(void)
     u16 i[2] = {0, 0}, lado = 0, antes = 0, b, j;
     const u16 n[2] = {N_MUSICAS, N_EFEITOS};
     char t[40];
-    VDP_drawText("SONS DO PT16", 2, 2);
+    VDP_drawText("SONS DO GPKT", 2, 2);
     VDP_drawText("ESQUERDA E DIREITA  ESCOLHEM", 2, 4);
     VDP_drawText("CIMA E BAIXO  MUSICA OU EFEITO", 2, 5);
     VDP_drawText("A TOCA   B PARA A MUSICA", 2, 6);

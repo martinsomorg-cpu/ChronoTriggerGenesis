@@ -6,7 +6,7 @@ from pathlib import Path
 R = Path(__file__).resolve().parent.parent
 
 if sys.argv[1] == "roda":
-    os.environ["PT16_ROM"] = sys.argv[2]
+    os.environ["GPKT_ROM"] = sys.argv[2]
     import testar as t
     t.est["grava"] = True
     bot = {int(a.split(":")[0]): a.split(":")[1] for a in sys.argv[4].split(",") if a}

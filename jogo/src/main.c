@@ -1,4 +1,4 @@
-// PT16: laco principal e troca de cenas.
+// GPKT: laco principal e troca de cenas.
 #include "jogo.h"
 
 u32 ouro;

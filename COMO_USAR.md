@@ -1,4 +1,4 @@
-# Ponte16: como usar
+# GenesisPortKit: como usar
 
 Motor em C (SGDK) e ferramentas em Python para portar um RPG de SNES para o Mega Drive.
 
@@ -18,7 +18,7 @@ Motor em C (SGDK) e ferramentas em Python para portar um RPG de SNES para o Mega
 A pasta fica assim:
 
 ```
-ponte16\
+GenesisPortKit\
   COMO_USAR.md   PLANO.md
   ferramentas\   SGDK-2.11\  emulador-teste\  blastem\      <- você instala
   referencia\gabarito\                                      <- suas capturas do original (passo 3)

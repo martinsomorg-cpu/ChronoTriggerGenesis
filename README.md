@@ -1,4 +1,4 @@
-# Ponte16
+# GenesisPortKit
 
 An engine in C (SGDK 2.11) and a set of Python tools for porting an SNES RPG natively to the Sega Genesis / Mega Drive. It is not an emulator: the engine runs on the console and executes the game's original event scripts.
 

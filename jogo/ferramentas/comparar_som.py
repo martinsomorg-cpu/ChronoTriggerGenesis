@@ -39,7 +39,7 @@ def mega(n, segundos, arquivo=None):
     R = Path(__file__).resolve().parent.parent; rom = bytearray((R / "out/rom.bin").read_bytes())
     p = json.loads((R / "out/cartucho.json").read_text())["musica_30"]
     x = Path(arquivo or R / ("res/musica_%02d.xgc" % n)).read_bytes(); rom[p:p + len(x)] = x
-    som_ = R / ("out/rom_som_%d.bin" % os.getpid()); som_.write_bytes(rom); os.environ["PT16_ROM"] = str(som_)
+    som_ = R / ("out/rom_som_%d.bin" % os.getpid()); som_.write_bytes(rom); os.environ["GPKT_ROM"] = str(som_)
     import testar as t
     som_.unlink()
     n = 30
