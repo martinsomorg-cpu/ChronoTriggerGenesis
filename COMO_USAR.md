@@ -2,7 +2,7 @@
 
 Motor em C (SGDK) e ferramentas em Python para portar o Chrono Trigger (SNES) para o Mega Drive.
 
-**Aqui não há jogo.** Não vem ROM, gráfico, música, texto nem tabela de jogo nenhum. Você usa a sua própria cópia, tirada do seu cartucho, e os conversores geram tudo no seu PC. Não publique o que eles geram.
+**Você precisa da sua própria cópia do jogo.** O motor e as ferramentas não trazem ROM, gráfico, música, texto nem tabela de jogo nenhum. Os conversores geram tudo no seu PC, a partir da cópia tirada do seu cartucho. Não publique o que eles geram.
 
 ## 1. O que instalar
 

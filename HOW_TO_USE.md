@@ -2,7 +2,7 @@
 
 An engine in C (SGDK) and tools in Python for porting Chrono Trigger (SNES) to the Sega Genesis / Mega Drive.
 
-**There is no game here.** No ROM, graphics, music, text or tables from any game are included. You use your own copy, dumped from your own cartridge, and the converters generate everything on your PC. Do not publish what they generate.
+**You need your own copy of the game.** The engine and the tools contain no ROM, graphics, music, text or tables from any game. The converters generate everything on your PC, from the copy you dump from your own cartridge. Do not publish what they generate.
 
 The setup checks and the main error messages are in English. Most other output of the tools is in Portuguese, and so are the file and folder names (`jogo` = game, `ferramentas` = tools, `referencia` = reference, `gabarito` = reference captures, `dados_privados` = private data).
 
