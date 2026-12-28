@@ -15,7 +15,7 @@ for k in range(1500):
     f=var('fala_estado',u8); roda(1,'A') if (f and k%10==0) else roda(1)
     if u8(M+0x210)==1 and not f: break
 print(estado(),'L8',u8(M+0x210))
-O=simb['obj']; T=var('tam_obj'); lx,ly=s16(O+13*T)>>4,s16(O+13*T+2)>>4; print('hero3',lx,ly)
+O=simb['obj']; T=var('tam_obj'); lx,ly=s16(O+13*T)>>4,s16(O+13*T+2)>>4; print('lucca',lx,ly)
 print(vai(lx,ly+18),estado()); roda(6,'UP'); roda(2,'A'); espera_falas(3000)
 print(estado(),'mem0',u8(M))
 print(vai(72,120))
@@ -32,6 +32,7 @@ def fala_com(k):
         if vai(a+dx,b+dy): break
     print('vai a',k,(a,b),onde(),d); roda(6,d); roda(2,'A'); espera_falas(4000)
     print(' ->',estado(),'mem0',u8(M),'itens',u8(simb['item_num']),u8(simb['item_qtd']),flush=True)
+print('sai do telepod',[vai(*q) for q in ((168,133),(168,158),(136,165))],onde())       # por baixo da Lucca, que fica em (147,131), igual ao SNES
 for passo in ('m14','o11','m13','pod'):
     if var('cena_atual')!=8: break
     if passo=='pod':

@@ -97,7 +97,7 @@ class Pendulo:
 
 
 def titulo(tom, Q, o, q):
-    """Logotipo: letreiro (rolagem por coluna) na frente, pendulo parado atras."""
+    """Logotipo: TRIGGER (rolagem por coluna) na frente, pendulo parado atras."""
     b = VAZIA()
     if Q.modo == 7:
         c, _ = Q.camada(0)
@@ -260,7 +260,7 @@ class Palacio:
 
 
 def golpe(q):
-    """As duas faixas vermelhas do golpe em X contra a Chefe3 (o original pinta com a janela de cores): pontos acesos no quadro q."""
+    """As duas faixas vermelhas do golpe em X contra a Flea (o original pinta com a janela de cores): pontos acesos no quadro q."""
     if not 4131 <= q <= 4228:
         return None
     y, x = np.mgrid[0:224, 0:256]

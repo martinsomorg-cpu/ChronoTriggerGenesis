@@ -9,12 +9,12 @@ const ROMHeader rom_header = {
 #else
     "SEGA SSF        ",         // cartucho com troca de bancos (o dos cartuchos regravaveis); ver src/bancos.c
 #endif
-    "(C)SGDK 2024    ",
-    "GPKT                                            ",
-    "GPKT                                            ",
-    "GM 00000000-00",
+    "(C)CTMD 2026.DEC",
+    "CHRONO TRIGGER                                  ",
+    "CHRONO TRIGGER                                  ",
+    "GM CTMD0001-01",
     0x000,
-    "JD              ",
+    "J6              ",         // controles de 3 e de 6 botoes
     0x00000000,
 #if (ENABLE_BANK_SWITCH != 0)
     0x003FFFFF,
@@ -28,6 +28,6 @@ const ROMHeader rom_header = {
     0x00200000,
     0x0020FFFF,
     "            ",
-    "DEMONSTRATION PROGRAM                   ",
+    "UNOFFICIAL FAN PORT, NOT FOR SALE       ",
     "JUE             "
 };

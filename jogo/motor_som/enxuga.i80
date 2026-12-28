@@ -1,0 +1,58 @@
+; ---- projeto CTMD: comeca (ou cala) um som gravado. HL = argumentos do canal, DE = variaveis do canal, A = prioridade, C = STATUS
+poePCM
+            PUSH    AF
+            LD      A, (HL)
+            INC     HL                      ; de 16 bits: DEC L estragaria o resultado do OR
+            OR      (HL)
+            DEC     HL
+            JR      Z, .para                ; endereco 0 = calar
+            XOR     A
+            LD      (DE), A
+            INC     E
+            PUSH    BC
+            LDI
+            LDI
+            LDI
+            LDI
+            POP     BC
+            RST     $08
+            POP     AF
+            LD      (DE), A
+            INC     E
+            LD      A, (DE)                 ; mascara do STATUS (o bit do canal em zero)
+            CPL
+            OR      C
+            LD      C, A
+            RST     $08
+            RET
+.para
+            POP     AF
+            LD      A, E
+            ADD     A, 6
+            LD      E, A
+            LD      A, (DE)
+            AND     C
+            LD      C, A
+            RET
+
+poeBanco                                    ; A = bits 15 a 22 do endereco. Gasta BC: 171 ciclos
+            LD      BC, BANKREG
+            LD      (BC), A
+            RRCA
+            LD      (BC), A
+            RRCA
+            LD      (BC), A
+            RRCA
+            LD      (BC), A
+            RRCA
+            LD      (BC), A
+            RRCA
+            LD      (BC), A
+            RRCA
+            LD      (BC), A
+            RRCA
+            LD      (BC), A
+            XOR     A
+            LD      (BC), A
+            RET
+

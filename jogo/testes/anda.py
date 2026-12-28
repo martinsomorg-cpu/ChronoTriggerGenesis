@@ -21,7 +21,7 @@ else:
     from passeio import Nosso
     o = Nosso(); md_estado.carrega(E_IN); t = o.t
     S = lambda n: next(a for nm, a in t.simb.items() if nm == n or nm.startswith(n + '.lto'))
-    hp = lambda: [t.s16(S('f_hp') + 2 * k) for k in range(7)]
+    from ficha_mem import Ficha; F_ = Ficha(t); hp = lambda: [F_.hp(k) for k in range(7)]
     cena = lambda: t.var('cena_atual'); bat = lambda: t.var('em_batalha', t.u8) != 0; salva = md_estado.salva
 roda0 = o.roda; bt = [0]
 def roda(n=1, *b):
@@ -53,14 +53,14 @@ if os.environ.get('CURA'):                  # so para os testes: grupo com o HP 
         for h in (0, 2, 4):
             b = 0x2600 + 0x50 * h; C.c_uint8.from_address(o.ram + b + 3).value = o.u8(b + 5); C.c_uint8.from_address(o.ram + b + 4).value = o.u8(b + 6)
     else:
-        for k in (0, 2, 4):
-            v = t.s16(S('her_hpm') + 2 * k); a = S('f_hp') + 2 * k; C.c_uint8.from_address(t.ram + (a ^ 1)).value = v >> 8; C.c_uint8.from_address(t.ram + ((a + 1) ^ 1)).value = v & 255
+        F_.cura()
     print('curado', hp(), flush=True)
 c0 = cena(); tr[0] = c0
 def luta():
     q0 = o.q; p0 = o.pos(); i = 0; h0 = hp(); bt[0] += 1; salva(f'out/{NOME}_{L}_bt{bt[0]}.sta')
     while bat() and i < 20000:
         o.roda(1, "A") if i % 12 < 2 else o.roda(1); i += 1
+        if L == 'm' and i % 240 == 0 and os.environ.get('CURA'): F_.cura()
     print('batalha', q0, 'ate', o.q, 'em', p0, 'HP', h0, '->', hp(), flush=True)
 for P in PONTOS:
     if isinstance(P, str):

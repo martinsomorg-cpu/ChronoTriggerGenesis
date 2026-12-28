@@ -1,6 +1,6 @@
 #!/bin/bash
-# a volta do Chefe1 (md_198c, de testes/cadeia198.sh): sai da 198 (o chanceler de verdade), sala do trono 120 (o Hero5 vai embora),
-# fala com a Rainha no trono (7F:00A9 bit 6), torre 468 e quarto da rainha 122: a Hero2 volta. Grava out/md_122m.sta.
+# a volta do Yakra (md_198c, de testes/cadeia198.sh): sai da 198 (o chanceler de verdade), sala do trono 120 (o Frog vai embora),
+# fala com a Leene no trono (7F:00A9 bit 6), torre 468 e quarto da rainha 122: a Marle volta. Grava out/md_122m.sta.
 # No SNES o mesmo caminho, mas na 468 e preciso ir por x 152 (python testes/anda.py s out/snes_468.sta out/snes_122.sta s468 152,640 152,100 ...):
 # desde 16/12/2026 o preto e a volta do controle seguem o SNES (main.c, preto_snes): o caminho e o mesmo do SNES
 cd "$(dirname "$0")/.."

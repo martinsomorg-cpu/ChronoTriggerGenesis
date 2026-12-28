@@ -1,7 +1,7 @@
 """Passos na cozinha (123) nas duas ROMs: python testes/cozinha.py s|m estado_in nome passos...
 passo: v:x;y (anda) | o:DIR (vira 2 quadros) | a:N (A de 12 em 12 por N quadros) | b:BOTAO;N (aperta 3 quadros e espera N) | w:N (espera)
 Fotos a cada 5 quadros em out/<nome>_s|m/, log out/<nome>_s|m.json."""
-import sys, json; sys.path.insert(0, 'ferramentas'); sys.path.insert(0, 'testes')
+import os, sys, json; sys.path.insert(0, 'ferramentas'); sys.path.insert(0, 'testes')
 from pathlib import Path
 lado, E_IN, NOME = sys.argv[1:4]
 D = Path(f'out/{NOME}_{lado}'); D.mkdir(exist_ok=True)
@@ -44,13 +44,14 @@ for p in sys.argv[4:]:
         r = (i, 0)
     elif k in 'BK':                         # so no nosso: B = A de 12 em 12 ate a batalha acabar; K = ate a tela ficar preta (tela do nome)
         t = o.t; S = lambda n: next(a for nm, a in t.simb.items() if nm == n or nm.startswith(n + '.lto'))
-        viu = 0
+        from ficha_mem import Ficha; F_ = Ficha(t); viu = 0
         for i in range(int(v)):
             o.roda(1, 'A') if i % 12 == 0 else o.roda(1)
+            if viu and i % 240 == 0 and os.environ.get('CURA'): F_.cura()
             x = t.u8(S('em_batalha')) if k == 'B' else t.u8(S('brilho'))
             if k == 'B' and x: viu = 1
             if (k == 'B' and viu and not x) or (k == 'K' and i > 30 and not x): break
-        r = (i, sum(t.s16(S('f_hp') + 2 * k) for k in (t.u8(S('grupo') + j) for j in range(3)) if k < 7))       # B: soma do HP do grupo no fim (0 = perdeu); os de fora tem HP desde a subida de nivel
+        r = (i, sum(F_.hp(k) for k in (t.u8(S('grupo') + j) for j in range(3)) if k < 7))       # B: soma do HP do grupo no fim
     elif k == 'f': PASSO[0] = int(v); r = None
     else: o.roda(int(v)); r = None
     log.append((o.q, p, r, o.pos())); print(o.q, p, r, o.pos(), flush=True)

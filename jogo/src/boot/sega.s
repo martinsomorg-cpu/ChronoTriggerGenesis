@@ -21,20 +21,20 @@ _Start_Of_Rom:
 _Vecteurs_68K:
         dc.l    __stack                 /* Stack address */
         dc.l    _Entry_Point            /* Program start address */
-        dc.l    _Bus_Error
-        dc.l    _Address_Error
-        dc.l    _Illegal_Instruction
-        dc.l    _Zero_Divide
-        dc.l    _Chk_Instruction
-        dc.l    _Trapv_Instruction
-        dc.l    _Privilege_Violation
-        dc.l    _Trace
-        dc.l    _Line_1010_Emulation
-        dc.l    _Line_1111_Emulation
-        dc.l     _Error_Exception, _Error_Exception, _Error_Exception, _Error_Exception
-        dc.l     _Error_Exception, _Error_Exception, _Error_Exception, _Error_Exception
-        dc.l     _Error_Exception, _Error_Exception, _Error_Exception, _Error_Exception
-        dc.l    _Error_Exception
+        dc.l    erro_Bus_Error
+        dc.l    erro_Address_Error
+        dc.l    erro_Illegal_Instruction
+        dc.l    erro_Zero_Divide
+        dc.l    erro_Chk_Instruction
+        dc.l    erro_Trapv_Instruction
+        dc.l    erro_Privilege_Violation
+        dc.l    erro_Trace
+        dc.l    erro_Line_1010_Emulation
+        dc.l    erro_Line_1111_Emulation
+        dc.l     erro_Error_Exception, erro_Error_Exception, erro_Error_Exception, erro_Error_Exception
+        dc.l     erro_Error_Exception, erro_Error_Exception, erro_Error_Exception, erro_Error_Exception
+        dc.l     erro_Error_Exception, erro_Error_Exception, erro_Error_Exception, erro_Error_Exception
+        dc.l    erro_Error_Exception
         dc.l    _INT
         dc.l    _EXTINT
         dc.l    _INT
@@ -142,6 +142,13 @@ no_user_task:
         movem.l %d0-%d1/%a0-%a1,-(%sp)
         ori.w   #0x0001, intTrace           /* in V-Int */
         addq.l  #1, vtimer                  /* increment frame counter (more a vint counter) */
+        tst.b   conta_pal                   /* console de 50 Hz: um quadro a mais a cada 5, para o relogio do jogo e do som continuar em 60 por segundo (o jogo da um passo sem desenho: main.c) */
+        beq.s   no_pal                      /* 0 = 60 Hz. main.c le isso uma vez: ler o estado do VDP aqui cortava ao meio a copia que a interrupcao pegou no caminho */
+        subq.b  #1, conta_pal
+        bne.s   no_pal
+        move.b  #5, conta_pal
+        addq.l  #1, vtimer
+no_pal:
         btst    #3, VBlankProcess+1         /* PROCESS_XGM_TASK ? (use VBlankProcess+1 as btst is a byte operation) */
         beq.s   no_xgm_task
 
@@ -365,3 +372,38 @@ ltuns:
         move.l  %d3,%d0
         move.l  %a2,%d3           /* restore d3 */
         rts
+
+* A tela de erro do MD Debugger (SGDK, src/error_a.s), com uma linha nossa: versao, soma da ROM, cena e ponto da historia (oficina.c). De fora daquele arquivo so se ve _Bus_Error; o resto sai da distancia ate ele.
+* Depois do jsr vem o nome do erro e um byte: 1 = erro de endereco, 0x20 = volta para a instrucao seguinte com a tela pronta, 0x80 = este byte esta em endereco par.
+        .equ    MDD, 3930
+        .macro  erro nome, texto, tipo
+\nome:
+        jsr     _Bus_Error-MDD
+        .ascii  "\texto"
+        .byte   0
+        .byte   \tipo
+        .balign 2, 0
+        jmp     erro_nossa
+        .endm
+        erro    erro_Bus_Error, "BUS ERROR", 0xA1
+        erro    erro_Address_Error, "ADDRESS ERROR", 0xA1
+        erro    erro_Illegal_Instruction, "ILLEGAL INSTRUCTION", 0xA0
+        erro    erro_Zero_Divide, "ZERO DIVIDE", 0xA0
+        erro    erro_Chk_Instruction, "CHK INSTRUCTION", 0xA0
+        erro    erro_Trapv_Instruction, "TRAPV INSTRUCTION", 0xA0
+        erro    erro_Privilege_Violation, "PRIVILEGE VIOLATION", 0xA0
+        erro    erro_Trace, "TRACE", 0xA0
+        erro    erro_Line_1010_Emulation, "LINE 1010 EMULATOR", 0x20
+        erro    erro_Line_1111_Emulation, "LINE 1111 EMULATOR", 0x20
+        erro    erro_Error_Exception, "ERROR EXCEPTION", 0xA0
+
+erro_nossa:
+        move.w  6(%sp),2(%sp)                   /* a volta do tratador escreve por cima da metade de baixo do cursor; a outra copia dele esta inteira */
+        jsr     erro_linha
+        moveq   #1,%d0
+        moveq   #2,%d1
+        jsr     _Bus_Error-MDD+2766             /* Console_SetPosAsXY */
+        lea     0xE0FF0000,%a0
+        jsr     _Bus_Error-MDD+2962             /* Console_WriteLine */
+1:      nop
+        bra.s   1b

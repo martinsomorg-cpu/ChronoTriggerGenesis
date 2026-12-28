@@ -6,3 +6,6 @@
 Everything else is under the MIT license in [LICENSE](LICENSE).
 
 Not included (each user downloads them): SGDK itself, the libretro cores (Snes9x, Genesis Plus GX), BlastEm, Python, NumPy, Pillow, Java and Git for Windows.
+
+- The addresses and routine names in `jogo/ferramentas/menu_regras.json`, `jogo/ferramentas/mapas/*.json` and `jogo/ferramentas/regras_exec.json` were found with the help of [ChronoRET](https://github.com/ThisIsAkill/ChronoRET), a commented disassembly by Akill (MIT license). Its text is not included.
+- The error screen of the game is the MD Debugger by Vladikcomper. It is part of SGDK, which `install.cmd` downloads; it is not in this repository.

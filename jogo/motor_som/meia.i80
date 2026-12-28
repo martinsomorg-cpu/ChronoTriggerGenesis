@@ -1,0 +1,37 @@
+; meia velocidade: 16 bytes viram 64 amostras
+meia
+            LD      IXH, 8
+            LD      L, 10                   ; espera 147
+.e
+            DEC     L
+            JP      NZ, .e
+            saiCurto
+            LD      A, (BC)
+            INC     C
+            LD      L, A
+            LD      A, (ACUM)
+            ADD     A, (HL)
+            LD      (DE), A
+            INC     E
+            ADD     A, (HL)
+            LD      (DE), A
+            INC     E
+            INC     L
+            ADD     A, (HL)
+            LD      (DE), A
+            INC     E
+            ADD     A, (HL)
+            LD      (DE), A
+            JP      .m1
+.m0
+            saiCurto
+            LD      A, I                    ; espera 18
+            LD      A, I
+            parMeia
+.m1
+            parMeia
+            DEC     IXH
+            JP      NZ, .m0
+.fim
+            saiFim
+            RET

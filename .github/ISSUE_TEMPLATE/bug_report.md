@@ -1,25 +1,26 @@
 ---
 name: Build or play problem
-about: Something failed while following HOW_TO_USE.md or CONTINUING.md
+about: The build stopped, or something in the game is wrong
 title: ""
 labels: bug
 ---
 
-**Which step** (of HOW_TO_USE.md or CONTINUING.md) and **which command**:
+**The build stopped, or the installer complained?**
 
-**What happened** (paste the last 20 to 30 lines of the output):
+Double-click `report.cmd`, open the ZIP it makes to see what is in it, and attach it here. It holds the messages, the versions and the checks, and nothing from the game.
 
-```
-```
-
-**Output of** `python ferramentas\rom_confere.py` (from the `jogo\` folder):
+- Which file you double-clicked (`install.cmd`, `build.cmd`, `play.cmd`):
+- The last lines on the screen:
 
 ```
 ```
 
-**Your setup:** Windows version, `python --version`, `java -version`, SGDK version, the two libretro cores (version, or the day you downloaded them), emulator (BlastEm, Genesis Plus GX...):
+**Something in the game is wrong?**
 
-**For a problem in the game itself:** where it happens (scene, what you did just before). A description is enough.
+- Where it happens (place, year, what you did just before):
+- What the SNES game does there, if you know:
+- Emulator or cartridge, and which file (`rom.bin` or `rom_everdrive.bin`):
 
-> Do not attach the ROM, save states, captures or anything else made from the game.
-> The messages may show your Windows user name in file paths: you can replace it with `USER` before posting.
+A description is enough. A photo of the screen helps.
+
+> Do not attach the ROM (the SNES one or the Genesis one), save files or save states.

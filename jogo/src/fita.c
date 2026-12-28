@@ -1,3 +1,5 @@
+// tamanho:
+#pragma GCC optimize ("Os", "no-tree-loop-distribute-patterns")
 // Toca a 'fita': cenas sem jogador (titulo, demonstracao, voo sobre o mapa), preparadas no PC por ferramentas/fita.py a partir do original.
 // A cada quadro vem uma palavra dizendo o que muda (bits) e os dados de cada mudanca. Aqui so se copia: quase tudo vai por DMA no intervalo da TV.
 #include "jogo.h"
@@ -10,11 +12,13 @@ vu16 livre_fita, livre_total, fita_ok;                            // medicao: me
 #define MAX_FOTO 520
 #define FILA 320                                    // copias por quadro; igual ao de ferramentas/fita.py
 typedef struct {s16 x, y; u16 tam, attr;} Peca;
+typedef struct { const u8 *de; u8 *para, *fim; } Rolo;
+extern void rolo_anda(Rolo *r, u16 n);              // rolo_a.s: abre mais n bytes
 typedef struct {
     Peca pecas[2][64];
     u16 dados[2][PEDACO];
-    u16 foto[MAX_FOTO];                             // pecas da imagem da pista que falta subir
-    u32 foto_tiles[100 * 8];
+    Rolo rolo;                                      // o pedaco que esta abrindo
+    u8 livre[MAX_FOTO * 2 + 3200 - sizeof(Rolo)];   // era da corrida gravada; o tamanho desta memoria fica igual, porque o golpe e o recorte contam com ele
     s16 linhas[224][2];
 } Memoria;                                          // so existe enquanto a fita toca
 
@@ -27,23 +31,32 @@ void fita_reserva(void)                             // a memoria da fita fica gu
     if (!m) m = MEM_alloc(sizeof(Memoria));
     livre_fita = MEM_getLargestFreeBlock(); livre_total = MEM_getFree(); fita_ok = m != NULL;
 }
+void fita_solta(void) { if (m) MEM_free(m); m = NULL; }      // as cenas de Mode 7 usam o monte inteiro (m7_jogo.c)
 static u8 lado, n_pecas, muda_gente, cheio, folga;
 static const u16 *p;
-static const u8 *fita, *pecas_rom;
+static const u8 *fita;
 static u16 pedaco;
-static const u32 *banco;
 static s16 rola[4], alt[2], larg[2];
-static u16 linha[5], foto_onde, foto_por, foto_n, foto_i;
+static u16 linha[5];
 static u16 pal_hud[16];
 static u8 alta, linha_arco, teto;                                     // brilho maximo enquanto a cena some por causa do jogador
 vu16 fita_atrasos, fita_estouros, fita_quadro;      // para o robo
 
 static u8 acabou(void) { return pedaco * 4 >= ((const u32 *)fita)[0]; }
 
-static void abre(u8 b)                              // descomprime o pedaco seguinte
+static void abre(u8 b)                              // comeca a abrir o pedaco seguinte. Primeiro o tamanho dele aberto; com o bit 15, veio sem apertar e e lido direto do cartucho (os que nao dava tempo de abrir)
 {
-    lz4w_unpack(fita + ((const u32 *)fita)[pedaco++], (u8 *)m->dados[b]);
+    const u8 *d = fita + ((const u32 *)fita)[pedaco++]; Rolo *r = &m->rolo; const u16 n = *(const u16 *)d;
+    r->fim = r->para = (u8 *)m->dados[b] + (b ? 0 : sizeof(m->dados[0])); r->de = d + 2;      // o lugar 0 e cheio ate o fim: quem abre no lugar 1 ainda copia pedacos dele
+    if (n & 0x8000) return;
+    if (b) r->fim += n; else r->para -= n;
 }
+static const u16 *comeca(u8 b)                      // o pedaco aberto por ultimo
+{
+    const u8 *d = fita + ((const u32 *)fita)[pedaco - 1]; const u16 n = *(const u16 *)d;
+    return n & 0x8000 ? (const u16 *)(d + 2) : b ? m->dados[1] : m->dados[1] - (n >> 1);
+}
+static u8 abrindo(void) { return m->rolo.para < m->rolo.fim; }
 
 static u16 troca_gente(void)                        // monta a lista nova a partir da anterior; ver Fita.gente no conversor
 {
@@ -117,27 +130,11 @@ static void faz_linhas(void)
     DMA_queueDma(DMA_VRAM, m->linhas, VDP_getHScrollTableAddress(), alta ? 448 : 424, 2);
 }
 
-static void sobe_foto(void)
-{
-    u32 *b = m->foto_tiles;
-    u16 k = foto_por, i;
-    if (foto_i >= foto_n) return;
-    if (k > foto_n - foto_i) k = foto_n - foto_i;
-    for (i = 0; i < k; i++)
-    {
-        const u32 *a = banco + (u32)m->foto[foto_i + i] * 8;
-        *b++ = *a++; *b++ = *a++; *b++ = *a++; *b++ = *a++; *b++ = *a++; *b++ = *a++; *b++ = *a++; *b++ = *a;
-    }
-    DMA_queueDma(DMA_VRAM, m->foto_tiles, (foto_onde + foto_i) << 5, k << 4, 2);
-    foto_i += k;
-}
-
 static void um_quadro(u16 c)
 {
     u16 n, d;
     if (c & F_CENA)
     {
-        banco = (const u32 *)pecas_rom + fita_bancos[*p & 0x7FFF] * 8;
         alta = *p++ >> 15;
         liga_cortes(!alta);                     // cenas em que o original mostra as 224 linhas
     }
@@ -148,7 +145,7 @@ static void um_quadro(u16 c)
         DMA_queueDma(DMA_VSRAM, alt, 0, 2, 2);
     }
     if (c & F_SOBE)
-        for (n = *p++; n--; p += 3) DMA_queueDma(DMA_VRAM, (void *)(banco + (u32)p[0] * 8), p[1] << 5, p[2] << 4, 2);
+        for (n = *p++; n--;) { d = p[1] << 4; DMA_queueDma(DMA_VRAM, (void *)(p + 2), p[0] << 5, d, 2); p += 2 + d; }      // os desenhos vem aqui mesmo
     if (c & F_MAPA)
         while ((d = *p++))
         {
@@ -180,11 +177,6 @@ static void um_quadro(u16 c)
         memcpy(linha, p, 10); p += 5;
         }
     }
-    if (c & F_FOTO)
-    {
-        foto_onde = *p++; foto_por = *p++; foto_n = *p++; foto_i = 0;
-        memcpy(m->foto, p, foto_n * 2); p += foto_n;
-    }
     if (linha[0]) { if (c & (F_ROLA | F_LINHAS)) faz_linhas(); }
     else if (c & (F_ROLA | F_LINHAS)) { larg[0] = rola[0]; larg[1] = rola[2]; DMA_queueDma(DMA_VRAM, larg, VDP_getHScrollTableAddress(), 2, 2); }
 }
@@ -202,8 +194,9 @@ static void limpa(void)                             // tela preta e vazia
 // volta ao titulo. Cada cena some do seu jeito.
 // some = escurece aos poucos; preto, mudo = quadros depois do botao; pula = para o pendulo voltar no tempo certo
 typedef struct {u16 de, ate; u8 fim, some, preto, mudo, pula;} Janela;
-static const Janela janelas[] = {
-    {156, 2158, FITA_MENU, TRUE, 17, 17, 0}, {2290, 2490, FITA_TITULO, TRUE, 16, 24, 91}, {4030, 4350, FITA_TITULO, FALSE, 14, 14, 10},
+static const Janela janelas[] = {      // em cada fita: a primeira linha vale para o titulo, as outras duas para a corrida e o palacio (o resto da demonstracao sao cenas, e o roteiro delas ouve o botao)
+    {156, 2158, FITA_MENU, TRUE, 17, 17, 0}, {65535, 65535, 0, 0, 0, 0, 0}, {80, 390, FITA_TITULO, FALSE, 27, 40, 90}, {65535, 65535, 0, 0, 0, 0, 0}, {80, 290, FITA_TITULO, FALSE, 29, 38, 91}, {65535, 65535, 0, 0, 0, 0, 0}};
+static const Janela janelas_velhas[] __attribute__((unused)) = {{156, 2158, FITA_MENU, TRUE, 17, 17, 0}, {2290, 2490, FITA_TITULO, TRUE, 16, 24, 91}, {4030, 4350, FITA_TITULO, FALSE, 14, 14, 10},
     {5150, 5470, FITA_TITULO, TRUE, 16, 24, 91}, {6790, 7350, FITA_TITULO, FALSE, 14, 14, 10}, {8030, 8300, FITA_TITULO, TRUE, 16, 24, 91},
     {8420, 8730, FITA_TITULO, FALSE, 27, 40, 90}, {9000, 9210, FITA_TITULO, FALSE, 29, 38, 91}, {9630, 10100, FITA_TITULO, FALSE, 14, 14, 10},
     {10230, 10440, FITA_TITULO, TRUE, 16, 24, 91}, {10840, 11040, FITA_TITULO, TRUE, 16, 24, 91}, {65535, 65535, 0, 0, 0, 0, 0}};
@@ -216,17 +209,17 @@ u8 fita_toca(u32 onde, u8 demo, s16 pula)
     u16 parado = 0, c;
     u32 v;
     u8 fim = FITA_FIM, novo = FALSE, sai = 0;
-    const Janela *j = janelas;
+    const Janela *j = janelas + (demo > 1 ? demo : 0);      // demo: 1 = titulo, 2 = corrida, 4 = palacio
     memset(paleta, 0, 128); clareia(0, 0);
     if (DMA_getMaxQueueSize() < FILA) DMA_setMaxQueueSize(FILA);
     DMA_setMaxTransferSize(0);
-    fita_reserva();
-    n_pecas = lado = cheio = folga = 0; muda_gente = TRUE; caixa_on = 0; linha[0] = linha_arco = foto_n = foto_i = 0;
+    fita_on = TRUE; n_cen_pecas = 0; fita_reserva();
+    n_pecas = lado = cheio = folga = 0; muda_gente = TRUE; caixa_on = 0; linha[0] = linha_arco = 0;
     memset(rola, 0, 8);
-    fita = abre_fita(onde); pecas_rom = abre_fita(ROM_FITA_TILES); pedaco = 0; teto = 15;
-    abre(0); p = m->dados[0];
+    fita = abre_fita(onde); pedaco = 0; teto = 15;
+    abre(0); rolo_anda(&m->rolo, 0xFFFF); p = comeca(0);
     fita_quadro = fita_atrasos = fita_estouros = 0;
-    limpa();
+    limpa(); VDP_setEnable(FALSE); DMA_doVRamFill(0, 1280 * 32, 0, 1); VDP_waitDMACompletion(); VDP_setAutoInc(2); VDP_setEnable(TRUE);
     tira_caixa();
     pal_corte = pal_hud;
     liga_cortes(TRUE);
@@ -239,7 +232,7 @@ u8 fita_toca(u32 onde, u8 demo, s16 pula)
         else
         {
             c = *p++;
-            if (!c) { if (!folga) abre(cheio ^ 1); cheio ^= 1; folga = 0; novo = TRUE; p = m->dados[cheio]; c = *p++; }
+            if (!c) { if (!folga) abre(cheio ^ 1); rolo_anda(&m->rolo, 0xFFFF); cheio ^= 1; folga = 0; novo = TRUE; p = comeca(cheio); c = *p++; }
             if (c & 0x8000)
             {
                 parado = (c & 0x7FFF) - 1;
@@ -248,12 +241,14 @@ u8 fita_toca(u32 onde, u8 demo, s16 pula)
             else if (c == F_FIM) break;
             else um_quadro(c);
         }
-        sobe_foto();
         if (muda_gente) { poe_sprites(); muda_gente = FALSE; }
         som_quadro();
-        // num quadro leve, ja abre o pedaco seguinte (o atual so pode ser trocado depois que o video copiou tudo dele)
+        // na sobra de cada quadro vai abrindo o pedaco seguinte (o atual so pode ser trocado depois que o video copiou tudo dele)
         if (novo) novo = FALSE;                     // o pedaco anterior ainda vai ser copiado no fim deste quadro
-        else if (!folga && !(c & 0x7FFF & (F_SOBE | F_MAPA | F_FOTO | F_CENA)) && GET_VCOUNTER < 110 && !acabou()) { abre(cheio ^ 1); folga = 1; }
+        else {
+            if (!folga && !acabou()) { abre(cheio ^ 1); folga = 1; }
+            while (folga && abrindo() && (u8)(GET_VCOUNTER + 32) < 238) rolo_anda(&m->rolo, 128);
+        }
         fecha_quadro();
         fita_quadro++;
         if (fita_ate && fita_quadro >= fita_ate) break;
@@ -282,7 +277,7 @@ u8 fita_toca(u32 onde, u8 demo, s16 pula)
     poe_sprites();
     fecha_quadro();
     limpa();
-    pal_corte = pal_caixa;
+    pal_corte = pal_caixa_b + (brilho << 4);
     copia_cedo = FALSE;
     if (sai)
     {

@@ -3,12 +3,12 @@ As notas, o andamento e os volumes saem da ROM; os timbres sao os de timbres.py;
 import json, math, os, struct, subprocess, sys, wave
 import numpy as np
 from pathlib import Path
-from empacota import empacota
+from empacota import empacota, CASAS
 from partitura import Musica
 from timbres import ATAQUE, TIMBRES, AMOSTRA, GRAVADO, BATERIA, do_chip
 def reduz_ef(*a):                               # import adiado: efeitos.py importa musica.py
     from efeitos import reduz; return reduz(*a)
-# mar e gaivotas da musica 17: o filtro dos efeitos (pedido do autor, 15/12/2026: tirava o metalico)
+# mar e gaivotas da musica 17: o filtro dos efeitos (pedido autor, 15/12/2026: tirava o metalico)
 from amostras import nota, reduz, bytes8, realce, dados, instrumentos, brr, PERIODO, TAXA, queda_exata, numero, envelope
 from rom import ROM
 
@@ -232,7 +232,7 @@ def tique(n, andamento):                         # o relogio do SNES anda de 1/8
 
 
 FINAIS = {124: (24, 3)}                         # a 24 como toca na demonstracao: sai do laco na 3a passagem pela porta e vai para o final, que so existe ai
-USADAS = {1, 2, 7, 8, 12, 16, 21, 22, 27, 28, 33, 36, 41, 42, 43, 46, 60, 61, 69}       # das musicas de receita.py, as que alguma cena ja toca: so elas entram na ROM
+USADAS = {44, 1, 2, 7, 8, 12, 16, 21, 22, 27, 28, 33, 36, 41, 42, 43, 46, 60, 61, 69}       # das musicas de receita.py, as que alguma cena ja toca: so elas entram na ROM
 NO_FIM = set()                                  # entram na ROM, mas coladas depois de todas (cartucho.py): nao mudam o lugar das outras. Teste de 16/12/2026 (parte 5) com a 55: as outras ficam no mesmo lugar, mas o som do quarto ainda muda (um som 4 quadros antes em 44,5 s e 68,6 s; out/som_env.py). Sem ela, igual. Fica fora
 NO_JOGO = {55}                                  # 55 fora (16/12/2026): na volta pela 113 o SNES a toca no tunel (out/mt113_s.txt), mas com ela na ROM o fim do som da demonstracao muda (quadros 11100 a 11180, out/igd_*.npz; sem ela fica igual) e a causa nao foi achada. Antes: def converte(n):
 
@@ -594,11 +594,31 @@ def prato(n, c, X, em, quadro):
         if z != ant: em(q, lambda z=z: c.psg(0xF0 | z), 2); ant = z
 
 
+def poupa(n, saida, banco):
+    """O motor tem lugar para 119 sons gravados por musica. Passou disso, os menos tocados viram o mais parecido (antes os ultimos saiam da tabela sem aviso)."""
+    usa = {}
+    for q in saida:
+        for i, w in enumerate(saida[q]):
+            if w[:2] == b"\x93\0": usa.setdefault((*struct.unpack("<I", w[2:6]), *struct.unpack("<I", w[7:11])), []).append((q, i))
+    sobra = len(usa) - len(CASAS)
+    if sobra <= 0: return banco
+    onda = {k: np.frombuffer(bytes(banco[k[0]:k[0] + k[1]]), np.int8).astype(float) for k in usa}
+    def longe(a, b): m = min(len(a), len(b)); return ((a[:m] - b[:m]) ** 2).sum() + (a[m:] ** 2).sum() + (b[m:] ** 2).sum()
+    saem = sorted(usa, key=lambda k: (len(usa[k]), (onda[k] ** 2).sum()))[:sobra]; troca = {k: min((j for j in usa if j not in saem), key=lambda j: longe(onda[k], onda[j])) for k in saem}
+    novo, b = {}, bytearray()
+    for k in sorted(set(usa) - set(saem)): novo[k] = (len(b), k[1]); b += banco[k[0]:k[0] + k[1]]
+    for k, l in usa.items():
+        for q, i in l: x = novo[troca.get(k, k)]; saida[q][i] = b"\x93\0" + struct.pack("<I", x[0]) + b"\x01" + struct.pack("<I", x[1])
+    print("musica %d: %d sons gravados para %d lugares; %d toques trocados pelo som mais parecido" % (n, len(usa), len(CASAS), sum(len(usa[k]) for k in saem)))
+    return b
+
+
 def finaliza(n, c, ac, banco, onde, canais_pcm, tocadas, laco, fim):
     """Monta o arquivo VGM, passa pela ferramenta do SGDK e poe cada som gravado no seu canal."""
     for q in sorted(ac):
         c.q = q
         for _, f in sorted(ac[q], key=lambda x: x[0]): f()
+    banco = poupa(n, c.saida, banco)
     d = bytearray(b"\x67\x66\0" + struct.pack("<I", len(banco)) + banco + b"\x90\0\x02\0\x2A\x91\0\0\x01\0\x92\0" + struct.pack("<I", 13300))
     pos = ant = 0
     for q in sorted(c.saida.keys() | {laco, fim}):
@@ -640,7 +660,7 @@ ECO_SINO = ((.97, 4.68, 2.69, .68, .54, .73), (1.03, .72, .85, 3.22, .6, .76), (
 
 
 def sino():
-    """Musica 18: o sino de Rainha, quatro vozes quase juntas a cada 3 segundos. Cada parcial do sino e uma senoide do chip: sem os 8 bits, que punham um apito agudo em cima dele.
+    """Musica 18: o sino de Leene, quatro vozes quase juntas a cada 3 segundos. Cada parcial do sino e uma senoide do chip: sem os 8 bits, que punham um apito agudo em cima dele.
     Um canal so da frequencias multiplas da mesma base: os parciais das quatro vozes sao repartidos entre os canais do jeito que menos desafina; o canal 3 aceita quatro livres."""
     from itertools import combinations
     m = Musica(18); s, s0 = instrumentos(18)[0], tique(18, 120); volta = 288 * s0; P = []
@@ -768,7 +788,7 @@ def gravada(n):
     if aj.get("agudo"):                             # o som gravado perde agudo: sobe o que fica acima de 2,5 kHz
         F_, g_ = np.fft.rfft(x), np.fft.rfftfreq(len(x), 1 / r); x = np.fft.irfft(F_ * (1 + (10 ** (aj["agudo"] / 20) - 1) / (1 + np.exp((2500 - g_) / 500))), len(x))
             # do primeiro som em diante (a gravacao comeca calada)
-    a, b = round(ini * s0 * r), round((ini + per) * s0 * r); assert len(x) >= b, "record it again with more seconds"
+    a, b = round(ini * s0 * r), round((ini + per) * s0 * r); assert len(x) >= b, "gravar de novo com mais segundos"
     laco, fim = round(ini * s0 / QUADRO), round((ini + per) * s0 / QUADRO); ac, banco, onde, canais, tocadas = {}, bytearray(), {}, [], []
     em = lambda q, f, pri=1: ac.setdefault(q, []).append((pri, f)) if q < fim else None
     for q, (de, ate) in ((0, (0, a)), (laco, (a, b))):

@@ -1,4 +1,4 @@
-"""parte 8: como testes/teste_menu.py, mas antes poe um inventario de teste (armas, elmo, Tonics...) e tira HP do Hero1
+"""parte 8: como testes/teste_menu.py, mas antes poe um inventario de teste (armas, elmo, Tonics...) e tira HP do Crono
 uso: python testes/teste_menu2.py estado.sta pasta seq..."""
 import sys, ctypes as C; sys.path.insert(0, 'ferramentas'); sys.path.insert(0, 'testes')
 from pathlib import Path

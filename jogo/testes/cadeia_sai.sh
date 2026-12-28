@@ -1,5 +1,5 @@
 #!/bin/bash
-# depois da Hero2 (md_122m, de testes/cadeia_volta.sh): sai do quarto da rainha, desce a torre 468 (escadas da esquerda), a despedida do Hero5
+# depois da Marle (md_122m, de testes/cadeia_volta.sh): sai do quarto da rainha, desce a torre 468 (escadas da esquerda), a despedida do Frog
 # na escada da 120 e a saida do castelo para o mapa (497). Mesmo caminho no SNES: troque m por s e md_ por snes_.
 cd "$(dirname "$0")/.."
 L=${1:-m}; [ "$L" = s ] && E=snes || E=md

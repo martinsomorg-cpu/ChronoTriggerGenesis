@@ -104,13 +104,13 @@ def nota(n, passo, gate, total, queda, volume, eco=.3125, retorno=.63, corta=Tru
 
 
 def realce(hz):                                 # o aparelho corta agudos (1a ordem, 3390 Hz): quanto subir antes, para sair igual ao SNES
-    return np.sqrt(1 + (np.minimum(hz, 6000) / 3390) ** 2)
+    return (1 + (np.minimum(hz, 6000) / 3390) ** 2) ** .25
 
 
-def reduz(y, corte=6500, larg=700, rmax=6000):  # 32000 -> 13317 Hz, sem deixar agudo falso e ja compensando o filtro do aparelho
+def reduz(y, corte=6500, larg=700, rmax=6000):  # 32000 -> 13317 Hz, sem deixar agudo falso; o reforco paga metade do filtro do aparelho: medido no meio do caminho entre o emulador e o aparelho
     n = 1 << int(np.ceil(np.log2(len(y) + 2000)))
     F, f = np.fft.rfft(y, n), np.fft.rfftfreq(n, 1 / 32000)
-    F *= np.sqrt(1 + (np.minimum(f, rmax) / 3390) ** 2) * np.clip((corte - f) / larg, 0, 1)
+    F *= (1 + (np.minimum(f, rmax) / 3390) ** 2) ** .25 * np.clip((corte - f) / larg, 0, 1)
     y = np.fft.irfft(F, n)[:len(y)]
     c = np.arange(int(len(y) * TAXA / 32000)) * 32000 / TAXA
     i = np.floor(c).astype(int); d = c - i

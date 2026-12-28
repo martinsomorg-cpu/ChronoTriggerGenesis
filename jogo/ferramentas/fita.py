@@ -74,7 +74,7 @@ class Cores:
         return out
 
 
-def reparte(HA, HB, C, fixas, vagas, modo, sementes=14, seed=1, so_claro=(), fixo=None):
+def reparte(HA, HB, C, fixas, vagas, modo, sementes=14, seed=1, so_claro=(), fixo=None, presa=None, veda=None):
     """Escolhe as paletas livres e, para cada celula, claro ou sombra e a paleta de cada camada. modo: 'par', 'solto', 'claro' ou 'sombra'. fixo: claro ou sombra ja decidido."""
     rng, n = np.random.default_rng(seed), len(HA)
     Ds, D = [C.Dn, C.Ds], np.concatenate([C.Dn, C.Ds])
@@ -96,8 +96,10 @@ def reparte(HA, HB, C, fixas, vagas, modo, sementes=14, seed=1, so_claro=(), fix
                 livres.append(escolhe(h, D, v) or [0])
             pal = livres + fixas
             EA, EB = [np.stack([[H @ X[:, q].min(1) for q in pal] for X in Ds]) for H in (HA, HB)]
+            if veda is not None: EA[:, len(livres):, veda] += 1e12; EB[:, len(livres):, veda] += 1e12      # celulas que nao podem usar as paletas da gente
             T = EA.min(1) + EB.min(1)
             T[1, list(so_claro)] += 1e12
+            if presa is not None: T += presa                 # [claridade, celula]: o que cada escolha custa a mais (camada solta, cena_grande.py)
             if fixo is None: sh = T.argmin(0)
             pa, pb, tot = EA.argmin(1)[sh, i], EB.argmin(1)[sh, i], T[sh, i].sum()
             if ant is not None and tot >= ant * .9995:
@@ -947,6 +949,15 @@ class Fita:
                     ruins.append((q, b))
         print("conferencia: %d pecas erradas" % len(ruins), ruins[:8], sorted({r[0] for r in ruins})[:40])
 
+    def com_desenhos(self, d, banco):
+        """As copias de pecas (peca, bloco do video, quantas) viram: quantas copias; de cada uma, bloco, quantos e os proprios desenhos. Vizinhas no video viram uma so."""
+        L = []
+        for o, v, n in sorted((d[i:i + 3] for i in range(0, len(d), 3)), key=lambda t: t[1]):
+            b = np.asarray(banco).reshape(-1, 64)[o:o + n]; w = np.frombuffer((b[:, ::2] << 4 | b[:, 1::2]).astype(np.uint8).tobytes(), ">u2").tolist(); assert len(w) == n * 16
+            if L and L[-1][0] + L[-1][1] == v: L[-1][1] += n; L[-1][2] += w
+            else: L.append([v, n, w])
+        return [len(L)] + [x for v, n, w in L for x in [v, n] + w]
+
     def escreve(self, fim):
         """Fita inteira: para cada quadro, uma palavra com os comandos (ou 0x8000 + n: n quadros parados) e os dados deles."""
         quadros, out, parado = [], [], 0
@@ -959,6 +970,7 @@ class Fita:
                 quadros.append([0x8000 | parado])
                 parado = 0
             out = [sum(c)]
+            if CENA in c: banco = self.bancos[c[CENA][0] & 0x7FFF]
             for k in sorted(c):
                 d = c[k]
                 if k == COR:
@@ -971,7 +983,7 @@ class Fita:
                             L.append([j, [v]])
                     d = [len(L)] + [x for j, v in L for x in [j << 8 | len(v)] + v]
                 elif k == SOBE:
-                    d = [len(d) // 3] + d
+                    d = self.com_desenhos(d, banco)
                 elif k in (MAPA, SOM):
                     d = d + [0]
                 out += d
@@ -1015,7 +1027,9 @@ def aperta(a):                                      # um pedaco, com o compresso
     return b + b"\0" * (len(b) % 2)
 
 
-def comprime(quadros):
+import rolo, json, pathlib
+_c = pathlib.Path(__file__).with_name("fita_crus.json"); CRUS = json.loads(_c.read_text()) if _c.exists() else {}
+def comprime(quadros, nome=""):
     """Corta a fita em pedacos (0 = continua no pedaco seguinte) e comprime cada um. Comeco: endereco de cada pedaco."""
     from concurrent.futures import ThreadPoolExecutor
     L = [[]]
@@ -1028,12 +1042,14 @@ def comprime(quadros):
         L[-1] += f
     crus = [(np.array(x, np.int64) & 0xFFFF).astype(">u2").tobytes() for x in L]
     with ThreadPoolExecutor(8) as p:
-        C = list(p.map(aperta, crus))
+        sem = CRUS.get(nome, ())              # pedacos sem apertar (medidos: o anterior dura pouco e nao dava tempo)
+        C = [(0x8000 | len(x)).to_bytes(2, "big") + x if i in sem else len(x).to_bytes(2, "big") + z + b"\0" * (len(z) & 1) for i, (x, z) in enumerate(zip(crus, (rolo.aperta(x, 4096, crus[i - 1] if i & 1 and i - 1 not in sem else b"") for i, x in enumerate(crus))))]
     ini = np.cumsum([4 * len(C)] + [len(c) for c in C])[:-1]
     return ini.astype(">u4").tobytes() + b"".join(C)
 
 
-FIM_FITA = dict(demo=11231, voo=1640, tunel=13600)
+FIM_FITA = dict(demo=2172, corrida=420, palacio=330, voo=1640, tunel=13600)
+TRECHO = dict(corrida=8370 - 30, palacio=8950 - 30)       # o quadro da demonstracao do SNES em que cada trecho solto comeca
 
 
 def publica(f, fitas, arco):
@@ -1042,16 +1058,15 @@ def publica(f, fitas, arco):
     R = Path(__file__).resolve().parent.parent
     bancos = [np.zeros(0, np.uint8) if not len(b) else (b.reshape(-1, 64)[:, ::2] << 4 | b.reshape(-1, 64)[:, 1::2]).astype(np.uint8).ravel() for b in f.bancos]
     ini = np.cumsum([0] + [len(b) // 32 for b in bancos])
-    (R / "res/fita_tiles.bin").write_bytes(b"".join(b.tobytes() for b in bancos))
     for n, w in fitas.items():
         (R / ("res/fita_%s.bin" % n)).write_bytes(w)
-    (R / "src/fita_dados.h").write_text('extern const u16 fita_bancos[];\n#define PASSO_ARCO %d\nextern const u16 fita_arco[96][3];\n' % PASSO_ARCO)
-    (R / "src/fita_dados.c").write_text("#include <genesis.h>\nconst u16 fita_bancos[] = {%s};\nconst u16 fita_arco[96][3] = {%s};\n" % (",".join(map(str, ini[:-1])), ",".join("{%d,%d,%d}" % tuple(x) for x in arco)))
+    (R / "src/fita_dados.h").write_text('#define PASSO_ARCO %d\nextern const u16 fita_arco[96][3];\n' % PASSO_ARCO)
+    (R / "src/fita_dados.c").write_text("#include <genesis.h>\nconst u16 fita_arco[96][3] = {%s};\n" % ",".join("{%d,%d,%d}" % tuple(x) for x in arco))
     print("pecas %d KB, fitas %s KB" % (sum(map(len, bancos)) // 1024, {n: len(w) // 1024 for n, w in fitas.items()}))
 
 
-MODOS = dict(titulo=("claro", 2), zeal=("claro", 1), blackbird=("claro", 1), tanque=("par", 2), julgamento=("par", 2), chefe3=("claro", 2), caca=("par", 2),
-             fabrica=("claro", 2), fogo=("par", 2), castelo=("solto", 1), chefe2=("par", 3), robos=("par", 2), futuro=("par", 2), corrida=("par", 1), palacio=("claro", 1), zombor=("par", 2),
+MODOS = dict(titulo=("claro", 2), zeal=("claro", 1), blackbird=("claro", 1), tanque=("par", 2), julgamento=("par", 2), flea=("claro", 2), caca=("par", 2),
+             fabrica=("claro", 2), fogo=("par", 2), castelo=("solto", 1), ozzie=("par", 3), robos=("par", 2), futuro=("par", 2), corrida=("par", 1), palacio=("claro", 1), zombor=("par", 2),
              dactyl=("par", 2), epoch=("claro", 1), mapa=("par", 1), voo=("par", 1), tunel=("claro", 1), nomes1=("claro", 1), nomes2=("claro", 1), nomes3=("claro", 1), nomes4=("claro", 1), nomes5=("claro", 1))
 PONTILHA = ("titulo", "blackbird")
 LONGE_MAX = 28
@@ -1081,27 +1096,28 @@ if __name__ == "__main__":
     import sys
     from multiprocessing import Pool
     import fita
-    from cenas_fita import DEMO, VOO, TUNEL, sons
+    from cenas_fita import DEMO, VOO, TUNEL, sons, SONS
+    so = lambda *q: [c for c in DEMO if c[0] in q]           # o resto da demonstracao sao cenas do jogo
     f = Fita()
     quer = [a for a in sys.argv[1:] if a != "confere"]
-    L = [c for c in DEMO + VOO + TUNEL if not quer or c[0] in quer]
+    L = [c for c in so("titulo", "palacio", "ozzie") + VOO if not quer or c[0] in quer]
     with Pool(8) as p:
         M = dict(zip([c[0] for c in L], p.map(fita.prepara, [c[0] for c in L], chunksize=1)))
     fitas = {}
-    for nome, cenas in (("demo", DEMO), ("voo", VOO), ("tunel", TUNEL)):
+    for nome, cenas in (("demo", so("titulo")), ("palacio", so("palacio")), ("voo", VOO)):
         f.quadro, f.espera, antes = {}, [], 2
         for c in sorted(cenas, key=lambda c: c[1]):
             if c[0] not in M:
                 continue
             m, k = M[c[0]], len(f.bancos)
             f.excesso = 0
-            fim = f.cena(m, c[1], antes)            # o quadro da fita e o mesmo do original
+            t0 = TRECHO.get(nome, 0); fim = f.cena(m, c[1] - t0, antes)            # o quadro da fita e o mesmo do original
             print(c[0], "quadros", c[1], fim, "pecas", len(f.bancos[k]), "erro %.1f" % m.erro, "SOBRAM %d" % f.excesso if f.excesso else "", "" if m.preto else "sem preto", flush=True)
             antes = fim + 1
-        for q, cmd in sons(nome):
+        for q, cmd in sons(nome) if nome == "voo" else [(q - t0, (a, b)) for q, a, b in SONS["demo"] if t0 <= q < t0 + FIM_FITA[nome] and not (q == 2170 and a == 1)]:
             f.poe(q, SOM, cmd)
         if f.espera and "confere" in sys.argv:
             f.confere()
-        fitas[nome] = comprime(f.escreve(FIM_FITA[nome]))
+        fitas[nome] = comprime(f.escreve(FIM_FITA[nome]), nome)
         print(nome, "KB:", {n: round(f.conta.get(1 << i, 0)) for i, n in enumerate("CENA ROLA SOBE MAPA COR BRILHO GENTE SOM COR_CAIXA CAIXA LINHAS".split())})
-    publica(f, fitas, M["chefe2"].arco)
+    publica(f, fitas, M["ozzie"].arco)

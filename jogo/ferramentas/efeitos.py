@@ -2,7 +2,7 @@
 som gravado (13,3 kHz, 8 bits) com o agudo acima de 6,5 kHz no ruido do chip; e, para os apitos puros (TONS), os canais de onda quadrada, quadro a quadro:
 gravado, apito acima de 1 kHz sai com chiado. Entram os efeitos que os roteiros das cenas em CENAS pedem (comandos E8 e EC 18/19) e os fixos do menu.
 Gera res/efeitos.res e src/lista_efeitos.h. MODO=tons ou MODO=gravado forca um jeito so, para comparar (comparar_efeitos.py)."""
-import os, wave
+import os, re, sys, wave
 import numpy as np
 from amostras import TAXA, realce, reduz as _reduz
 
@@ -12,14 +12,13 @@ from amostras import TAXA, realce, reduz as _reduz
 # 3 a 6,5 kHz fica no nivel do SNES (antes passava 1 a 2,5 dB). Medido em out/sons/imagens.txt (out/sons_img.py). As musicas nao mudam.
 def reduz(y): return _reduz(y, 5000, 800, 4500)
 from musica import BASE, CHEIO, ESCALA, QUADRADA, QUADRO, RAIZ
-from rom import Cena, Roteiro
+from cenas_feitas import CENAS, PRETAS      # a lista de cenas convertidas
+from rom import Cena, Roteiro, baus_bloco
 
-CENAS = (1, 2, 5, 6, 7, 8, 113, 434, 439, 112, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 468, 480, 108, 129, 130, 131, 132, 198, 199, 200, 201, 202, 203)      # casa, quarto, Feira, 600 d.C. ate o castelo
 FIXOS = {0: "cursor", 1: "confirma", 2: "pega item", 64: "START e cortina", 8: "demonstracao", **{n: "batalha (batalha.c)" for n in (16, 66, 71, 79, 149)}, 135: "demonstracao", 186: "demonstracao",
          **{n: "demonstracao" for n in (10, 140, 142, 153, 154)},
          **{n + 256: "demonstracao e voo, com os instrumentos de la (so_efeitos.py)" for n in (69, 77, 85, 107, 108, 114, 117, 118, 163)}}
-CORTA = {66: .15, 71: 1.9, 79: 1.7}                                        # segundos: o original manda parar antes do fim
-TONS = {3, 11, 78, 85, 151}                         # escolhidos pela distancia ate o SNES (comparar_efeitos.py): os outros ficam melhores gravados
+TONS = {3, 85, 151}                                 # escolhidos pela distancia ate o SNES (comparar_efeitos.py): os outros ficam melhores gravados. O 78 (golpe do Frog) em 3 apitos soava como um miado, e o 11 ia junto
 CHIADOS = {86, 142, 148, 186}                       # ganham o ruido do chip: o agudo deles e chiado; nos outros e apito, e o ruido piora
 NIVEL = 2 * ESCALA                                  # o mesmo das gaivotas, que sao gravadas do mesmo jeito: 1,45 vez o numero do SNES, como as musicas
 TETO = 122                                          # 8 bits vao ate 127
@@ -27,50 +26,52 @@ RUIDO = .4                                         # ruido do chip no volume 0, 
 
 
 def usados():
-    r = {i[1] if i[0] == 0xE8 else i[2] for c in CENAS for i in Roteiro(Cena(c).roteiro).cmd.values() if i[0] == 0xE8 or i[0] == 0xEC and i[1] in (0x18, 0x19)}
-    fora = {n for n in r if n not in FIXOS and continuo(n)}
-    if fora: print("effects left silent: they loop in the original (looping is not done yet), or they have no recording:", sorted(fora))
-    return sorted((r - fora) | set(FIXOS) | set(BAUS))
-
-
-# Parte fixa do cartucho no limite (15/12/2026): o som gravado de um efeito que so as cenas da Feira em diante pedem vai para o banco de
-# cada cena que o usa (converter.py, tabela efs_cena); aqui fica so a onda quadrada e o ruido. A casa e o quarto (abertura) ficam como estavam.
-FICAM = (1, 2)
-# o bau (roteiro.c, abre_bau) toca o 101 pelo codigo, nao pelo roteiro: vai para o banco das cenas com bau (na parte fixa mudava o som do quarto:
-# com ele la, out/igual_quarto.sh dava 59 janelas diferentes; sem ele, 20)
-BAUS = {101: (112, 121, 122, 123, 130, 131, 198, 200, 201, 203, 468, 480)}
-def por_cena():
-    """{efeito: cenas} dos que vao para o banco da cena."""
-    uso = {}
-    for c in CENAS:
-        for i in Roteiro(Cena(c).roteiro).cmd.values():
-            if i[0] == 0xE8 or i[0] == 0xEC and i[1] in (0x18, 0x19): uso.setdefault(i[1] if i[0] == 0xE8 else i[2], set()).add(c)
-    for n, cs in BAUS.items(): uso.setdefault(n, set()).update(cs)
-    return {n: sorted(c) for n, c in uso.items() if n not in FIXOS and n not in TONS and not c & set(FICAM) and not continuo(n)}
+    """{efeito: ordem} de tudo o que o jogo pede: os roteiros das cenas convertidas, as lutas (golpes_rom.py), o que o proprio motor toca e os da demonstracao. A ordem junta no cartucho os que tocam perto."""
+    import golpes_rom
+    motor = {int(x, 0) for f in ("batalha", "menu", "roteiro") for x in re.findall(r"\befeito\((?:\w+ == \d+ \? )?(0x\w+|\d+)", (RAIZ / f"src/{f}.c").read_text("utf8"))} | {0x88, 0x89} | {0, 1, 2, 6, 7, 0x55, 0xB5, 0x8A} | {64, 150, 151, 152, 218, 219}
+    cenas = [i[1] if i[0] == 0xE8 else i[2] for c in CENAS for i in Roteiro(Cena(c).roteiro).cmd.values() if i[0] == 0xE8 or i[0] == 0xEC and i[1] in (0x18, 0x19)]
+    return [n for n in dict.fromkeys([*sorted(FIXOS), *sorted(motor), *sorted(golpes_rom.sons_da_luta()), *cenas]) if n != 255]
 
 
 def continuo(n):
-    if not (RAIZ / ("dados_privados/efeitos/%03d.wav" % n)).exists(): return True     # 255: o roteiro manda parar, nao e som
-    w = wave.open(str(RAIZ / ("dados_privados/efeitos/%03d.wav" % n))); return w.getnframes() >= 7.9 * w.getframerate()
+    if not arq(n).exists(): return True     # 255: o roteiro manda parar, nao e som
+    w = wave.open(str(arq(n))); return w.getnframes() >= 7.9 * w.getframerate()
+
+
+def arq(n): return RAIZ / ("dados_privados/efeitos/%03d.wav" % n)
 
 
 def le(n):
     w = wave.open(str(RAIZ / ("dados_privados/efeitos/%03d.wav" % n))); x = np.frombuffer(w.readframes(w.getnframes()), np.int16).reshape(-1, 2).mean(1)
-    if n in CORTA: x = x[:int(CORTA[n] * w.getframerate())] * np.minimum(1, np.linspace(CORTA[n] * 50, 0, int(CORTA[n] * w.getframerate())))
-    assert len(x) < 7.9 * 32000, "effect %d is continuous: it needs looping, not done yet" % n
     e = np.array([abs(x[i:i + 320]).max() for i in range(0, len(x), 320)]); fim = (np.nonzero(e > e.max() / 128)[0][-1] + 1) * 320
     return x[:fim], w.getframerate()
 
 
 # Efeitos que no SNES tocam sem parar (amostra em laco): comeco ate firmar e um laco emendado. Segundos: fim do comeco e tamanho do laco.
 # Medido nas gravacoes de 8 s: 108 e ruido constante; 136 firma em 1,2 s e repete a cada 0,282 s; 134 sobe ate 4,3 s e depois fica igual.
-LACOS = {108: (.25, 1.0), 134: (4.5, 1.0), 136: (1.25, 3 * .2821)}
+LACOS = {108: (.25, 1.0), 134: (4.5, 1.0), 136: (1.25, 3 * .2821),
+         # todos os outros sem fim do jogo: o tamanho em que a gravacao mais se repete (semelhanca de 0,6 para cima); os que sao so ruido, 1 s
+         65: (0.25, 1.0), 75: (0.25, 1.0), 80: (0.25, 1.0), 84: (0.25, 1.0), 93: (0.35, 1.0), 94: (0.65, .7201), 98: (0.25, 1.0), 100: (0.25, .6869), 109: (0.25, .6341), 113: (0.25, .5742), 117: (0.65, 1.0), 133: (1.05, 1.0), 147: (0.35, 1.0), 155: (0.25, .8337), 160: (0.25, 1.0), 161: (0.25, .8132), 162: (0.55, 1.0), 167: (0.25, 1.9978), 175: (0.85, 1.0), 180: (0.25, 1.6669), 187: (0.25, 1.9978), 190: (0.25, 1.0), 191: (0.25, 1.0), 192: (0.25, 1.9978), 195: (1.25, 1.2584), 203: (0.25, 1.9185), 206: (0.25, .8602), 207: (0.25, 1.0), 208: (0.35, 1.063), 209: (0.25, 1.0), 210: (0.25, 1.0), 217: (1.15, 1.0), 218: (0.25, 1.0), 219: (0.25, 1.0), 224: (0.25, .321), 225: (0.25, .6773), 226: (0.25, 1.0), 232: (0.25, 1.3738), 233: (0.25, 1.0), 254: (0.25, .2667)}
+
+
+def acha_laco(n):
+    """(comeco, laco) em segundos de um efeito sem fim que nao foi medido a mao: o tamanho em que a onda mais se repete; se e chiado, o do sobe e desce do volume; se nem isso, 1 s."""
+    x, f = le(n); y = x[::4]; r = f / 4; melhor = (0, 0, 0)
+    def repete(y, r, a, L0, L1, W):
+        A, W = int(a * r), int(W * r); z = y[A:A + W + int(L1 * r)]; u = z[:W]; N = 1 << int(np.ceil(np.log2(2 * len(z)))); c = np.fft.irfft(np.fft.rfft(z, N) * np.conj(np.fft.rfft(u, N)), N)[:len(z) - W + 1]
+        q = np.concatenate([[0], np.cumsum(z ** 2)]); s = c / np.sqrt((q[W:W + len(c)] - q[:len(c)]) * (u ** 2).sum() + 1e-9); v = np.nonzero(s < .3)[0]; s[:max(int(L0 * r), v[0] if len(v) else 0)] = -1; k = int(s.argmax()); return s[k], a, k / r
+    for a in (.25, .5, 1, 2): 
+        m = repete(y, r, a, .25, 2.05, 1.5)
+        if m[0] > melhor[0] + .02: melhor = m
+    if melhor[0] >= .6: return melhor[1:]
+    P = int(.02 * f); e = np.array([x[i:i + P].std() for i in range(0, len(x) - P, P)]); v = e[12:]
+    if v.std() < .15 * v.mean(): return .25, 1.0
+    m = max(repete(e - v.mean(), 50, a, .4, 3.6, 3.) for a in (.25, .75)); return m[1:]
 
 
 def laco(n):
-    """(comeco, laco) em bytes do motor, cada um em blocos de 256. Ficam no banco da cena (converter.py); o jogo toca o comeco e depois repete o laco."""
-    w = wave.open(str(RAIZ / ("dados_privados/efeitos/%03d.wav" % n))); x = np.frombuffer(w.readframes(w.getnframes()), np.int16).reshape(-1, 2).mean(1)
-    a, l = LACOS[n]; y = reduz(x) * NIVEL
+    """(comeco, laco) em bytes do motor, cada um em blocos de 256. O jogo (som.c) toca o comeco e depois repete o laco."""
+    x, _ = le(n); a, l = LACOS.get(n) or acha_laco(n); y = reduz(x) * NIVEL
     A, L = max(256, int(round(a * TAXA / 256)) * 256), max(256, int(round(l * TAXA / 256)) * 256); C = min(L // 4, int(.1 * TAXA))
     v = y[A:A + L].copy(); t = np.linspace(0, 1, C)
     v[L - C:] = v[L - C:] * (1 - t) + y[A - C:A] * t          # o fim do laco vira o que vem antes do comeco dele: a volta nao estala
@@ -119,21 +120,32 @@ def tons(x, f):
     return s
 
 
+PEDACO = 131072                                     # os sons vao para o cartucho em pedacos deste tamanho, cada um dentro de um banco so (cartucho.py): cabem nas sobras das musicas
+
+
 if __name__ == "__main__":
-    res, h, tab, total, modo = [], [], [], 0, os.environ.get("MODO"); (RAIZ / "res/efeitos").mkdir(exist_ok=True); banco = por_cena(); fixo = 0
+    modo, tab, h, pedacos = os.environ.get("MODO"), [], [], [bytearray()]
     for n in usados():
-        if not (RAIZ / ("dados_privados/efeitos/%03d.wav" % n)).exists(): print("effect %d: no recording (silent in the original, or not recorded yet: HOW_TO_USE.md, step 4)" % n); continue
-        x, f = le(n)
-        if n in TONS if not modo else modo == "tons":
-            linhas = ["{%s, 0xFF}" % ", ".join("0x%04X" % (v << 12 | per) for per, v in l) for l in tons(x, f)]; b = b""
+        if not arq(n).exists(): print("efeito %d: mudo no original" % n); continue
+        a, linhas = 0, []
+        if continuo(n): A, L = laco(n); b, a = A + L, len(A) // 256
+        elif n in TONS if not modo else modo == "tons":
+            linhas = ["{%s, 0xFF}" % ", ".join("0x%04X" % (v << 12 | per) for per, v in l) for l in tons(*le(n))]; b = b""
         else:
-            b = gravado(x); linhas = ["{0xF000, 0xF000, 0xF000, 0x%02X}" % (0xF0 | v) for v in agudo(x, f)] if n in CHIADOS or modo == "ruido" else []
+            x, f = le(n); b = gravado(x); linhas = ["{0xF000, 0xF000, 0xF000, 0x%02X}" % (0xF0 | v) for v in agudo(x, f)] if n in CHIADOS or modo == "ruido" else []
             while linhas and linhas[-1].endswith("0xFF}"): linhas.pop()
-            (RAIZ / ("res/efeitos/%03d.bin" % n)).write_bytes(b)
-            if n not in banco: res.append('BIN efeito_%03d "efeitos/%03d.bin" 256 256' % (n, n))
-        tab.append("static const u16 chip_%03d[][4] = {%s};" % (n, ", ".join(linhas or ["{0xF000, 0xF000, 0xF000, 0xFF}"])))
-        fixo += 0 if n in banco else len(b)
-        h.append("{%d, %d, %s, %d, chip_%03d}" % (n, len(b) // 256, "efeito_%03d" % n if b and n not in banco else "NULL", max(1, len(linhas)), n)); total += len(b) + 8 * len(linhas)
-    (RAIZ / "res/efeitos.res").write_text("\n".join(res) + "\n" if res else "")
-    (RAIZ / "src/lista_efeitos.h").write_text('// gerado por ferramentas/efeitos.py: numero do original, tamanho em blocos de 256, som gravado, quadros, e por quadro os 3 canais de onda quadrada (volume << 12 | periodo) e o ruido\n#include "efeitos.h"\n%s\n#define LISTA_EFEITOS %s\n' % ("\n".join(tab), ", ".join(h)))
-    print("%d efeitos, %d KB (na parte fixa %d KB; os outros no banco das cenas)" % (len(h), total // 1024, fixo // 1024))
+        if len(pedacos[-1]) + len(b) > PEDACO: pedacos.append(bytearray())
+        if linhas: tab.append("static const u16 chip_%03d[][4] = {%s};" % (n, ", ".join(linhas)))
+        h.append("{%d, %d, %d, %s, %d, %s}" % (n, a, len(b) // 256, "ROM_EFEITOS_%d + 0x%X" % (len(pedacos) - 1, len(pedacos[-1])) if b else "0", max(1, len(linhas)), "chip_%03d" % n if linhas else "chip_mudo")); pedacos[-1] += b
+    for f in (RAIZ / "res").glob("efeitos_*.bin"): f.unlink()
+    for k, b in enumerate(pedacos): (RAIZ / ("res/efeitos_%d.bin" % k)).write_bytes(b)
+    (RAIZ / "src/lista_efeitos.h").write_text('''// gerado por ferramentas/efeitos.py: numero do original, onde comeca o laco e tamanho (em blocos de 256; laco 0 = toca uma vez), lugar no cartucho, quadros,
+// e por quadro os 3 canais de onda quadrada (volume << 12 | periodo) e o ruido
+#include "cartucho.h"
+typedef struct {u16 numero; u8 laco; u16 blocos; u32 onde; u16 quadros; const u16 (*chip)[4];} Efeito;
+static const u16 chip_mudo[][4] = {{0xF000, 0xF000, 0xF000, 0xFF}};
+%s
+#define N_EFEITOS %d
+static const Efeito efeitos[N_EFEITOS] = {%s};
+''' % ("\n".join(tab), len(h), ",\n".join(h)))
+    print("%d efeitos, %d KB em %d pedacos" % (len(h), sum(map(len, pedacos)) // 1024, len(pedacos)))

@@ -7,7 +7,7 @@ refina(ha, hb, peso, pal, sh, pa, pb, D, tons, alvo, vizinhas, livres) -> pal, l
 import numpy as np
 
 
-def refina(ha, hb, peso, pal, sh, pa, pb, D, tons, alvo, vizinhas, livres, celulas=None, MEDIA=3., EMENDA=2., TEXTURA=1., voltas=3, opcoes=512, conta=True):
+def refina(ha, hb, peso, pal, sh, pa, pb, D, tons, alvo, vizinhas, livres, celulas=None, MEDIA=3., EMENDA=2., TEXTURA=1., voltas=3, opcoes=512, conta=True, presa=None, veda=None):
     P = len(pal); pal = [list(x) for x in pal]; usa = np.nonzero((ha.sum(0) + hb.sum(0)) > 0)[0]
     f = np.float32; HA, HB = ha[:, usa].astype(f), hb[:, usa].astype(f); D = [x[usa].astype(f) for x in D]; tons = [t.astype(f) for t in tons]; T = alvo[usa].astype(f)
     G0 = HA @ T + HB @ T; N = np.maximum(1, (HA + HB).sum(1)); peso = peso.astype(f)
@@ -29,6 +29,7 @@ def refina(ha, hb, peso, pal, sh, pa, pb, D, tons, alvo, vizinhas, livres, celul
         for l in N2:
             y = pos[w[z:z + l.shape[1]]]; z += l.shape[1]; h = np.zeros((len(HA), len(top)), f); np.add.at(h, (l[0][y >= 0], y[y >= 0]), .5); q.append(h)
         pares = pi, pj, dT, q[0], q[1]
+    VEDA = None if veda is None else veda.astype(f) * f(1e9)                  # celulas que nao podem usar as paletas da gente
     def conta_opcao(p, m, q):
         o = []
         for s in (0, 1):
@@ -36,14 +37,16 @@ def refina(ha, hb, peso, pal, sh, pa, pb, D, tons, alvo, vizinhas, livres, celul
             x, y = HA @ e, HB @ e
             if pares:
                 pi, pj, dT, NA, NB = pares; z = TEXTURA * ((g[pi] - g[pj] - dT) ** 2).sum(1); x += NA @ z; y += NB @ z
+            if veda is not None and p >= 2: x = x + VEDA; y = y + VEDA
             o.append((x, y, HA @ g, HB @ g))
         return o
     op = [conta_opcao(p, mapa[p], pal[p]) for p in range(P)]
+    PRE = np.zeros((2, len(HA)), f) if presa is None else presa.astype(f)     # [claridade, celula]: o que cada escolha custa a mais (camada solta, cena_grande.py)
     def total(op):                                                           # [sombra * P * P, celula]
         ea, eb = [np.stack([[op[p][s][k] for p in range(P)] for s in (0, 1)]) for k in (0, 1)]
         ga, gb = [np.stack([[op[p][s][k] for p in range(P)] for s in (0, 1)]) for k in (2, 3)]
         g = ga[:, :, None] + gb[:, None] - G0
-        return (ea[:, :, None] + eb[:, None] + MEDIA * (g * g).sum(-1) / N).reshape(2 * P * P, -1)
+        return (ea[:, :, None] + eb[:, None] + MEDIA * (g * g).sum(-1) / N + PRE[:, None, None]).reshape(2 * P * P, -1)
     nota = lambda op: float(total(op).min(0) @ peso)
     def nota_com(p, novo, fora):                                             # so as opcoes com a paleta p mudam
         ls = [fora]
@@ -51,8 +54,33 @@ def refina(ha, hb, peso, pal, sh, pa, pb, D, tons, alvo, vizinhas, livres, celul
             for q in range(P):
                 x, y = novo[s], (novo if q == p else op[q])[s]
                 for a, b in ((x, y), (y, x)) if q != p else ((x, y),):
-                    g = a[2] + b[3] - G0; ls.append(a[0] + b[1] + MEDIA * (g * g).sum(1) / N)
+                    g = a[2] + b[3] - G0; ls.append(a[0] + b[1] + MEDIA * (g * g).sum(1) / N + PRE[s])
         return float(np.minimum.reduce(ls) @ peso)
+    # Uma peneira: todas as cores candidatas de uma vez, numa amostra das celulas (sorteio pelo peso, sempre o mesmo). So as melhores passam pela conta inteira
+    AM, FICAM = 500, 12; ch = peso * N; S = np.arange(len(HA)); ws = peso
+    if len(HA) > AM:
+        ac = np.cumsum(ch) / ch.sum(); S = np.unique(np.searchsorted(ac, (np.arange(AM) + .5) / AM).clip(0, len(HA) - 1)); vez = np.bincount(np.searchsorted(ac, (np.arange(AM) + .5) / AM).clip(0, len(HA) - 1), minlength=len(HA))[S]
+        ws = (vez / N[S]).astype(f)
+    HAs, HBs, G0s, Ns, PREs = HA[S], HB[S], G0[S], N[S], PRE[:, S]; NAs, NBs = (pares[3][S], pares[4][S]) if pares else (None, None); TN = [np.asarray(t, f) for t in tons]
+    def peneira(p, j, cand, primeira, fora):
+        nota_ = np.broadcast_to(fora[S], (len(cand), len(S))).copy(); B = len(cand)
+        for s in (0, 1):
+            q = np.array(pal[p]); Dc = D[s][:, cand].T.astype(f)                                             # [candidata, cor]
+            if primeira:
+                o = [i for i in range(len(q)) if i != j]
+                if o: d = D[s][:, q[o]]; k = d.argmin(1); bo, go = d[np.arange(len(k)), k].astype(f), TN[s][q[o][k]]
+                else: bo, go = np.full(Dc.shape[1], 1e12, f), np.zeros((Dc.shape[1], 3), f)
+                troca = Dc < bo
+            else: m = mapa[p][s]; bo, go = D[s][r, q[m]].astype(f), TN[s][q[m]]; troca = np.broadcast_to(m == j, Dc.shape)
+            E = np.where(troca, Dc, bo); G = np.where(troca[..., None], TN[s][cand][:, None], go)                # [candidata, cor(, 3)]
+            x, y = E @ HAs.T, E @ HBs.T
+            if pares: pi, pj, dT = pares[:3]; z = TEXTURA * ((G[:, pi] - G[:, pj] - dT) ** 2).sum(-1); x += z @ NAs.T; y += z @ NBs.T
+            Gt = G.transpose(0, 2, 1); gx, gy = (Gt @ HAs.T), (Gt @ HBs.T)                                        # [candidata, 3, celula]
+            for t in range(P):
+                if t == p: L = ((x, gx, y, gy),)
+                else: a = op[t][s]; X, Y, GX, GY = a[0][S], a[1][S], a[2][S].T, a[3][S].T; L = ((x, gx, Y, GY), (X, GX, y, gy))
+                for a0, g1, b0, g2 in L: g = g1 + g2 - G0s.T; np.minimum(nota_, a0 + b0 + MEDIA * (g * g).sum(1) / Ns + PREs[s], out=nota_)
+        return cand[np.argsort(nota_ @ ws, kind="stable")[:FICAM]]
     def sem(p):
         t = total(op).reshape(2, P, P, -1); k = [q for q in range(P) if q != p]
         return t[:, k][:, :, k].min((0, 1, 2))
@@ -65,8 +93,7 @@ def refina(ha, hb, peso, pal, sh, pa, pb, D, tons, alvo, vizinhas, livres, celul
             fora = sem(p)
             for j in livres[p]:                                              # cores da paleta
                 v0 = pal[p][j]; q = list(pal[p]); ach = None
-                for c in range(opcoes):
-                    if c in pal[p]: continue
+                for c in map(int, peneira(p, j, np.array([c for c in range(opcoes) if c not in pal[p]]), volta == 0, fora)):
                     q[j] = c; m = np.stack([D[s][:, q].argmin(1) for s in (0, 1)]) if volta == 0 else mapa[p]
                     x = conta_opcao(p, m, q); n = nota_com(p, x, fora)
                     if n < melhor * .99995: melhor = n; ach = c, m, x

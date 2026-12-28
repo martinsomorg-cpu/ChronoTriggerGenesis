@@ -39,7 +39,7 @@ def outras_janelas(pid, menos):
     return achou
 
 class BlastEm:
-    def __init__(self, rom=RAIZ / "out/rom.bin", w=640, h=480, som=None):
+    def __init__(self, rom=RAIZ / "out/rom_everdrive.bin", w=640, h=480, som=None):
         if not PASTA.exists():
             subprocess.run(["powershell", "-NoProfile", "-File", str(RAIZ / "ferramentas/blastem.ps1"), "-rom", str(rom),
                             "-saida", str(RAIZ / "out/bl_prep"), "-tempos", "1"], check=False)

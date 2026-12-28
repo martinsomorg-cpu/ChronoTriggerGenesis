@@ -1,82 +1,82 @@
 # Roadmap
 
-What is still missing in the port, as of December 2026. The prologue plays from power-on to its end (scene 8) without a failure, with every technique of the prologue; the items below are what is left. Each one says what is missing, where to change it and how to check it. `PLANO.md` (in Portuguese) has the detail. The method is always the one in `HOW_TO_USE.md`, step 7: the same button presses on the original and on our ROM, then compare image, position and sound.
+What still differs from the SNES game, and what is left to do. Every item says what you see, where the code is, and which judge proves the fix. **small** = a good first change.
 
-## The rest of the game: read this first
+The whole list, scene by scene, is made from your ROM: `python ferramentas\cobertura.py` writes `out\cobertura.txt`, and `python judge.py` writes the score of the scenes you built.
 
-The repository rebuilds what was done: the prologue. The engine, the converters and the checkers read the whole ROM, but they only handle what the prologue uses; going further needs the work below, roughly in this order. The step-by-step guide, with the commands and the files, is [CONTINUING.md](CONTINUING.md).
+| In your ROM | Total | Done | Partial | Missing |
+| --- | --- | --- | --- | --- |
+| Scenes in the ROM table | 512 | 496 | 16 | 0 |
+| Kinds of script command | 263 | 263 | 0 | 0 |
+| Script commands, one by one | 155,800 | 155,800 | 0 | 0 |
+| Enemies that some scene loads | 237 | 237 | 0 | 0 |
+| Scenes with battles | 192 | 192 | 0 | 0 |
+| Techs and items in battle (heroes and enemies) | 415 | 415 | 0 | 0 |
+| Songs the scenes ask for | 76 | 76 | 0 | 0 |
+| Sound effects the scripts ask for | 164 | 164 | 0 | 0 |
+| Chests | 249 | 249 | 0 | 0 |
+| World maps | 8 | 8 | 0 | 0 |
+| Kinds of script command of the world maps | 83 | 83 | 0 | 0 |
 
-### 1. Cartridge space (the first problem to solve)
+`Done` means the converter and the engine handle it. It does not mean that it looks the same.
 
-The prologue ROM built from scratch from this repository takes 15.88 MB of the 16 MB the build accepts. Measured from the author's build (15.6 MB; `jogo/out/secoes.txt` and `jogo/out/cartucho.json`):
+## What you can see
 
-| What | Space |
-| --- | --- |
-| Engine code | about 0.5 MB |
-| Scenes, maps, graphics, scripts, text and effects of the 56 prologue scenes | about 7.3 MB |
-| The 27 songs (XGM2, mostly sampled sound) | about 4.2 MB, roughly 160 KB per song |
-| The intro "tapes" (title, attract demo, flight, time tunnel) and the game menu | about 2.1 MB |
-| Unused at the end of the scene banks (512 KB each, not filled to the end) | about 1.5 MB |
+| What | Where it shows | Where to change it | Judge |
+| --- | --- | --- | --- |
+| **Moving see-through layers.** The SNES puts a third picture (fog, falling snow, clouds) over the whole scene. The Mega Drive has two. Over black, fog is just fog, so there the program opens holes and the real layer moves behind them; on the rest of the picture it stays still, mixed into the colors. Snow falls as small sprites, about one flake in four. | Still where the two pictures are already taken: fog in 221, clouds in 176 and 446 (they follow the background). Slanted light in 292. Moving frame in 392 to 394 | `ferramentas/cena_grande.py` (`nevoa`, `pesos`), `src/neve.c` | `testes/juizes/juiz_anima.py` |
+| **The wave effect of that same layer.** | 14 scenes that write to `7E1DF9` | `src/tela.c` | `testes/juizes/juiz_anima.py` |
+| **Plain areas.** Where the SNES has eight very close shades, ours often has one or two: light snow and stone come out flat. The console can do better: a picture of the SNES screen reduced to 60 of the 512 colors keeps the drawing (0 to 14% of error in the scenes measured). What loses it is how the colors are shared among 4 palettes and blocks of 8 x 8 dots. | 86, 265, 347, 365, 422, 424, 429, 457, 458, 481, 497, 500 | `ferramentas/refina.py` | `ferramentas/perda.py` (`pior_tela`) |
+| **Brown dark backgrounds turn gray.** Dark browns do not exist in the 512 colors. | 369, 373, 374 | none known | `testes/juiz_imagem.py` |
+| **The light tint also covers the characters.** On the SNES some character palettes stay out of it. | scenes with command `F1` | `src/tela.c` (`tons`) | `testes/juiz_tinta.py` |
+| **Pulsing light.** | 291 | `src/roteiro.c` (command `88`) | `testes/juiz_liso.py` |
 
-The 16 MB ceiling comes from `ferramentas/cartucho.py`: past it, the test emulator core no longer sees the banks. The rest of the game will not fit as things are now. Ways out, best first:
+| **Deep dark backgrounds turn black.** Some very dark blues and grays are not in the 512 colors. | 29, 167, 344, 478 and others | none known | `testes/juiz_imagem.py` |
+| **The room of the Mammon Machine opens on a flat color.** On the SNES the dark water already moves there. | 422 | `ferramentas/converter.py`, `src/tela.c` (`clarao`) | `testes/juiz_imagem.py` |
+| **The pillar of light turns pink for a second** at the peak of the flash. | 333 | `src/facho.c` | `testes/juiz_tinta.py` |
+| **Some battle moves.** The blue disc of the healing moves and of Rocket Roll is solid; the pillar of Sword Stream comes about 24 pictures late; the colors of Ice Toss, Antipode 2 and Super Volt differ. | battles | `ferramentas/golpe_dados.py`, `src/efeito_tela.c` | `testes/juizes/juiz_golpes.py` |
+| **Crowded scenes with simplified graphics.** The scene asks for more tiles than fit in video memory, so some are replaced by similar ones. | 292 (asks for 1,064, and 624 fit), 279, 282, 331, 332, 347, 349 and others | `ferramentas/converter.py` | `testes/juizes/juiz_cenas.py` |
+| **The hero does not get lighter with the light of the sky.** The light of the fog is only applied to the scenery. | 395 | `src/tela.c`, `ferramentas/converter.py` | `testes/juiz_tinta.py` |
+| **The window style changes the menus only.** Text boxes and battle windows keep the default style. The eight styles need about 39 KB of graphics, and the scenes do not load them yet. | everywhere | `src/fala.c`, `src/batalha.c` | none yet |
+| **The stereo/mono option does nothing.** The game always plays in stereo, with each voice at the left, center or right. | options menu | `src/menu_tela.c` | none yet |
+| **People can show in front of very dark parts in foggy scenes.** There the dark tiles are cut out so the moving fog shows, and a cut-out tile cannot hide anybody. About 500 tiles that a character can reach, out of 661,911 in the whole game. | 209 to 218, 220, 226, 241, 242, 344 | `ferramentas/cena_grande.py` (`escuras`) | `testes/juiz_cobre.py` |
+| **Color steps between squares of 8 dots** where the SNES has a smooth change: the same SNES color falls on two near colors, one in each palette. | 279 (grass), 196 and 264 (cave edges), weaker in others | `ferramentas/cores.py`, `ferramentas/cena_grande.py` | none yet |
+| **The front edge of an elevator shows over its frame.** On the SNES the frame hides it. | 127 | `ferramentas/cena_grande.py` | `testes/juizes/juiz_cenas.py` |
+| **The fog comes back 20 to 30 pictures early** after a spell. | the 14 scenes with fog and battles | `src/camada3.c` | `testes/juizes/juiz_golpes.py` |
+| **The night fair: floor and lamps.** The stones are slightly less blue than on the SNES, and a little under half of the lamps shine at half brightness. Lighting more of them needs more tiles than fit in video memory. | 80, 81 | `ferramentas/fino.py` (`mancha`, `acende`) | `testes/juizes/juiz_cenas.py` |
+| **Colors that turn another shade.** The orange floor turns brown, the pink sky turns purple, the green of the flowers in the mountains turns yellow, and the brown columns of the throne room turn gray. | 204, 301, 143, 206 | `ferramentas/refina.py` | `testes/juiz_imagem.py` |
+| **World maps.** Mode 7 rocks a little more yellow, blocks of 8 dots in some shadows, black squares where mountain meets sea in 600 A.D. | maps 1, 3 and 7 | `ferramentas/mapas/` | `testes/juizes/juiz_mapas.py` |
 
-- **Compress the graphics and maps.** Today they go in uncompressed. SGDK's `rescomp` can compress tiles and maps (APLIB, LZ4W), and they are unpacked when a scene loads. This is likely the biggest saving.
-- **Use the free ends of the scene banks.** About 1.5 MB is unused at the ends of the scene banks. Today only the end of the last one takes songs (`cartucho.py`); songs that fit could go into the others too (not tried).
-- **Make the songs smaller.** Most of each song is sampled sound. Share instruments between songs, shorten samples, loop instead of storing long passages, and move more instruments to pure FM.
-- **A bigger cartridge.** Only if the ones above are not enough. The bank switching in `cartucho.py` would have to go past 16 MB, and the tests would need an emulator, and real hardware or a flash cart, that supports it.
+## Scenes to look at
 
-Check: after each change, `igual_rom.py` against the previous ROM (image and sound must not change; it covers the attract demo and the start up to the bedroom only: for the other scenes, run `testes/cadeias.sh` on both ROMs and look at the scenes you changed, as there is no automatic image check for them yet), and the size report printed by `monta.cmd`.
+What the judges accuse in this version, by kind. A scene can be in more than one line. Some are only two pictures taken at different moments: look before you fix.
 
-### 2. More scenes
+- **drawing** (60): 21 28 46 60 84 86 126 145 176 198 203 207 244 245 246 260 262 263 265 280 292 332 347 349 363 366 377 379 392 393 394 395 415 416 422 424 432 442 443 444 445 446 449 457 458 464 467 473 474 479 481 482 483 484 485 493 495 497 498 500
+- **color** (6): 28 86 198 203 207 347
+- **scenery that should move** (33): 86 100 129 139 140 176 198 203 206 221 251 254 273 274 281 282 292 319 339 371 372 373 392 393 394 405 408 410 412 414 446 457 472
+- **text** (4): 204 432 472 473
+- **a character in another place or pose** (33): 1 5 12 21 32 72 80 115 116 120 130 137 138 139 155 165 206 217 229 232 245 284 286 311 318 334 342 414 416 423 426 460 469
+- **sound** (4): 80 96 433 475
+- **scene exit** (4): 107 348 350 456
 
-- Add the scene numbers to `GRUPOS` in `ferramentas/converter.py`, a chapter at a time.
-- `jogo/PLACAR.md`, generated by every build, says which script commands are still missing. The engine runs 99.4% of the commands the prologue uses (`python testes/next_scenes.py --missing`, from the `jogo` folder; `PLACAR.md` also counts scenes 1 and 2 twice and two black screens, so its total differs); later chapters use others, and each one is added to the script interpreter (`src/roteiro.c`).
-- `rom.py` cannot read the scripts of scenes 448, 452 to 455 and 461 to 463 yet (`IndexError` in `Roteiro`), so `next_scenes.py` and `ver_roteiro.py` stop on them. Fix the reader before converting those scenes.
-- Check: a scripted walk with `passeio.py` must reach the end of each new chapter, and `testar.py` must show the same image and positions as the original.
+## What you can feel
 
-### 3. Battle
+| What | Where to change it | Judge |
+| --- | --- | --- |
+| **Speed of the busiest scenes**: the time portal, 12, 36, 130, 217, 252, and walking on the map of 600 A.D. The Mega Drive processor does more work per picture than the SNES one, because the scroll, the tiles and the sprites of this game are built by the program. | `src/rola.c`, `src/objetos.c` | `testes/mede_atraso.py` |
+| **Black screen 0.7 to 1 second longer when entering** scenes 6, 8, 92 to 95 and 439. In 482 of the 496 scenes measured, the difference is at most 10 pictures. | `src/main.c` | `testes/mede_atraso.py` |
+| **The menu opens slower than on the SNES.** | `src/menu_tela.c` | `testes/juiz_menus.py` |
+| **Pitch of a song changed by the script** (command `EC` 85, scene 178). Only the tempo changes. | `ferramentas/roteiros.py`, `src/som.c` | `ferramentas/cobertura.py` |
+| **Loading.** The SNES stays black longer, probably while it sends a song to its sound chip (scene 79, about 4 seconds). Here the song is already in the cartridge, so the next scene comes sooner. Not a defect. | | |
 
-The prologue battle covers attack, single and dual techs, items, EXP, levels and one boss. Later fights need magic and elements, triple techs, bosses with several parts, and more enemy behavior scripts (`src/batalha.c`, `ferramentas/batalha.py`). Check: the same fight in both ROMs, frame by frame.
+## What nobody checked
 
-### 4. Effects
+- A real console and a flash cartridge. Two emulators were used.
+- A television at 50 Hz. The clock and the length of a battle were compared at 50 Hz in the emulator only.
+- The whole story from start to end in one go. The judges enter each scene on its own.
 
-Each tech effect is a recording of the original today. For the whole game this does not scale: the general effect script reader (below) replaces the recordings.
+## Ideas
 
-### 5. Special parts
-
-The Epoch and time travel, the End of Time, the world maps of the other eras, and the scenes that use rotation on the SNES (redone with tricks, as in the prologue flight).
-
-### Working method
-
-The same as for the prologue: one chapter at a time, every change compared with the original by script, a human playing and approving. `PLANO.md` has the rules and the recipes. An AI coding agent can do most of the work (see the README).
-
-## After the prologue
-
-- **A general reader for the effect scripts of the original.** Today each technique's effect is a recording, frame by frame (`jogo/ferramentas/efeitos_tec.py`, from `make_captures.py`). The original runs effect scripts through one interpreter: in Python first (`jogo/ferramentas/efeito_roteiro.py`, to be written), then in C in place of `src/efeitos_tec.c`. Check: the Python reader gives the same work memory as the original, frame by frame, for every technique. Run them up to 8 at a time and list only the ones that differ.
-
-## Battle and menus
-
-- **Hero figures on the use-item screen.** The original shows them; ours does not. Change `jogo/src/menu_jogo.c` and `ferramentas/menu_jogo.py` (the figures already exist for the technique and swap screens). Check: photo of the screen against the original's `menu/i_a*.sta`.
-- **Swap and technique screens with the three heroes.** Today it is a fixed photo with one hero. Change `src/menu_jogo.c` and `menu_jogo.py`. Check: photos against `menu/troca*.sta` and `menu/tec_m.sta`.
-- **A double technique shown greyed when the pair is not ready.** Ours only shows it when it is ready. Change `src/batalha.c` (the technique list, `TITULO_DUPLA`). Check: the technique list photo in a battle where only one of the pair is ready.
-- **Slowdown in battles.** In the scene 132 fight, 197 of 1,500 frames still came late in the author's last measurement (the game slows down for a moment). The cause is probably the battle code itself [guess]. The swordsman in scene 132 still uses the single figure (a group of colors turning). Change `src/batalha.c` and `src/objetos.c`. Check: late frames measured over 1,500 frames of the scene 132 battle, against the last base.
-- **The second message of the battle (`MSGS` in `ferramentas/batalha.py`).** Its photo shows the same enemy message as the first one, not the technique's description [guess: it should be the description]. Change the photo or the strip in `MSGS`. Check: the message strip of the technique in a battle on our ROM against the original.
-- **Two techniques without rings.** The rings of one technique and the ring of one double are a background layer of the original that the Mega Drive does not add on top. Change `src/batalha.c` (a sprite or plane version). Check: technique photos against the original's.
-
-## Scenes
-
-- **The scenes added last (3, 4, 9, 10, 12 to 20, 32, 50 to 56, 133 and 135), the inn of scene 12 among them.** Converted, but not compared with the original yet. Check: photos and positions against the original, the same buttons on both.
-- **Sound effects of those scenes.** They are not in `CENAS` (`ferramentas/efeitos.py`), so the effects that only they use were not recorded and are probably silent there (68 and 169 in scene 4, 155 in 19, 128 in 50, 114 and 190 in 135; not checked in the game). The chests of scenes 13, 14 and 51 also lack the recorded part of the chest sound (effect 101): those scenes are not in `BAUS`, in the same file (not checked by ear). Add the scenes to `CENAS` and record their effects (`gravar_efeitos.py`); for the chests, adding scenes 13, 14 and 51 to `BAUS` is enough (effect 101 is already recorded). Rebuild and check by ear.
-- **Light from the windows and the altar over the characters.** It works, but the tone is much weaker than on the original: the figure palettes lack the light colors (`ferramentas/luz.py`, `luz_ve` in `src/objetos.c`). Check: photos of scenes 129, 130, 132 and 198 to 202 against the original.
-- **A defect seen once in scene 123 (the castle kitchen).** It did not happen again in 45 positions tried, so it may be gone [guess]. Check: walk the same 45 positions on both ROMs.
-- **The fountain girl and the first hero cut off on the bridge.** These are still open. They need checking on BlastEm, with a window.
-
-## Music
-
-- **Redo songs 69, 33 and 60.** Fix 12, 16, 43, 46 and 61 in the recipe without touching the approved ones. Use `ferramentas/receita.py N` and the checker of each recipe. Check: by ear, plus the recipe's own checker.
-- **Song 55** (the time tunnel, on the way back through scene 113) is left out of the ROM on purpose: with it in, the end of the attract demo's sound changes, and the cause was not found (`NO_JOGO` in `ferramentas/musica.py`).
-
-## Building from the repository
-
-- **Portal phases (`fases_portal.pkl`, optional).** `ferramentas/fases_portal.py` runs our ROM through the story with the route `jogo/testes/t12.py`, but reads it from `out/t12.py`: copy it there first (not tried from a fresh folder). Without the pkl the game still builds and computes the portal swirl at runtime, but the ROM is not byte-identical to ours. Fix: make `fases_portal.py` read the route from `testes/`. Check: `ferramentas/igual_rom.py` against a build that has the pkl.
-- **The sound recordings cannot be byte-identical to ours.** They depend on the sound chip's history (echo buffer, timer phase). This covers the sound effects recorded in the fair, the intro song with the seagulls and song 33. A route other than ours, such as `make_captures.py`, records them a little differently. Check: by ear. `igual_rom.py` shows only the sound banks changing.
+- **small** Run `report.cmd` on another computer and tell us what is missing from the guide.
+- **small** Play a chapter and write down the scene number (test mode shows it) of anything that looks wrong.
+- A smaller ROM: `ferramentas/cartucho.py` prints what each part takes.

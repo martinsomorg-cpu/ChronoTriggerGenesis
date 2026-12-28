@@ -1,7 +1,7 @@
 """As cenas sem jogador da abertura: que quadros do original, que camadas em cada plano. alto: o original mostra as 224 linhas (nas outras a imagem acaba na 211).
 Grava o que tomada.py ve em out/fita/ (demora; so refaz o que falta).
 Uso: python ferramentas/cenas_fita.py [cena ...]"""
-import pickle, sys
+import hashlib, pickle, sys
 from multiprocessing import Pool
 from pathlib import Path
 from original import RAIZ, Original
@@ -14,9 +14,9 @@ DEMO = [("titulo", 140, 2166, [], [], dict(fonte="titulo", junta=True, alto=1)),
         ("nomes1", 2790, 2910, [0], [], dict(junta=True)), ("nomes2", 4500, 4618, [0], [], dict(junta=True)), ("nomes3", 5530, 5646, [0], [], dict(junta=True)),
         ("nomes4", 7512, 7630, [0], [], dict(junta=True)), ("nomes5", 8778, 8894, [0], [], dict(junta=True)),
         ("zeal", 2277, 2506, [1], [0], dict(alto=1)), ("blackbird", 2528, 2780, [0], [1], {}), ("tanque", 2942, 3270, [0], [1], {}),
-        ("julgamento", 3310, 3573, [0], [1], dict(sub=2)), ("chefe3", 3622, 4478, [0], [1], dict(hud=(3955, 4344, 8), raio=True)), ("caca", 4650, 4925, [0], [1], {}),
+        ("julgamento", 3310, 3573, [0], [1], dict(sub=2)), ("flea", 3622, 4478, [0], [1], dict(hud=(3955, 4344, 8), raio=True)), ("caca", 4650, 4925, [0], [1], {}),
         ("fabrica", 4949, 5097, [0], [1], {}), ("fogo", 5138, 5483, [0], [1], dict(alto=1)), ("castelo", 5677, 6434, [0, 2], [1], {}),
-        ("chefe2", 6483, 7460, [0], [1], dict(solta=(2, "arco"), junta=True, hud=(6710, 7352, 8))), ("robos", 7670, 7989, [0], [1], {}), ("futuro", 8025, 8308, [0], [1], dict(solta=(3, ""), alto=1)),
+        ("ozzie", 6483, 7460, [0], [1], dict(solta=(2, "arco"), junta=True, hud=(6710, 7352, 8))), ("robos", 7670, 7989, [0], [1], {}), ("futuro", 8025, 8308, [0], [1], dict(solta=(3, ""), alto=1)),
         ("corrida", 8370, 8750, [], [], dict(fonte="estrada", alto=1)), ("palacio", 8950, 9240, [], [], dict(fonte="palacio", alto=1)),
         ("zombor", 9304, 10145, [0], [1], dict(solta=(2, "vidro"), hud=(9548, 10098, 160))), ("dactyl", 10222, 10451, [0], [1], dict(alto=1)), ("epoch", 10508, 10783, [0], [1], {}),
         ("mapa", 10834, 11060, [0], [1], dict(solta=(2, "vidro"), alto=1))]
@@ -97,11 +97,12 @@ def grava(c):
 
 if __name__ == "__main__":
     quer = sys.argv[1:]
+    v = hashlib.md5(b"".join(q.read_bytes().replace(b"\r\n", b"\n") for q in map(Path(__file__).with_name, ("cenas_fita.py", "tomada.py", "ppu.py", "fontes.py", "fita.py", "cores.py", "rolo.py")))).hexdigest(); m = PASTA / "versao.txt"
+    velha = not m.exists() or m.read_text() != v                          # feitas por outra versao destes programas: grava tudo de novo, e o fita.py refaz as pecas (as dele ficam mais velhas que a captura). Fica aqui porque mexer no fita.py renomeia os grupos do converter.py
     if not all((PASTA / (c[0] + ".sta")).exists() for c in DEMO + VOO):
         estados()
-    if not (PASTA / "tunel.sta").exists():
-        (PASTA / "tunel.sta").write_bytes((RAIZ / "out/snes_tun/e12720.sta").read_bytes())
-    L = [c for c in DEMO + VOO + TUNEL if (c[0] in quer if quer else not (PASTA / (c[0] + ".pkl")).exists())]
+    L = [c for c in DEMO + VOO if (c[0] in quer if quer else velha or not (PASTA / (c[0] + ".pkl")).exists())]
     with Pool(min(8, len(L) or 1)) as p:
         for r in p.imap_unordered(grava, sorted(L, key=lambda c: c[1] - c[2])):
             print(r, flush=True)
+    if not quer: m.write_text(v)

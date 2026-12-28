@@ -1,4 +1,4 @@
-"""Da 113 (depois da batalha) ate a 112 (Vila1 Canyon). 'full' refaz do comeco (t12) e grava out/md_113.sta; senao parte dele.
+"""Da 113 (depois da batalha) ate a 112 (Truce Canyon). 'full' refaz do comeco (t12) e grava out/md_113.sta; senao parte dele.
 Grava out/md_112.sta na chegada e fotos em out/md_112/."""
 import sys; sys.path.insert(0,'ferramentas'); sys.path.insert(0,'testes')
 from pathlib import Path

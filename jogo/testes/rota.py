@@ -1,5 +1,5 @@
 """Mesmo caminho nas duas ROMs: python testes/rota.py s|m nome estado_in estado_out pontos... (generalizado de rota_112.py).
-Quando emperra (batalha ou fala), aperta A ate o Hero1 voltar a andar. Fotos em out/rota112_s|m/, log em out/rota112_s|m.json."""
+Quando emperra (batalha ou fala), aperta A ate o Crono voltar a andar. Fotos em out/rota112_s|m/, log em out/rota112_s|m.json."""
 import sys, json; sys.path.insert(0, 'ferramentas'); sys.path.insert(0, 'testes')
 from pathlib import Path
 lado, NOME, E_IN, E_OUT = sys.argv[1:5]
@@ -23,6 +23,7 @@ import os; BT = os.environ.get('BT_STA'); nb = [0]
 roda0 = o.roda
 def roda(n=1, *b):
     for _ in range(n):
+        if lado == 'm' and t.var('em_batalha', t.u8): b = ('A',) if o.q % 12 == 0 else ()      # na luta, direcao apertada mexe no menu e o robo se perde num submenu vazio
         roda0(1, *b); s = (cena(), som())
         if s != ant[0]:
             log.append((o.q, 'ev', s, o.pos()))
@@ -33,11 +34,16 @@ def roda(n=1, *b):
 o.roda = roda
 c0 = cena()
 for x, y in PONTOS:
+    onde = None
     for tent in range(12):
         if cena() != c0: break
+        for _ in range(9000):
+            if lado != 'm' or not t.var('em_batalha', t.u8): break
+            o.roda(1)
         ok = o.vai(x, y, m=900)
         log.append((o.q, 'ponto', (x, y), ok, o.pos())); print(o.q, (x, y), ok, o.pos(), cena(), flush=True)
-        if ok: break
+        if ok or onde == o.pos(): break         # duas vezes parado no mesmo lugar: rampa ou quina, segue para o ponto seguinte
+        onde = o.pos()
         for k in range(240): o.roda(1, 'A') if k % 12 == 0 else o.roda(1)
     if cena() != c0: break
 o.roda(120); print('fim', o.q, 'cena', cena(), o.pos())

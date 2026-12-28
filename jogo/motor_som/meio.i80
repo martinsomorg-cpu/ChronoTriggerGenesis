@@ -1,0 +1,31 @@
+; som de meio tamanho: cada byte e um par de diferencas (giro de 16 degraus, meio.py). HL = ROM, DE = memoria, A = 2 x bytes por bloco
+meio
+            LD      B, H
+            LD      C, L
+            LD      H, DEGRAUS_H
+            BIT     5, A
+            JP      NZ, meia
+            LD      IXH, 11
+            LD      A, (BC)
+            INC     C
+            LD      L, A
+            LD      A, (ACUM)               ; a ultima amostra deste som: na memoria ela ja esta misturada com os outros canais
+            ADD     A, (HL)
+            LD      (DE), A
+            INC     E
+            INC     L
+            ADD     A, (HL)
+            LD      (DE), A
+            JP      .i1
+.i0
+            saiCurto
+            LD      A, 0                    ; espera 15
+            NOP
+            NOP
+            parMeio
+            parMeio
+.i1
+            parMeio
+            DEC     IXH
+            JP      Z, meia.fim
+            JP      .i0

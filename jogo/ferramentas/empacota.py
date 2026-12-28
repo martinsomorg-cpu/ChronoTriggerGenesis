@@ -82,8 +82,50 @@ def fluxo(d, fm):
 
 def empacota(x):
     u = lambda a: x[a] | x[a + 1] << 8
-    assert x[:4] == b"XGM2"; x = x[4:]
+    assert x[:4] == b"XGM2"; x = casas(x)[4:]
     som, fm = 0x100 + u(2) * 256, u(4) * 256
     F, P = fluxo(x[som:som + fm], True), fluxo(x[som + fm:som + fm + u(6) * 256], False)
     cab = bytearray(x[:som]); cab[1] = 8; cab[4:6] = (len(F) // 256).to_bytes(2, "little"); cab[6:8] = (len(P) // 256).to_bytes(2, "little")
     return bytes(cab + F + P)
+
+
+# O motor (motor_som/canal.i80) guarda o mapa dos volumes dentro da tabela de sons: estas casas nao podem ser de nenhum som.
+PROIBIDAS = (65, 69, 73, 81, 89)
+CASAS = [i for i in range(1, 125) if i not in PROIBIDAS]
+
+
+def casas(x):
+    """Muda o numero dos sons gravados de um .xgm (sem compactar) para nenhum cair nas casas do mapa dos volumes."""
+    x = bytearray(x); i0 = x.index(b"XGM2") + 4 if x[:4] == b"XGM2" else 0; u = lambda a: x[i0 + a] | x[i0 + a + 1] << 8
+    T = []
+    while len(T) < 124 and u(8 + 2 * len(T)) != 0xFFFF: T.append(u(8 + 2 * len(T)))
+    if len(T) == 124: T.append(u(2))
+    n = len(T) - 1                          # a ultima entrada e o fim do ultimo som
+    if n < 65: return bytes(x)
+    ini = 0x100 + u(2) * 256; fim = ini + u(4) * 256; p, usa = ini, []
+    while True:
+        t, _, v = comando(x, i0 + p, True)
+        if v: break
+        if x[i0 + p] >> 4 == 1 and x[i0 + p + 1]: usa.append(i0 + p + 1)
+        p += t
+    assert n <= len(CASAS) and max(x[a] for a in usa) <= n, ("sons gravados demais", n, max(x[a] for a in usa))
+    ficam = list(range(1, n + 1)); novo = dict(zip(ficam, CASAS))
+    for a in usa: x[a] = novo[x[a]]
+    # cada casa vai do comeco do som ate o comeco da seguinte: as vazias (as do mapa) ficam com tamanho 0 no lugar certo
+    tab, k = [], 0
+    for c in range(1, max(novo.values()) + 2):
+        while k < len(ficam) and novo[ficam[k]] < c: k += 1
+        tab.append(T[ficam[k] - 1] if k < len(ficam) else T[n])
+    for c in range(124): x[i0 + 8 + 2 * c:i0 + 10 + 2 * c] = (tab[c] if c < len(tab) else 0xFFFF).to_bytes(2, "little")
+    return bytes(x)
+
+
+def desempacota(z):
+    """o .xgm (sem compactar) de um .xgc feito por empacota"""
+    u = lambda a: z[a] | z[a + 1] << 8; som = 0x100 + u(2) * 256; F = z[som:som + u(4) * 256]; P = z[som + u(4) * 256:som + u(4) * 256 + u(6) * 256]; R = []
+    for f, fm in ((F, True), (P, False)):
+        d = descompacta(f); p = 0
+        while not comando(d, p, fm)[2]: p += comando(d, p, fm)[0]
+        d[p + 1:p + 4] = len(descompacta(f[:int.from_bytes(d[p + 1:p + 4], "little")])).to_bytes(3, "little"); d = d[:p + 4]; R.append(bytes(d) + bytes(-len(d) % 256))
+    cab = bytearray(z[:som]); cab[4:6] = (len(R[0]) // 256).to_bytes(2, "little"); cab[6:8] = (len(R[1]) // 256).to_bytes(2, "little")
+    return b"XGM2" + bytes(cab) + R[0] + R[1]

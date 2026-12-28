@@ -1,0 +1,18 @@
+# What the converted scenes still miss (scene, what). Written by: python ferramentas/cobertura.py --aceita
+178 script EC 85 song pitch change (only its tempo is done) x2
+245 script 4A write to 7E1DF9 ignored x1
+246 script 4A write to 7E1DF9 ignored x1
+247 script 4A write to 7E1DF9 ignored x1
+260 script 4A write to 7E1DF9 ignored x1
+262 script 4A write to 7E1DF9 ignored x1
+263 script 4A write to 7E1DF9 ignored x1
+291 script 4A write to 7E0BD8 ignored x7
+291 script 4A write to 7F1521 ignored x9
+415 script 4A write to 7E1DF9 ignored x1
+419 script 4A write to 7E1DF9 ignored x1
+420 script 4A write to 7E1DF9 ignored x1
+421 script 4A write to 7E1DF9 ignored x1
+423 script 4A write to 7E1DF9 ignored x1
+464 script 4A write to 7E1DF9 ignored x1
+473 script 4A write to 7E1DF9 ignored x1
+495 script 4A write to 7E1DF9 ignored x1

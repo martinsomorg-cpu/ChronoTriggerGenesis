@@ -1,54 +1,53 @@
 # ChronoTriggerGenesis
 
-**A native Sega Genesis / Mega Drive port of *Chrono Trigger* (SNES)**, playable from power-on to the end of the prologue.
+**A native Sega Genesis / Mega Drive port of *Chrono Trigger* (SNES), and the converter, engine and checkers that build it from your own ROM.**
 
-This kit rebuilds the prologue and is the base for going further; it is not a converter that ports the whole game by itself. How to continue past the prologue, step by step: **[CONTINUING.md](CONTINUING.md)**.
+It is not an emulator. An engine written in C with [SGDK](https://github.com/Stephane-D/SGDK) runs on the console and executes the game's own event scripts. Python tools read the maps, graphics, text, battle rules, techniques, menus and songs straight from your SNES ROM and turn them into a Genesis ROM.
 
-It is not an emulator. An engine written in C with [SGDK](https://github.com/Stephane-D/SGDK) runs on the console and executes the game's own event scripts, and a set of Python converters turns the maps, graphics, text, battles and music of your SNES ROM into a Genesis ROM.
-
-▶️ **[Watch the 2:38 demo on YouTube](https://www.youtube.com/watch?v=LGf3WjCYdx4)** (the titles on screen are in Portuguese)
+▶️ **[Watch version 1.0 side by side with the SNES on YouTube](https://youtu.be/_79x4oW19zw)**
 
 > [!IMPORTANT]
-> **You need your own copy of the game.** The engine and the tools contain no ROM data, no game code and no game assets. The Genesis ROM is built on your computer from your own dump of *Chrono Trigger* for SNES. See [Your ROM](#your-rom).
+> **You need your own copy of the game.** This repository contains no ROM data, no game code and no game assets. The Genesis ROM is built on your computer from your own dump of *Chrono Trigger* for SNES. See [Your ROM](#your-rom).
 
 ## Disclaimers
 
 - This is an unofficial fan project, not affiliated with or endorsed by Square Enix, Nintendo or Sega. *Chrono Trigger* is a trademark of Square Enix.
-- **AI assistance:** this project was developed with Claude (Anthropic) through Claude Code. Claude did the analysis of the original, wrote the engine, the converters, the checkers and the documentation, under the direction of the repository owner, who played and approved every step.
+- **AI assistance:** this project was developed with Claude (Anthropic) through Claude Code. Claude did the analysis of the original, wrote the engine, the converters, the checkers and the documentation, under the direction of the repository owner.
 
 ## Status
 
-The whole prologue can be played, and a test bot plays it from start to finish:
+All 512 scenes of the original are converted from your ROM into one Genesis ROM of 15 MB. A program played 501 of them on both games, in emulators, and compared the picture, the moving scenery, the characters, the texts, the battles, the exits and the sound: **383 show no difference above the limits and 118 show at least one**. The other 11 are leftover rooms that the game never enters. Nobody has played the whole story from start to end yet.
 
-1. Title screen, attract demo, Active/Wait, naming and the flight over the map.
-2. Crono's room, the house and his mother.
-3. The world map of 1000 AD.
-4. The Millennial Fair: Marle, Lucca, the Telepod and the portal.
-5. 600 AD: Truce Canyon, the world map, Truce and Guardia Forest.
-6. Guardia Castle: the queen, Marle vanishing, Lucca arriving.
-7. The Cathedral: the Naga-ettes, Frog, the organ and the inner rooms.
-8. The Yakra boss fight.
-9. The way back: Marle returns, Frog leaves, the portal and the Fair of 1000 AD again.
+The table below is printed by the project itself (`python ferramentas\cobertura.py`, inside `jogo`); nothing in it is typed by hand.
 
-| Part | What works |
-|---|---|
-| Scenes | 56 scenes converted, with their characters, dialogue and original scripts. The engine runs 99.4% of the script commands used in them (`python testes/next_scenes.py --missing`, from the `jogo` folder) |
-| World map | 1000 AD and 600 AD, with scrolling, entrances, place names and music by region |
-| Battle | ATB gauge, attack, damage and healing techs, dual techs, items, messages, EXP, tech points, level up and the Yakra boss |
-| Menu | Status, equipment, items, techs, settings and party swap; shops (buy and sell) |
-| Chests | The 25 chests of the converted scenes, read from the ROM's chest table (it has 26 entries for these scenes; the one in scene 12 is not a drawn chest). 22 were checked in the game; the 3 in scenes 13, 14 and 51 were not yet |
-| Music and sound | Converted to the YM2612 + PSG (XGM2 driver). Each song is checked against a recording of the SNES before it goes in |
+| In your ROM | Total | Done | Partial | Missing |
+| --- | --- | --- | --- | --- |
+| Scenes in the ROM table | 512 | 496 | 16 | 0 |
+| Kinds of script command | 263 | 263 | 0 | 0 |
+| Script commands, one by one | 155,800 | 155,800 | 0 | 0 |
+| Enemies that some scene loads | 237 | 237 | 0 | 0 |
+| Scenes with battles | 192 | 192 | 0 | 0 |
+| Techs and items in battle (heroes and enemies) | 415 | 415 | 0 | 0 |
+| Songs the scenes ask for | 76 | 76 | 0 | 0 |
+| Sound effects the scripts ask for | 164 | 164 | 0 | 0 |
+| Chests | 249 | 249 | 0 | 0 |
+| World maps | 8 | 8 | 0 | 0 |
+| Kinds of script command of the world maps | 83 | 83 | 0 | 0 |
+
+`Done` means the converter and the engine handle it. It does not mean that it looks the same.
 
 What is different because it is a Genesis:
 
-- **Colors:** 4 palettes of 16 on screen (61 usable colors) from a palette of 512, against 256 from 32,768 on the SNES. Some tones shift.
-- **Transparency:** almost none on the Genesis. Clouds and crystals are dithered, and some light effects are simpler.
-- **Sound:** a different chip. Flutes, strings and bass are FM-synthesized, and sound effects lose what is above 5 kHz (the sampled instruments of the songs, above 6.5 kHz).
-- **Mode 7 style rotation** (the flight in the intro) is redone with pre-made frames, so it is simpler. The later scenes that use it (the race, the time machine flights) are not done yet.
+- **Colors:** 4 palettes of 16 on screen, from a palette of 512, against 256 from 32,768 on the SNES. The converter looks for the best arrangement for each scene and measures the distance to the best the console could do.
+- **Transparency:** the Genesis has almost none. Fog, water and clouds are averaged into the colors behind them or drawn in a pattern; light beams and flashes change the palette.
+- **Sound:** another chip. Songs and effects are rebuilt for the YM2612, the PSG and one PCM channel mix.
+- **Speed:** the console draws less per frame. The places that run slower than the SNES are listed in [ROADMAP.md](ROADMAP.md).
 
-Tested on Windows 11 (Windows 10 not tried), in BlastEm 0.6.2 and Genesis Plus GX. The ROM is about 16 MB, with bank switching. Not tested on real hardware.
+Compared by program, in emulators: 501 scenes, 383 with no difference above the limits; the 118 others by kind (a scene can have more than one): drawing 60, scenery that should move 33, a character in another place or pose 33, color 6, text 4, sound 4, scene exit 4. Characters on screen equal in 4,210 of 4,336 checks. The music and effects that the scenes ask for are equal in 611 of 618 cases. The build from an empty folder was made on the author's PC, following this guide.
 
-What is still missing is listed in **[ROADMAP.md](ROADMAP.md)**, item by item. The rest of the game (after the prologue) is not converted; [CONTINUING.md](CONTINUING.md) says how to go on, starting with freeing cartridge space.
+Not tested: a real console, a flash cartridge, another PC, Linux or macOS, the whole story in one go.
+
+What is missing, item by item: **[ROADMAP.md](ROADMAP.md)**. What changed in each version: [CHANGELOG.md](CHANGELOG.md).
 
 ## Your ROM
 
@@ -57,88 +56,47 @@ What is still missing is listed in **[ROADMAP.md](ROADMAP.md)**, item by item. T
 | USA (North America) | 4,194,304 bytes, no copier header | `de5822f4f2f7a55acb8926d4c0eaa63d5d989312` | `06d1c2b06b716052c5596aaa0c2e5632a027fee1a9a28439e509f813c30829a9` |
 
 > [!CAUTION]
-> Only this version works: the tools read the game at addresses of the North American release. Dump it from your own cartridge and put it at `jogo\dados_privados\rom.sfc`.
+> Only this version works: the tools read the game at addresses of the North American release. Dump it from your own cartridge. The installer checks the file and says what is wrong if it is another version.
 
 ## Building
 
-Windows only (the build scripts are `.cmd`). Full instructions in **[HOW_TO_USE.md](HOW_TO_USE.md)** (in Portuguese: [COMO_USAR.md](COMO_USAR.md)). In short:
+On Windows 10 or 11, 64-bit, with about 3 GB free:
 
-1. Install Python 3.12 or newer (64-bit) with `pip install numpy pillow`, Java, Git for Windows (for the tests), SGDK 2.11, the `snes9x` and `genesis_plus_gx` libretro cores, and BlastEm.
-2. Put your ROM at `jogo\dados_privados\rom.sfc` (create the `dados_privados` folder).
-3. From the `jogo\` folder: `python ferramentas\make_captures.py` runs the original in the background and makes every capture the converters need (3 to 4 minutes).
-4. Still in `jogo\`: `python ferramentas\gravar_efeitos.py tudo`, then `python ferramentas\so_efeitos.py demo` and `python ferramentas\so_efeitos.py voo`, to record the sound effects of the original.
-5. `.\compilar.cmd`: converts everything and builds the ROM (24 to 36 minutes the first time, measured on a 28-core PC; longer on a smaller one).
-6. `.\Jogar.cmd`: plays it in BlastEm.
+1. Install [Python 3.12 or newer, 64-bit](https://www.python.org/downloads/windows/), with **Add python.exe to PATH** ticked.
+2. Download this repository (green **Code** button, **Download ZIP**) and extract it to a short path without spaces or accents, for example `C:\ctg`.
+3. Drop your SNES ROM file on **`install.cmd`**. It downloads and checks the tools, checks the ROM and builds the game: 60 to 90 minutes on Intel Core i7-14700KF, 20 cores, 64 GB of memory, longer with fewer cores.
+4. Double-click **`play.cmd`**.
+
+Each step, and what to do when something goes wrong: **[HOW_TO_USE.md](HOW_TO_USE.md)** (in Portuguese: [COMO_USAR.md](COMO_USAR.md)).
+
+The build makes two files with the same game: `jogo\out\rom.bin`, for RetroArch and other emulators, and `jogo\out\rom_everdrive.bin`, for BlastEm and for flash carts that use the `SEGA SSF` mapper.
 
 ## Controls
 
-On the BlastEm keyboard:
-
-| Key | Action |
+| Genesis pad | Action |
 | --- | --- |
-| Arrows | Move |
-| `A` | Talk, confirm |
-| Hold `S` | Run |
-| `Q` | Menu (the Genesis X button) |
-| `S` in the menu | Back; it also closes the menu, as `Q` does |
-| `Enter` | START |
-| Hold `S` while powering on | Sound test screen |
+| D-pad | Move |
+| A | Talk, confirm |
+| B | Run; back in the menus |
+| X | Menu |
+| Y | Swap the party; moves the text box while someone talks |
+| START | Pause |
+| START + MODE + Z + C | Restart (L + R + SELECT + START on the SNES) |
 
-The menu needs a 6-button pad, which is the BlastEm default. In another emulator, set the controller to a 6-button pad.
+A 6-button pad is best. With a 3-button pad everything can still be reached: the combinations are in [HOW_TO_USE.md](HOW_TO_USE.md).
 
 ## How it works
 
-- **Engine (`jogo\src\`)**: C on SGDK. It interprets the game's original event script commands, so scenes, dialogue, chests and battles follow the game's own logic, and draws them with the Genesis hardware.
-- **Converters (`jogo\ferramentas\`)**: read backgrounds, collision, characters, scripts, text, chests, enemies, techs and music straight from your ROM and turn them into Genesis data.
-- **Captures**: some screens are learned by watching the original run in an emulator. `make_captures.py` makes all of them from your ROM, by script.
-- **Checkers**: our ROM is played with the same button presses as the original and compared with it: frame by frame in the intro (`comparar_abertura.py`, against saved pictures of the original) and in the bedroom (`comparar_quarto.py`, both ROMs), and by photos and positions in the walk scripts of `jogo/testes/`. `passeio.py` walks the original to save the starting states and reference pictures, and `comparar_som.py` and `comparar_efeitos.py` compare the music and the sound effects with recordings of the original. `igual_rom.py` compares two builds of ours, and `jogo/testes/cadeias.sh` plays the whole prologue on our ROM to catch regressions. Each recipe has its checker; what was not compared yet is listed in ROADMAP.md.
+- **Engine (`jogo\src\`)**: C on SGDK. It runs the game's own event script commands, so scenes, dialogue, chests and battles follow the game's logic, and draws them with the Genesis hardware.
+- **Translators (`jogo\ferramentas\`)**: battle rules, menus and world map rules are translated from the game's own program into C, on your computer, during the build.
+- **Converters (`jogo\ferramentas\`, `modo7\`)**: backgrounds, collision, characters, text, chests, enemies, techniques, songs and the rotating scenes, for every scene of the ROM and not only the ones someone prepared.
+- **Judges (`jogo\testes\`)**: the same button presses on the SNES game and on ours, compared by program: image, tone, people, animation, camera, text, history, battle memory, menus and saved games. A build is marked as ready only when they pass.
 
-[PLANO.md](PLANO.md) explains the method, the recipes and what was learned along the way (in Portuguese). [CONTINUING.md](CONTINUING.md) is the step-by-step guide for going past the prologue.
+[CONTINUING.md](CONTINUING.md) explains how to try more scenes, fix a cause and check it. [CONTRIBUTING.md](CONTRIBUTING.md) is for who wants to send a fix.
 
-## Names in the code and docs
+## Working with an AI agent
 
-`PLANO.md`, `ROADMAP.md`, `jogo/LEIA-ME.md` (in English: [jogo/FILES.md](jogo/FILES.md)) and the code comments were written with placeholder names instead of the game's. They mean:
-
-| Placeholder | Real name |
-| --- | --- |
-| `Hero1` | Crono |
-| `Hero2` | Marle |
-| `Hero3` | Lucca |
-| `Hero4` | Robo |
-| `Hero5` | Frog |
-| `Hero6` | Ayla |
-| `Hero7` | Magus |
-| `Chefe1` | Yakra |
-| `Chefe2` | Ozzie |
-| `Chefe3` | Flea |
-| `Rainha` | Leene (the queen) |
-| `Vila1` | Truce |
-| `Maquina1` | Telepod |
-| `Nave1` | Epoch |
-| `Nave2` | Blackbird |
-| `Inimigo1` | Naga-ettes |
-| `Inimigo2` | Diablos |
-| `Inimigo3` | Hench |
-| `Inimigo4` | Gnasher |
-| `Tec1` | Cyclone |
-| `Tec2` | Flame Toss |
-| `Tec3` | Slurp |
-| `Item1` | Tonic |
-| `Item2` | Ether |
-| `o jogo de origem` | Chrono Trigger |
-| `GPKT` | CTMD, the project's working name |
-| `letreiro` | the word *trigger* |
-| `quadrado` | the word *square* |
-
-## Continuing with an AI agent
-
-This port was built with an AI coding agent (Claude Code) running on the author's PC, and the repository is set up for that:
-
-- Use an agent that can run commands on your machine (Claude Code, Codex or similar). A plain chat cannot build the ROM or run the checks.
-- Point it at [CONTINUING.md](CONTINUING.md) first: the steps for the next chapters and, in section 9, a prompt to paste. Then `PLANO.md`: the ground rules, the recipes that already work and the lessons learned. It is in Portuguese, which is fine for the agent.
-- Then give it one item of `ROADMAP.md` at a time. Each item says where to work and how to check it.
-- Every change has a scripted check (frame-by-frame and sound comparison with the original, scene chains), so the agent can verify its own work.
-- A human still has to play the result in an emulator and approve it: the checks catch numbers, not taste.
+This port was built with an AI coding agent (Claude Code) running on the author's PC, and the repository is set up for that: use an agent that can run commands on your machine, point it at [CONTINUING.md](CONTINUING.md) and give it one item of [ROADMAP.md](ROADMAP.md) at a time. A person still has to play the result: the judges measure differences, not taste.
 
 ## License
 
@@ -149,9 +107,10 @@ The source code is MIT-licensed. It does not cover the game, the ROM or anything
 - [SGDK](https://github.com/Stephane-D/SGDK) by Stephane Dallongeville, including the XGM2 sound driver (MIT). `jogo/motor_som/` is a modified copy of that driver and `jogo/src/boot/` comes from SGDK's project template: see [THIRD_PARTY.md](THIRD_PARTY.md).
 - The [libretro](https://www.libretro.com) cores [snes9x](https://github.com/libretro/snes9x) and [Genesis Plus GX](https://github.com/libretro/Genesis-Plus-GX), used headless by the converters and the checkers.
 - [BlastEm](https://www.retrodev.com/blastem/) by Michael Pavone, for playing and testing.
+- [ChronoRET](https://github.com/Akill/ChronoRET) by Akill (MIT): the commented disassembly of the original used as the map of the game's code. None of its text is in this repository.
 - [NumPy](https://numpy.org) and [Pillow](https://python-pillow.org).
 - Developed with [Claude Code](https://claude.com/claude-code).
 
 ---
 
-Em português: port nativo do *Chrono Trigger* (SNES) para o Mega Drive, jogável do começo ao fim do prólogo. Motor em C (SGDK 2.11) e conversores em Python que montam a ROM a partir da ROM do próprio usuário; o motor e as ferramentas não contêm nada do jogo. Comece por [COMO_USAR.md](COMO_USAR.md).
+Em português: port nativo do *Chrono Trigger* (SNES) para o Mega Drive, com o conversor, o motor e os conferidores que montam a ROM a partir da ROM do próprio usuário; aqui não há nada do jogo. Comece por [COMO_USAR.md](COMO_USAR.md).

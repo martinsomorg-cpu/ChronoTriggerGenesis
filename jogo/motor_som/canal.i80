@@ -1,0 +1,479 @@
+; ###########  projeto CTMD: mistura com volume por canal (3 canais, 13,3 kHz)  ###########
+; Memoria circular com sinal: quem vira para o DAC e a saida (XOR L, com HL' = $4080, espelho da porta do YM2612).
+; Variaveis do canal: 0-2 endereco, 3-4 quanto falta / 64, 5 = bits 5-6 volume (0 = cheio), bit 7 repete; 6 = mascara do STATUS; 7 = argumentos
+; RELOGIO: uma amostra a cada 268,8 ciclos. Os canais contam os ciclos (cada trecho fica entre 263 e 272) e main_loop reacerta com o relogio do chip.
+; QUADRO: o aviso (60 por segundo) poe um RST 20 no comeco de cada laco e volta sem EI. O laco cai em trata na amostra seguinte, na hora certa, faz o
+; quadro da musica (que tambem espera a copia de video acabar, para nao ler a ROM nessa hora) e continua de onde estava. Fora dos lacos, veQuadro olha o EI.
+; Por isso nada aqui pode usar EI ou DI.
+
+            macro saiCurto                  ; o DAC ja esta apontado: 30 ciclos
+            EXX
+            LD      A, (BC)
+            XOR     L
+            INC     C
+            LD      (DE), A
+            EXX
+            endm
+
+            macro saiFim                    ; ultima do laco: tambem limpa o aviso do relogio (65 ciclos)
+            EXX
+            LD      A, (BC)
+            XOR     L
+            INC     C
+            LD      (DE), A
+            LD      A, IXL
+            LD      (HL), $27
+            LD      (DE), A
+            LD      (HL), $2A
+            EXX
+            endm
+
+            macro somaVol                   ; HL = memoria, DE = ROM, B = pagina do volume: 53 ciclos
+            LD      A, (DE)
+            LD      C, A
+            LD      A, (BC)
+            ADD     (HL)
+            JP      PO, .ok
+            SBC     A
+            XOR     $7F
+.ok
+            LD      (HL), A
+            INC     L
+            INC     E
+            endm
+
+            macro somaCheio                 ; HL = memoria, DE = ROM: 42 ciclos
+            LD      A, (DE)
+            ADD     (HL)
+            JP      PO, .ok
+            SBC     A
+            XOR     $7F
+.ok
+            LD      (HL), A
+            INC     E
+            INC     L
+            endm
+
+            macro encheVol                  ; HL = ROM, DE = memoria (cada leitura da ROM espera mais 3 ciclos, ja contados em tudo aqui): 32 ciclos
+            LD      C, (HL)
+            INC     L
+            LD      A, (BC)
+            LD      (DE), A
+            INC     E
+            endm
+
+            macro parMeio                   ; um byte = 2 diferencas: BC = ROM, DE = memoria (na ultima amostra), HL = degraus. 65 ciclos
+            LD      A, (BC)
+            INC     C
+            LD      L, A
+            LD      A, (DE)
+            INC     E
+            ADD     A, (HL)
+            LD      (DE), A
+            INC     E
+            INC     L
+            ADD     A, (HL)
+            LD      (DE), A
+            endm
+
+            macro parMeia                   ; o mesmo na meia velocidade: cada diferenca entra duas vezes, e sai a reta entre as amostras. 101 ciclos
+            LD      A, (BC)
+            INC     C
+            LD      L, A
+            LD      A, (DE)
+            INC     E
+            ADD     A, (HL)
+            LD      (DE), A
+            INC     E
+            ADD     A, (HL)
+            LD      (DE), A
+            INC     E
+            INC     L
+            ADD     A, (HL)
+            LD      (DE), A
+            INC     E
+            ADD     A, (HL)
+            LD      (DE), A
+            endm
+
+            macro veQuadro                  ; aviso de quadro pendente = interrupcoes desligadas: 19 ciclos
+            LD      A, I
+            CALL    PO, quadro_ja
+            endm
+
+            JP      main_loop
+
+quadro_ja
+            LD      A, $D9                  ; EXX: tira o RST 20 dos lacos
+            LD      (canal.sv0), A
+            LD      (canal.ev0), A
+            LD      (canal.sd0), A
+            LD      (canal.en0), A
+            JP      quadro
+
+trata                                       ; no lugar do EXX de saiCurto: a amostra devida sai ja
+            saiCurto
+            EX      (SP), HL                ; na volta: direto no LD (DE), A do saiCurto do laco
+            INC     HL
+            INC     HL
+            INC     HL
+            EX      (SP), HL
+            EX      (SP), HL                ; espera: a amostra seguinte sai 190 ciclos depois desta. O aviso ja atrasou esta em ate 116 ciclos;
+            EX      (SP), HL                ; assim a limpeza do relogio cai longe das duas viradas, mesmo se o 68000 parar o Z80 aqui
+            EX      (SP), HL
+            EX      (SP), HL
+            LD      A, (BANK_SAVE)
+            LD      A, (BANK_SAVE)
+            saiFim
+            CALL    quadro_ja
+            PUSH    HL                      ; devolve o banco da ROM (antes ficava no fim do quadro e atrasava a ultima amostra)
+            LD      HL, BANKREG
+            LD      A, (BANK_SAVE)
+            LD      (HL), A
+            RRCA
+            LD      (HL), A
+            RRCA
+            LD      (HL), A
+            RRCA
+            LD      (HL), A
+            RRCA
+            LD      (HL), A
+            RRCA
+            LD      (HL), A
+            RRCA
+            LD      (HL), A
+            LD      (HL), L
+            LD      (HL), L
+            POP     HL
+            EXX
+            LD      A, (BC)
+            XOR     L
+            INC     C
+.espera                                     ; o aviso do relogio fica ligado: saiFim limpa no fim do laco
+            BIT     0, (HL)
+            JR      Z, .espera
+            RET
+
+; HL = variaveis do canal
+canal
+            LD      A, (HL)
+            LD      E, A
+            ADD     A, IYH                  ; bytes por bloco: 64; som de meio tamanho 32, e 16 na meia velocidade
+            LD      (HL), A
+            INC     L
+            LD      A, (HL)
+            LD      D, A
+            ADC     A, 0
+            LD      (HL), A
+            INC     L
+            LD      C, (HL)                 ; C:DE = som deste bloco
+            JR      NC, .sem_vai
+            INC     (HL)
+.sem_vai
+            INC     L
+            LD      A, (HL)
+            SUB     1
+            LD      (HL), A
+            JP      C, .vai_um
+            JP      Z, .talvez
+.conta
+            INC     L
+            INC     L
+.segue                                      ; HL = volume
+            saiCurto
+            LD      B, (HL)
+            LD      A, D
+            RLA
+            LD      A, C
+            RLA
+            LD      (BANK_SAVE), A          ; o quadro devolve o banco
+            LD      HL, BANKREG
+            LD      (HL), A
+            RRCA
+            LD      (HL), A
+            RRCA
+            LD      (HL), A
+            RRCA
+            LD      (HL), A
+            RRCA
+            LD      (HL), A
+            RRCA
+            LD      (HL), A
+            RRCA
+            LD      (HL), A
+            LD      (HL), L
+            LD      (HL), L
+            SET     7, D
+            LD      A, (PCM_WRITE_POS)
+            LD      L, A
+            LD      H, PCM_BUFFER_H
+            LD      A, B
+            AND     $60
+            LD      C, A
+            LD      B, MAPA_H               ; mapa volume -> tabela (0 = direto): e por ele que a musica some aos poucos
+            LD      A, (BC)
+            OR      A
+            JP      Z, .direto
+            LD      B, A
+            EX      AF, AF'                 ; vai-um de AF' = este pedaco ja tem som
+            JP      NC, .enche_vol
+            EX      AF, AF'
+            saiCurto
+            LD      IXH, 16
+            JP      .sv1
+.sv0
+            saiCurto
+            NOP
+            NOP
+.sv1
+            somaVol
+            somaVol
+            somaVol
+            somaVol
+            DEC     IXH
+            JP      NZ, .sv0
+            saiFim
+            RET
+
+.enche_vol
+            SCF
+            EX      AF, AF'
+            NOP
+            NOP
+            saiCurto
+            EX      DE, HL
+            LD      IXH, 11
+            EX      (SP), HL                ; espera 57
+            EX      (SP), HL
+            LD      A, (PCM_WRITE_POS)
+            JP      .ev1
+.ev0
+            saiCurto
+            LD      A, (PCM_WRITE_POS)      ; espera
+            LD      A, (PCM_WRITE_POS)
+            encheVol
+            encheVol
+.ev1
+            encheVol
+            encheVol
+            encheVol
+            encheVol
+            DEC     IXH
+            JP      NZ, .ev0
+            saiFim
+            RET
+
+.direto
+            EX      AF, AF'
+            JP      NC, .enche
+            EX      AF, AF'
+            NOP
+            NOP
+            NOP
+            saiCurto
+            LD      IXH, 13
+            LD      A, (PCM_WRITE_POS)      ; espera
+            LD      A, (PCM_WRITE_POS)
+            LD      A, I
+            JP      .sd1
+.sd0
+            saiCurto
+            LD      A, 0
+            NOP
+            somaCheio
+.sd1
+            somaCheio
+            somaCheio
+            somaCheio
+            somaCheio
+            DEC     IXH
+            JP      NZ, .sd0
+            saiFim
+            RET
+
+.enche
+            SCF
+            EX      AF, AF'
+            NOP
+            NOP
+            saiCurto
+            EX      DE, HL
+            LD      BC, 64
+            LD      A, IYH                  ; menos de 64 = som de meio tamanho (que e sempre o primeiro do bloco)
+            ADD     A, A
+            JP      P, meio
+            NOP                             ; espera: as trocas com a pilha tem de ser em numero par
+            NOP
+            PUSH    HL
+            POP     HL
+            EX      (SP), HL
+            EX      (SP), HL
+            EX      (SP), HL
+            EX      (SP), HL
+            JP      .en1
+.en0
+            saiCurto
+            LDI
+            LDI
+            LDI
+            LDI
+            LDI
+            LDI
+            LDI
+            LDI
+.en1
+            LDI
+            LDI
+            LDI
+            LDI
+            JP      PE, .en0
+            saiFim
+            RET
+
+.vai_um
+            INC     L
+            DEC     (HL)
+            DEC     L
+            JP      .conta
+
+.talvez
+            INC     L
+            LD      A, (HL)
+            DEC     L
+            OR      A
+            JP      NZ, .conta
+            INC     L
+            INC     L
+            BIT     7, (HL)                 ; HL = variaveis + 5: acabou
+            JR      NZ, .repete
+            INC     L
+            LD      A, (STATUS)
+            AND     (HL)
+            LD      (STATUS), A
+            DEC     L
+            JP      .segue
+
+.repete
+            PUSH    HL
+            PUSH    DE
+            PUSH    BC
+            LD      A, L
+            SUB     5
+            LD      E, A
+            LD      D, H
+            INC     L
+            INC     L
+            LD      A, (HL)
+            LD      HL, ACCESS
+            SET     ACCESS_PCM_ARG, (HL)
+            LD      L, A
+            LD      H, SID_TABLE_H+1
+            saiCurto
+            XOR     A
+            LD      (DE), A
+            INC     E
+            LDI
+            LDI
+            LDI
+            LDI
+            LD      HL, ACCESS
+            RES     ACCESS_PCM_ARG, (HL)
+            POP     BC
+            POP     DE
+            POP     HL
+            JP      .segue
+
+
+main_loop                                   ; o aviso de quadro e visto dentro dos lacos e na espera
+            XOR     A
+            EX      AF, AF'
+            LD      A, (PCM2_VARS+2)        ; bit 7 do endereco: som de meio tamanho; so no canal 3, e tocado antes dos outros
+            RLA
+            JP      NC, .c0
+            LD      A, (STATUS)
+            BIT     STAT_PCM2_SFT, A
+            JP      Z, .c0
+            LD      A, (PCM2_VARS+5)        ; prioridade impar: 13,3 kHz; par: meia velocidade
+            RRCA
+            LD      A, 32
+            JR      C, .inteiro
+            RRCA
+.inteiro
+            LD      IYH, A
+            RST     $08
+            LD      A, $C3                  ; o canal 3 ja foi
+            LD      (.pula), A
+            NOP
+            NOP
+            NOP
+            NOP
+            LD      HL, PCM2_VARS
+            CALL    canal
+            LD      A, (DE)
+            LD      (ACUM), A
+            LD      IYH, 64
+.c0
+            RST     $08
+            NOP
+            NOP
+            LD      A, (STATUS)
+            RRCA
+            JP      NC, .c1
+            LD      HL, PCM0_VARS
+            CALL    canal
+.c1
+            LD      A, (STATUS)
+            BIT     STAT_PCM1_SFT, A
+            JP      Z, .c2
+            LD      HL, PCM1_VARS
+            CALL    canal
+.c2
+            LD      A, (PCM2_VARS+2)        ; som de meio tamanho so entra no comeco do bloco: pedido no meio, esperava a vez como som inteiro e virava chiado
+            RLA
+            JR      C, .c3
+            LD      A, (STATUS)
+            BIT     STAT_PCM2_SFT, A
+.pula
+            JP      Z, .c3
+            LD      HL, PCM2_VARS
+            CALL    canal
+.c3
+            RST     $08
+            LD      A, $CA
+            LD      (.pula), A
+            LD      HL, PCM_WRITE_POS
+            EX      AF, AF'
+            JR      C, .toca
+
+            LD      B, 8
+            LD      E, (HL)
+            LD      D, PCM_BUFFER_H
+.zera
+            RST     $08
+            XOR     A
+            clearPCM8
+            DJNZ    .zera
+            LD      A, (DAC_ENABLED_CNT)
+            OR      A
+            JR      Z, .sem_dac
+            DEC     A
+            JP      .conta
+.toca
+            LD      A, 4
+.conta
+            LD      (DAC_ENABLED_CNT), A
+            LD      A, $80
+            JR      .poe_dac
+.sem_dac
+            LD      A, (DAC_ENABLE)
+.poe_dac
+            LD      D, A
+            LD      A, (HL)
+            ADD     A, 64
+            LD      (HL), A
+            LD      HL, YMPORT0
+            LD      (HL), $2B
+            INC     L
+            LD      (HL), D
+            DEC     L
+            LD      (HL), $2A               ; saiCurto conta com o DAC apontado

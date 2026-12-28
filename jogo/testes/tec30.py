@@ -1,5 +1,5 @@
-"""Parte 12: tecnica com efeito no nosso, ligando o jogo (sem estado): grupo Hero1, Hero3, Hero5 na 132, anda ate a luta e usa a tecnica.
-python testes/tec30.py heroi_vaga indice rotulo   (vaga 0 Hero1, 1 Hero3, 2 Hero5; indice na lista de tecnicas). Fotos de 2 em 2 em out/tec30/rotulo/"""
+"""Parte 12: tecnica com efeito no nosso, ligando o jogo (sem estado): grupo Crono, Lucca, Frog na 132, anda ate a luta e usa a tecnica.
+python testes/tec30.py heroi_vaga indice rotulo   (vaga 0 Crono, 1 Lucca, 2 Frog; indice na lista de tecnicas). Fotos de 2 em 2 em out/tec30/rotulo/"""
 import sys, os; sys.path.insert(0, 'ferramentas'); sys.path.insert(0, 'testes')
 from pula import *
 from rom import saidas

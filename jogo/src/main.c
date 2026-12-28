@@ -1,17 +1,21 @@
-// GPKT: laco principal e troca de cenas.
+// tamanho:
+#pragma GCC optimize ("Os", "no-tree-loop-distribute-patterns")
+// CTMD: laco principal e troca de cenas.
 #include "jogo.h"
 
 u32 ouro;
 __attribute__((used, externally_visible)) volatile u8 loja_teste;      // DEPURACAO: n + 1 = abre a loja n no campo
 vu16 tam_obj;                               // para o robo de teste
-const Cena *cena;
+static const Cena cena_nenhuma;                // antes da primeira cena (logotipo, titulo) a cena e uma vazia: com ponteiro zero, quem olhava cena->rola lia os vetores do comeco da ROM como se fossem um mapa
+const Cena *cena = &cena_nenhuma; u8 fita_on;                  // uma fita tocou depois desta cena: ela nao manda mais na tela
 vu16 cena_atual;                            // para o robo
 #define SONO 271                            // cena toda preta
-static u8 saindo;
+static u8 saindo, chega_escuro;
+u8 lugar_ant[8];
 u16 cena_anterior;           // SNES $0105: a cena de onde o grupo veio (comando 49)
 u8 ja_jogou;                 // o jogador ja teve o controle: dai em diante a troca de cena tem o preto do SNES (a abertura fica como foi aprovada)
-u8 recomecar;                // saindo: a tela escurece enquanto o Hero1 ainda anda
-static struct {u16 cena; u8 dir, desvio, x, y;} destino;
+u8 recomecar;                // saindo: a tela escurece enquanto o Crono ainda anda
+struct Destino destino;
 
 static const Cena *acha_cena(u16 n)
 {
@@ -22,34 +26,36 @@ static const Cena *acha_cena(u16 n)
 
 u8 existe_cena(u16 n) { return acha_cena(n) != NULL; }
 
-// Quadros de preto do SNES depois de a cena mudar (0x100), ate a luz comecar; o controle volta quando a luz acaba (12 quadros depois)
-// [CERTO: out/trocas.txt, TROCA=1 do out/anda.py]. Cenas nao medidas: 44, a media [SUPOSICAO]. O nosso ainda leva 2 quadros a mais ate o
-// primeiro ponto aceso: sai da conta. 122 -> 468 tem 31 a mais (a musica troca da 7 para a 12); 198: o roteiro pede a musica 22 no escuro
-static u16 preto_snes(u16 de)
+// Quadros de preto do SNES depois de a cena mudar (0x100) ate os roteiros comecarem: a carga de cada cena, mais a da musica quando ela troca [CERTO:, 499 cenas]
+#include "preto.h"
+static u16 preto_snes(u8 musica_antes)
 {
-    static const u16 medido[][3] = {{122, 468, 66}, {0, 468, 35}, {0, 120, 45}, {0, 131, 48}, {0, 132, 47}, {0, 198, 80}};
-    u16 i;
-    for (i = 0; i < sizeof(medido) / 6; i++) if (medido[i][1] == cena_atual && (!medido[i][0] || medido[i][0] == de)) return medido[i][2] - 2;
-    return 44 - 2;
+    const u8 m = musica_tocando(); u16 q = cena_atual < 512 ? preto_cena[cena_atual] : 35;
+    if (m != musica_antes && m < sizeof(preto_musica)) q += preto_musica[m];
+    return q;
 }
 
+struct Entrada_cena entrada;
+static u8 veio_do_arquivo;                  // o lugar de volta ja veio do arquivo
 static void entra(u8 luz)                   // luz 0 = fica no escuro
 {
-    Objeto *c;
     u8 i;
-    const u16 de = cena_atual;
-    cena_anterior = de;
+    const u16 de = cena_atual; const u8 musica_antes = musica_tocando();
+    if (!veio_do_arquivo && !E_MUNDO(de)) { cena_anterior = de; if (lider != NADA) { lugar_ant[0] = OBJP(lider)->x >> 8; lugar_ant[1] = OBJP(lider)->y >> 8; lugar_ant[2] = OBJP(lider)->dir ^ 1; } }
+    guarda_alturas();
+    veio_do_arquivo = FALSE; n_cen_pecas = 0;            // pecas do cenario velho ainda na fila (passo a mais, sem desenho): cairiam por cima da cena nova
     liga_cortes(FALSE);
     cena_atual = destino.cena;
-    if (E_MUNDO(cena_atual))
+    while (E_MUNDO(cena_atual))             // de um mapa a Epoch vai direto para outro
     {
-        const Entrada *e = mundo(cena_atual - MUNDO, destino.x, destino.y, destino.dir);
+        const u16 mundo_visto = cena_atual; const Entrada *e = mundo(cena_atual - MUNDO, destino.x, destino.y, destino.dir);
         cena_atual = destino.cena = e->cena; destino.dir = e->dir; destino.desvio = e->desvio; destino.x = e->px; destino.y = e->py;
+        cena_anterior = mundo_visto; lugar_ant[0] = mundo_x >> 3; lugar_ant[1] = mundo_y >> 3; lugar_ant[2] = mundo_lado() ^ 1;      // C2:24A0: do mapa tambem se guarda o lugar de volta
     }
+    lugar_ant[3] = cena_atual; lugar_ant[4] = cena_atual >> 8; lugar_ant[5] = destino.x; lugar_ant[6] = destino.y; lugar_ant[7] = destino.dir | destino.desvio << 2;
     DMA_flushQueue();
-    cena = acha_cena(cena_atual);
+    cena = acha_cena(cena_atual); fita_on = FALSE;
     const u32 t0 = vtimer;
-    laco_para();                            // o efeito em laco esta no banco da cena que sai
     abre_cena(cena->bancos);
     cam_x = cena->cam_x; cam_y = cena->cam_y;
     objetos_limpa();
@@ -57,33 +63,34 @@ static void entra(u8 luz)                   // luz 0 = fica no escuro
     if (cena_atual == 5 || cena_atual == 439)       // praca da Feira: a gente passeia cada um por si
     {                                       // Os roteiros de todos rodam de 4 em 4 quadros, e juntos no mesmo quadro passam do tempo
         u16 i;                              // do Mega Drive (o jogo engasgava 1 quadro em 5 ao andar). Cada um comeca 0 a 3 quadros
-        for (i = 4; i < MAX_OBJ; i++) obj[i].conta = (i & 3) + 1;     // depois, e o peso se divide; o grupo (1 a 3) e a cena (0) nao mudam
+        for (i = 4; i < MAX_OBJ; i++) OBJP(i)->conta = (i & 3) + 1;     // depois, e o peso se divide; o grupo (1 a 3) e a cena (0) nao mudam
     }
     fala_limpa();
-    estado = 0; rem_n = 0;
+    estado = 0; areas_limpa(); cor_limpa();
     clareia(0, 0);
-    if (lider == NADA) lider = 1;
-    c = &obj[cena->roteiro->hero1];
-    c->x = destino.x * 256 + (destino.desvio & 1 ? 0 : 128);
-    c->y = destino.y * 256 + (destino.desvio & 2 ? 127 : 255);
-    c->dir = destino.dir;
+    entrada.x = destino.x * 256 + (destino.desvio & 1 ? 0 : 128);       // quem lidera nasce aqui (roteiro.c, 57)
+    entrada.y = destino.y * 256 + (destino.desvio & 2 ? 127 : 255);
+    entrada.dir = destino.dir;
     clareia(luz, 1);
     quadros_jogo = 0;
-    if (cena->musica != 255) toca_musica(cena->musica);    // a musica do cabecalho da cena, na tela preta, antes dos roteiros (medido no SNES ao entrar na Feira) [CERTO]
-    roteiros_inicia();
+    if (cena->musica != 255 && !mem[0x1ED]) toca_musica(cena->musica);     // 1ED: na demonstracao a cena nao troca a musica (C0:1B53)
+       // a musica do cabecalho da cena, na tela preta, antes dos roteiros (medido no SNES ao entrar na Feira) [CERTO]
+    rola_limites();
+    roteiros_inicia(); clareia(luz, 1);     // F0 na preparacao (205 e 206) nao vale: a luz da entrada vem depois dela [CERTO: SNES, 7E:0119 e 011B]
     if (cena->rola) rola_inicia();
     VDP_setEnable(FALSE);
     carrega_cenario();
+    { extern u8 tinta_agora(void); extern void conta_sombra(void); if (cena->rola && tinta_agora()) conta_sombra(); }     // o roteiro pos cor na tela antes do cenario
     VDP_setEnable(TRUE);
-    if (cena_atual == SONO) for (i = 0; i < 37; i++) { som_quadro(); quadro(); }    // o sono dura o mesmo que no original (medido)
     for (i = 0; i < 4; i++) { move_objetos(); }
-    if (luz && ja_jogou)                    // o autor, 16/12/2026: preto e volta do controle iguais ao SNES nas trocas do jogo
+    if (luz && (ja_jogou || mem[0x1ED]))                    // autor, 16/12/2026: preto e volta do controle iguais ao SNES nas trocas do jogo
     {
-        const u32 ate = t0 + preto_snes(de);
+        const u32 ate = t0 + preto_snes(musica_antes);
         clareia(0, 0);
         while ((s32)(vtimer - ate) < 0) { som_quadro(); fecha_quadro(); }
         clareia(luz, 1);
     }
+    if (cortina_vem()) clareia_tarde(8);
     liga_cortes(TRUE);
     quadros_jogo = 0;                       // a troca de cena (tela preta) nao entra na medicao
 }
@@ -99,39 +106,15 @@ void muda_cena(u16 qual, u8 dir, u8 desvio, u8 x, u8 y)
         return;
     }
     destino.cena = qual; destino.dir = dir; destino.desvio = desvio; destino.x = x; destino.y = y;
-    saindo = 16;
+    saindo = brilho + 1;                    // escurece 1 degrau por quadro: ja no escuro, nao ha o que esperar (433, na demonstracao)
     clareia(0, 1);
-}
-
-void da_nome(u8 heroi)                      // tempos medidos no original: some em 15 quadros, 26 no preto; na volta, 38
-{
-    u16 i;
-    u32 t;
-    clareia(0, 1);
-    while (brilho) { som_quadro(); quadro(); }
-    t = vtimer;
-    liga_cortes(FALSE);
-    VDP_setVerticalScroll(BG_A, 0); VDP_setVerticalScroll(BG_B, 0); VDP_setHorizontalScroll(BG_A, 0); VDP_setHorizontalScroll(BG_B, 0);
-    nomeia(heroi, t + 25);
-    t = vtimer;
-    VDP_setEnable(FALSE);
-    carrega_cenario(); clareia(0, 0);
-    VDP_setEnable(TRUE);
-    liga_cortes(TRUE);
-    for (i = 0; i < n_obj; i++) obj[i].carregado = 0xFFFF;
-    quadros_jogo = 0;
-    while (vtimer - t < 36) { som_quadro(); quadro(); }
-    clareia(15, 1);
-    while (clareando()) { som_quadro(); quadro(); }
-    quadros_jogo = 0;
 }
 
 static void saidas(void)
 {
-    const Objeto *c = &obj[lider];
     const Saida *s = cena->saidas;
-    u8 i, x = c->x >> 8, y = c->y >> 8;
-    if (saindo || recomecar || !explora || fala_estado || lider == NADA) return;
+    u8 i, x = pisou_x, y = pisou_y;
+    if (saindo || recomecar || lider == NADA || !pisou) return;       // so um passo do jogador tira da cena (C0:9C5C): nascer em cima da saida, nao [CERTO]
     for (i = 0; i < cena->n_saidas; i++, s++)
         if (x >= s->x && x < s->x + s->larg && y >= s->y && y < s->y + s->alt)
         {
@@ -140,85 +123,121 @@ static void saidas(void)
         }
 }
 
-static void espera_no_escuro(u32 ate)
+void corta_cena(bool escuro)                // DF e E1: troca ja neste quadro
 {
-    do { som_quadro(); atualiza_fala(); quadro(); } while (fala_estado || (s32)(vtimer - ate) < 0);
+    if (!saindo) return;
+    saindo = 1; chega_escuro = escuro;
 }
 
 // Depois do voo: so o sino e a mae chamando, com a tela preta; o quarto aparece quando a conversa acaba. Tempos do original.
+static u16 oficina_ponto;                    // 0x100 | ponto da historia, quando a cena de comeco foi escolhida em oficina.c
 static void comeca_historia(void)
 {
+    const u8 mais = mem[0x1CF] & 0x10, golpes = mem[0x1E0];      // New Game +: C3:FBB9 grava 10 em 7F:01CF e C3:FB43 traz 7F:01E0; itens e fichas ja vieram do menu
     memset(mem, 0, sizeof(mem));
     ouro = 400;                             // como no original (medido)
     jogo_inicio = vtimer;
     mem[0x54] = 0x80; mem[0x1CE] = 1; mem[0x1DF] = 0x80;
-    memset(grupo, NADA, 3); grupo[0] = 0; memset(reserva, NADA, 6);    // so o Hero1 e sem itens, como no SNES (fim_nome.sta) [CERTO]
-    memset(item_num, 0, 256); memset(item_qtd, 0, 256);
-    batalha_novo_jogo();     // o que a cena 0 (roteiro 23) grava no novo jogo: 65 07 54, 4B 7F01CD 0100, 4A 7F01DF 80 [CERTO]
+    memset(grupo, NADA, 3); grupo[0] = 0; memset(reserva, NADA, 6);    // so o Crono e sem itens, como no SNES (fim_nome.sta) [CERTO]
+    if (mais) { mem[0x1CF] = 0x10; mem[0x1E0] = golpes; }
+    else { memset(item_num, 0, 256); memset(item_qtd, 0, 256); batalha_novo_jogo(); }     // o que a cena 0 (roteiro 23) grava no novo jogo: 65 07 54, 4B 7F01CD 0100, 4A 7F01DF 80 [CERTO]
     recomecar = 0; saindo = 0; ja_jogou = FALSE;
-    const u32 t = vtimer;
-    toca_musica(18);
-    destino.cena = 2; destino.dir = CIMA; destino.desvio = 0; destino.x = 26; destino.y = 8;
-    entra(0);
-    volume_musica(0, 51);                   // no original a primeira batida do sino ainda soa baixa, de longe; a segunda, cheia
-    espera_no_escuro(t + 165);
-    volume_musica(0, 255);
-    espera_no_escuro(t + 255);
-    fala(FALA_ACORDA, NULL, 1, 0);
-    espera_no_escuro(0);
-    espera_no_escuro(vtimer + 32);
-    toca_musica(0);
-    espera_no_escuro(vtimer + 219);
-    clareia(15, 1);
+    if (oficina_ponto)                      // oficina.c: segurar C ao ligar escolhe a cena. Sem lugar escolhido, a primeira saida dela
+    {
+        const Cena *c = E_MUNDO(destino.cena) ? NULL : acha_cena(destino.cena);
+        if (c && !(destino.x | destino.y)) { abre_cena(c->bancos); if (c->n_saidas) { destino.x = c->saidas->x; destino.y = c->saidas->y; } else { destino.x = c->larg >> 1; destino.y = c->alt >> 1; } }
+        mem[0] = oficina_ponto; oficina_ponto = 0; ja_jogou = TRUE; entra(15); quadros_jogo = 0; atrasos = pior_linha = 0; return;
+    }
+    ja_jogou = TRUE; destino.cena = SONO; destino.dir = destino.desvio = 0; destino.x = destino.y = 8;       // do voo o SNES vai para a 271 (8, 8): o sino, as falas e a ida para o quarto sao do roteiro dela [CERTO: 7E:0100, 27/12]
+    entra(15);
     quadros_jogo = 0; atrasos = pior_linha = 0;
 }
 
+static void titulo(void);
+static u8 fita_trecho(u16 n)                // FF 60 e FF 63, so na demonstracao: a corrida (motor) e o palacio (gravado). TRUE = apertaram um botao: volta ao titulo
+{
+    if (n == 0x60)                          // a corrida roda no motor de Mode 7 (cena_demonstra): 420 quadros ao todo
+    {
+        const u32 t = vtimer; const u16 q = m7_passa(n);
+        while (vtimer - t < (q ? q - 25 + 40 : 420)) { som_quadro(); fecha_quadro(); }
+        if (!q) return FALSE;
+        volume_musica(0, 0); toca_musica(0); efeito(255);
+    }
+    else if (fita_toca(ROM_FITA_PALACIO, 4, 0) != FITA_TITULO) return FALSE;
+    mem[0x62] = 0; destino.cena = 433; destino.x = destino.y = 0; destino.dir = destino.desvio = 0; return TRUE;
+}
 u16 acende;                                 // quadros no escuro com os roteiros rodando antes de clarear (chegada pelo portal)
 
 static void sai_da_cena(void)
 {
     if (acende && !--acende) clareia(15, 1);
-    Objeto *c = &obj[lider];
-    if (!saindo) return;
-    if (saindo > 8)                         // ainda da uns passos enquanto escurece
-    {
-        c->x += c->dir == ESQ ? -16 : c->dir == DIR ? 16 : 0;
-        c->y += c->dir == CIMA ? -16 : c->dir == BAIXO ? 16 : 0;
-    }
+    if (!saindo) return;                    // enquanto escurece, tudo continua: o jogador manda, os roteiros rodam (C0:1514) [CERTO: testes/anda_todas.py]
     if (!--saindo)
     {
-        // a primeira viagem (Maquina1 da Feira, cena 8) tem o tunel inteiro; pelo portal, o SNES mostra so 164 quadros dele (o tunel da fita comeca no 12856) [CERTO: out/t113_s, 2872 a 3036]
-        if (tunel) { tunel = FALSE; fita_ate = cena_atual == 8 ? 0 : 12856 + 164; fita_toca(ROM_FITA_TUNEL, FALSE, 12718);
-                     // depois, 140 quadros pretos ate a cena (out/t113_s, 3037 a 3177)
-                     if (fita_ate) { const u32 ate = vtimer + 59 + 66; while ((s32)(vtimer - ate) < 0) { som_quadro(); fecha_quadro(); } fita_ate = 0; entra(0); acende = 1; return; }     // os roteiros da chegada comecam junto com a luz: no SNES o 1o D9 vem 67 quadros depois de clarear (o AD 10 = 64) [CERTO: out/pt_s_all.txt]
-                   }      // tunel do tempo, gravado do original (cenas_fita.py, TUNEL: a fita conta os quadros do original, e o tunel comeca no 12720)
-        entra(15);
+        // a primeira viagem (FF 80, Telepod da Feira) entra na cena como as outras; pelo portal (FF 81 a 83), 140 quadros pretos ate a cena (out/t113_s, 3037 a 3177), e os roteiros da chegada comecam junto com a luz
+        if (tunel)
+        {
+            const u8 n = tunel - 1; tunel = 0;
+            if (n == 0x9B) { const u32 ate = vtimer + 60; while ((s32)(vtimer - ate) < 0) { som_quadro(); fecha_quadro(); } }      // o portal depois do Magus nao escurece antes: a sala fica 72 quadros parada na tela, contando a carga
+            if (n == 2) { titulo(); return; }       // o titulo com o pendulo (cena 433)
+            if (n == 0x60 || n == 0x63) fita_trecho(n); else
+            m7_passa(n);
+            if (n > 0x80 && n < 0x90) { const u32 ate = vtimer + 59 + 66; while ((s32)(vtimer - ate) < 0) { som_quadro(); fecha_quadro(); } entra(0); acende = 1; return; }
+        }
+        { const u8 luz = chega_escuro ? 0 : 15; chega_escuro = FALSE; entra(luz); }
     }
 }
 
-// Titulo e demonstracao em roda ate o jogador apertar um botao; depois as escolhas e o voo sobre o mapa. Tempos contados do botao.
-static void abertura(void)
+// O titulo com o pendulo (FF 02 da cena 433). Um botao leva aos arquivos ou ao jogo novo; sem ele vem a demonstracao, que o roteiro da 433 comanda cena por cena e que volta para ca no fim.
+static void continua_jogo(void);
+static void titulo(void)
 {
-    s16 pula = 0;
-    u8 fim;
+    static u16 voltou = 51;                 // da segunda vez em diante, os quadros pretos do comeco ja passaram na troca de cena
     toca_musica(0);
-    while ((fim = fita_toca(ROM_FITA_DEMO, TRUE, pula)) != FITA_MENU)
-        pula = fim == FITA_TITULO ? fita_pula : 0;
-    menus(fita_aperto + 139);
+    if (fita_toca(ROM_FITA_DEMO, 1, voltou) != FITA_MENU)
+    {
+        voltou = 126; memset(mem, 0, 512); mem[0x62] = 1;                            // a demonstracao: o roteiro da 433 segue do passo 1
+        destino.cena = 433; destino.x = destino.y = 0; destino.dir = destino.desvio = 0; ja_jogou = FALSE; saindo = 0; entra(15); return;
+    }
+    if (jogo_salvo())                       // com arquivo, o original mostra a tela deles antes de tudo (C2:8D6A e 800E)
+    {
+        clareia(0, 0);
+        if (menu_carrega()) { continua_jogo(); return; }
+        jogo_novo();
+    }
+    else jogo_novo();
     fita_toca(ROM_FITA_VOO, FALSE, 7);
+    comeca_historia();
+}
+
+static void continua_jogo(void)              // o arquivo aberto: a cena (ou o mapa do mundo) onde foi salvo
+{
+    recomecar = 0; saindo = 0; ja_jogou = TRUE;
+    if (!E_MUNDO(destino.cena) && !acha_cena(destino.cena)) { destino.cena = MUNDO; destino.x = 0x30; destino.y = 0x1A; destino.dir = destino.desvio = 0; }     // arquivo do SNES, de um lugar que esta ROM ainda nao tem
+    veio_do_arquivo = TRUE; entra(15);
+    quadros_jogo = 0; atrasos = pior_linha = 0;
 }
 
 #ifdef MEDE                                  // medicao de desenvolvimento: linhas de TV gastas em cada parte do quadro (make EXTRA_FLAGS=-DMEDE)
-vu32 fases[24];
+void *objetos_memoria_golpe(void);
+__attribute__((used, externally_visible)) vu16 fases[12];      // linhas de TV somadas por trecho do quadro
 vu16 inicio_linha;
 static u32 marca_antes;
-void marca(u8 k) { const u16 v = GET_VCOUNTER; const u32 t = vtimer * 262 + (v >= 224 ? v - 224 : v + 38); if (t > marca_antes && t - marca_antes < 2000) fases[k] += t - marca_antes; marca_antes = t; }
+void marca(u8 k) { const u16 v = GET_VCOUNTER; const u32 t = vtimer * 262 + (v >= 224 ? v - 224 : v + 38); if (t > marca_antes && t - marca_antes < 2000 && k < 12) fases[k] += t - marca_antes; marca_antes = t; }
 #else
 #define marca(k)
 #endif
 
+static bool segurado(u16 b)                 // apertado por 0,3 segundo ao ligar: quem perde a luta e aperta B varias vezes nao cai na tela de sons (achado do robo, cena 290)
+{
+    u8 i;
+    for (i = 0; i < 18; i++) { if (!(JOY_readJoypad(JOY_1) & b)) return FALSE; waitMs(17); JOY_update(); }
+    return TRUE;
+}
 int main(bool reinicio)
 {
+    extern void tela_passo(void); extern vu8 conta_pal;
+    conta_pal = IS_PAL_SYSTEM ? 5 : 0;
     tam_obj = sizeof(Objeto);
     MEM_pack();
     fita_reserva();
@@ -227,14 +246,18 @@ int main(bool reinicio)
     MEM_pack();
     bancos_inicia();
     nomes_inicia();
-    if (!reinicio) SYS_disableInts();
-    SYS_enableInts();
+#ifdef PROVA
+    { extern void prova_nativas_(void), regras_chama(void (*f)(void)); extern u8 *regras_base; regras_base = (u8 *)fita_memoria() + 5548 + 4639; regras_chama(prova_nativas_); }
+#endif
     JOY_update();
-    if (JOY_readJoypad(JOY_1) & BUTTON_B) { som_inicia(); tela_de_sons(); }
+    if (segurado(BUTTON_B)) { som_inicia(); tela_de_sons(); }
+    if (segurado(BUTTON_C)) { oficina_ponto = 0x100 | oficina(); }
     tela_inicia();
     som_inicia();
-    abertura();
-    comeca_historia();
+#ifdef PROVA_SRAM                            // testes: que jeito de memoria o cartucho tem (o numero fica nela)
+    { extern u8 sram_jeito; extern void menu_sram_poe(u16, u8); jogo_salvo(); menu_sram_poe(0x6000, 0x40 + sram_jeito); menu_sram_poe(0x6001, 0x77); }
+#endif
+    if (oficina_ponto) comeca_historia(); else titulo();      // oficina.c: segurar C ao ligar escolhe a cena
     while (TRUE)
     {
         marca(7);
@@ -242,12 +265,21 @@ int main(bool reinicio)
         { const u16 v = GET_VCOUNTER; inicio_linha = v >= 224 ? v - 224 : v + 38; }
 #endif
         if (em_batalha) batalha_quadro();
-        else if (!saindo)
+        else
         {
             saidas();
+            passo_lider();
             marca(11);
-            if ((botoes_novos & BUTTON_A) && !acende) conversa();
-            else if ((botoes_novos & BUTTON_X) && !acende && explora && !fala_estado && !clareando() && lider != NADA && !trava_jogador) menu_jogo();
+            if ((acao_nova & AC_OK) && !acende) conversa();
+            else if ((botoes_novos & BUTTON_START) && !saindo && explora && !sem_pausa && !acende && !clareando())      // Start para o jogo, com metade da luz, ate o proximo Start (C0:18ED)
+            {
+                const u8 b = brilho;
+                clareia(b >> 1, 0);
+                do { som_quadro(); quadro(); } while (!(botoes_novos & BUTTON_START));
+                clareia(b, 0); botoes_novos = 0;
+            }
+            else if ((acao_nova & AC_TROCA) && mem[0] >= 0x49 && !saindo && !sem_menu && !acende && explora && !fala_estado && !clareando() && lider != NADA && !trava_jogador) troca_grupo();      // C0:1985: so depois do Fim dos Tempos
+            else if ((acao_nova & AC_MENU) && !saindo && !sem_menu && !acende && explora && (!fala_estado || fala_solta) && !clareando() && lider != NADA && !trava_jogador) { menu_jogo(); fala_refaz(); }
             else if (loja_teste && explora && !fala_estado && !clareando()) { const u8 n = loja_teste - 1; loja_teste = 0; loja_jogo(n); }   // DEPURACAO (parte 11): out/loja_md29.py abre a loja n
             roteiros_roda();
         }
@@ -262,6 +294,34 @@ int main(bool reinicio)
         marca(3);
         som_quadro();
         marca(4);
-        quadro();
+        perto_vale = TRUE; quadro(); perto_vale = FALSE;
+        // Cena cheia (12 pessoas ou mais, fachos): o desenho nao cabe num quadro de TV e o jogo inteiro ficava ate 50% mais lento que no SNES (89, 167, 324). Agora o que atrasou se recupera
+        // com um passo do jogo sem desenho: a cena anda na velocidade do SNES e so a imagem pula um quadro.
+        // O passo a mais tambem gasta tempo: uma cena que quase enche o quadro e tropecou uma vez so paga quando sobra tempo; o desenho so e pulado (cheia) quando ela atrasa mais de 1 em cada 10
+        // quadros, e a cada 16 desenhos um vai sem passo a mais, para ver se ja cabe.
+        static u8 devo, tarde, cheia, pagou; u8 paga;       // pagou: a volta passada ja teve passo a mais
+        {
+            static u32 antes; const u32 agora = vtimer, d = agora - antes; antes = agora;
+            if (em_batalha || saindo || recomecar || quadros_jogo < 3 || d > 8) devo = tarde = cheia = 0;
+            else
+            {
+                if (d > 1) devo = min(devo + d - 1, 8);
+                if (!cheia) { if (d == 1) { if (tarde) tarde--; } else if ((tarde += 9) >= 24) cheia = 1; }
+                else if (++cheia == 18) { if (d == 1) { cheia = 0; tarde = 15; } else cheia = 1; }
+            }
+            // Um passo a mais num quadro que ja enche o tempo atrasa esse quadro tambem, e a divida nunca acaba: a imagem caia a metade (131). Entao junta 3 e paga de uma vez; so paga
+            // sozinho quando o desenho, sem passo nenhum a mais, ja passou do quadro (ali o passo cabe na sobra).
+            paga = cheia == 17 ? 0 : cheia ? (devo >= 3 ? min(devo, 4) : devo && !pagou && d > 1) : devo && d == 1 && carga_ultima < 150; pagou = paga;
+        }
+        const u16 bn = botoes_novos; const u8 an = acao_nova;       // o aperto fica para o passo de verdade
+        while (paga && n_cen_pecas < 48)            // muitas pecas novas de uma vez nao cabem na fila de copias: o resto da divida fica para depois
+        {
+            const u16 c = cena_atual;
+            devo--; paga--; botoes_novos = acao_nova = 0;
+            saidas(); passo_lider(); roteiros_roda(); atualiza_fala(); sai_da_cena();
+            if (em_batalha || saindo || recomecar || cena_atual != c) { devo = 0; break; }
+            move_objetos(); rola_quadro(); tela_passo();
+        }
+        botoes_novos = bn; acao_nova = an;
     }
 }
