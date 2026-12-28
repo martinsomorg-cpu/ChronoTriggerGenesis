@@ -2,6 +2,13 @@
 
 The version is in `jogo/src/versao.h`. The game shows it on the scene chooser (hold C while turning on) and on the error screen.
 
+## 1.0.1 (December 2026)
+
+The game is the same, byte for byte (that is why it still shows 1.0). Only the installer and the guides changed.
+
+- `install.cmd` stopped with an error right after it opened the first tool, on every PC without the tools: the SGDK package brings a read-only folder, and the installer could not delete its temporary copy.
+- New page [HOW_IT_WORKS.md](HOW_IT_WORKS.md) ([COMO_FUNCIONA.md](COMO_FUNCIONA.md) in Portuguese), and friendlier guides.
+
 ## 1.0 (December 2026)
 
 **Building**

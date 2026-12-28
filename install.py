@@ -4,7 +4,7 @@ Run it from the project folder:
   install.cmd "D:\\my games\\rom.sfc"  the same, puts your ROM in place and builds the game
   install.cmd --check               only say what is missing (downloads nothing)
 Run it again at any time: what is ready is skipped. Nothing is installed outside this folder, except the two Python packages."""
-import ctypes, hashlib, os, platform, shutil, subprocess, sys, urllib.request, zipfile
+import ctypes, hashlib, os, platform, shutil, stat, subprocess, sys, time, urllib.request, zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -76,11 +76,21 @@ def fetch(url, size):
     return f
 
 
+def wipe(box):
+    """Deletes our temporary folder. SGDK brings a read-only folder, and an antivirus may hold a file for a moment: neither may stop the installation."""
+    def again(do, path, _):
+        try: os.chmod(path, stat.S_IWRITE); do(path)
+        except OSError: pass
+    for wait in (0, 1, 3):
+        time.sleep(wait)
+        if not box.exists(): break
+        shutil.rmtree(box, onexc=again)
+
+
 def unpack(f, folder, mark):
     """Opens the package in its own empty folder, finds where `mark` is and copies from there."""
     box = TOOLS / "downloads" / (f.name + "_open")
-    if box.exists(): shutil.rmtree(box)
-    box.mkdir()
+    wipe(box); box.mkdir(exist_ok=True)
     if f.suffix == ".zip":
         with zipfile.ZipFile(f) as z: z.extractall(box)              # zipfile keeps every path inside the folder
     else:
@@ -93,7 +103,7 @@ def unpack(f, folder, mark):
     hit = sorted(box.rglob(Path(mark).name), key=lambda p: len(p.parts)); hit = [p for p in hit if p.as_posix().endswith(mark)]
     if not hit: stop(f"{f.name} does not have {mark} inside.")
     top = hit[0].parents[len(Path(mark).parts) - 1]; folder.mkdir(parents=True, exist_ok=True)
-    shutil.copytree(top, folder, dirs_exist_ok=True); shutil.rmtree(box)
+    shutil.copytree(top, folder, dirs_exist_ok=True); wipe(box)
 
 
 def has_java():
