@@ -1,10 +1,22 @@
 # ChronoTriggerGenesis
 
-**A native Sega Genesis / Mega Drive port of *Chrono Trigger* (SNES), and the converter, engine and checkers that build it from your own ROM.**
+**The whole of *Chrono Trigger* (SNES) running on the Sega Genesis / Mega Drive, built on your computer from your own copy of the game.**
 
-It is not an emulator. An engine written in C with [SGDK](https://github.com/Stephane-D/SGDK) runs on the console and executes the game's own event scripts. Python tools read the maps, graphics, text, battle rules, techniques, menus and songs straight from your SNES ROM and turn them into a Genesis ROM.
+Hi, and welcome! This project takes the SNES game that you already have and turns it into a real Mega Drive game: maps, story, battles, music, the bike race, everything.
+
+It is **not an emulator** and **not a ROM to download**. The tools here read your SNES ROM, translate the rules of the game to the Mega Drive processor, convert the drawings, the texts and the songs, and put it all together with an engine written for this console. You drop your ROM on one file, wait, and play.
 
 ▶️ **[Watch version 1.0 side by side with the SNES on YouTube](https://youtu.be/_79x4oW19zw)**
+
+**Where do you want to go?**
+
+| I want to... | Go to |
+| --- | --- |
+| play it | [Building](#building), or the full guide in [HOW_TO_USE.md](HOW_TO_USE.md) (em português: [COMO_USAR.md](COMO_USAR.md)) |
+| understand how it was done, with no need to be a programmer | **[HOW_IT_WORKS.md](HOW_IT_WORKS.md)** (em português: [COMO_FUNCIONA.md](COMO_FUNCIONA.md)) |
+| know if it runs on my console | [Does it run on a real Mega Drive?](#does-it-run-on-a-real-mega-drive) |
+| know what is still different from the SNES | [ROADMAP.md](ROADMAP.md) |
+| change something or help | [CONTINUING.md](CONTINUING.md) and [CONTRIBUTING.md](CONTRIBUTING.md) |
 
 > [!IMPORTANT]
 > **You need your own copy of the game.** This repository contains no ROM data, no game code and no game assets. The Genesis ROM is built on your computer from your own dump of *Chrono Trigger* for SNES. See [Your ROM](#your-rom).
@@ -43,11 +55,28 @@ What is different because it is a Genesis:
 - **Sound:** another chip. Songs and effects are rebuilt for the YM2612, the PSG and one PCM channel mix.
 - **Speed:** the console draws less per frame. The places that run slower than the SNES are listed in [ROADMAP.md](ROADMAP.md).
 
-Compared by program, in emulators: 501 scenes, 383 with no difference above the limits; the 118 others by kind (a scene can have more than one): drawing 60, scenery that should move 33, a character in another place or pose 33, color 6, text 4, sound 4, scene exit 4. Characters on screen equal in 4,210 of 4,336 checks. The music and effects that the scenes ask for are equal in 611 of 618 cases. The build from an empty folder was made on the author's PC, following this guide.
+Compared by program, in emulators: 501 scenes, 383 with no difference above the limits; the 118 others by kind (a scene can have more than one): drawing 60, scenery that should move 33, a character in another place or pose 33, color 6, text 4, sound 4, scene exit 4. Characters on screen equal in 4,210 of 4,336 checks. The music and effects that the scenes ask for are equal in 611 of 618 cases. The build was repeated from an empty folder on the author's PC and gave the same ROM, byte for byte. The tools were already on that PC, so the automatic download was not part of this test.
 
 Not tested: a real console, a flash cartridge, another PC, Linux or macOS, the whole story in one go.
 
 What is missing, item by item: **[ROADMAP.md](ROADMAP.md)**. What changed in each version: [CHANGELOG.md](CHANGELOG.md).
+
+## Does it run on a real Mega Drive?
+
+It was made for that: it uses only what the console has, with no helper chip. But it does not fit in a normal cartridge, and it is worth explaining why.
+
+The Mega Drive processor only *sees* 4 MB of a cartridge, and this game needs 15. The SNES keeps everything packed and has chips that assemble the picture and play the instruments during the game. The Mega Drive does not have those chips, so part of the work is stored already done. The sound alone takes about 4.6 MB.
+
+The way out is called **bank switching**. The game is split into 30 slices of 512 KB, and a circuit in the cartridge changes the slices that the console sees, too fast for you to notice. *Super Street Fighter II* already did it on the Mega Drive, with 5 MB.
+
+| Cartridge | Size it takes, by the maker's numbers | Fits? |
+| --- | --- | --- |
+| Mega EverDrive X7 | 15 MB | yes, exactly |
+| Mega EverDrive Pro | 16 MB | yes |
+| Mega EverDrive X3, X5 and Core | 7 MB | no |
+| Normal 4 MB cartridge | 4 MB | no |
+
+**Nobody has tried it on a real console yet**, only in emulators. If you have one of these cartridges, please open an issue and tell us how it goes, good or bad. There is more about this in [HOW_IT_WORKS.md](HOW_IT_WORKS.md#3-why-it-does-not-fit-in-a-normal-4-mb-cartridge).
 
 ## Your ROM
 
@@ -60,12 +89,12 @@ What is missing, item by item: **[ROADMAP.md](ROADMAP.md)**. What changed in eac
 
 ## Building
 
-On Windows 10 or 11, 64-bit, with about 3 GB free:
+You do not need to know how to program. On a PC with Windows 10 or 11, 64-bit, and about 6 GB free:
 
 1. Install [Python 3.12 or newer, 64-bit](https://www.python.org/downloads/windows/), with **Add python.exe to PATH** ticked.
 2. Download this repository (green **Code** button, **Download ZIP**) and extract it to a short path without spaces or accents, for example `C:\ctg`.
 3. Drop your SNES ROM file on **`install.cmd`**. It downloads and checks the tools, checks the ROM and builds the game: 60 to 90 minutes on Intel Core i7-14700KF, 20 cores, 64 GB of memory, longer with fewer cores.
-4. Double-click **`play.cmd`**.
+4. Double-click **`play.cmd`** and have fun!
 
 Each step, and what to do when something goes wrong: **[HOW_TO_USE.md](HOW_TO_USE.md)** (in Portuguese: [COMO_USAR.md](COMO_USAR.md)).
 
@@ -86,6 +115,19 @@ The build makes two files with the same game: `jogo\out\rom.bin`, for RetroArch 
 A 6-button pad is best. With a 3-button pad everything can still be reached: the combinations are in [HOW_TO_USE.md](HOW_TO_USE.md).
 
 ## How it works
+
+The idea in one sentence: **the game is translated, not imitated.** Nobody decides here how strong an enemy is or which note comes next. The tools read it from your ROM.
+
+- **Battles, enemies, menus, shops and world maps:** a program reads the machine code of the SNES game and writes the same instructions for the Mega Drive processor.
+- **Story:** the engine carries out the original scripts, all 155,800 orders of them.
+- **Maps and colors:** three pictures on top of each other become two, and up to 256 colors become 64. A program looks for the closest result, scene by scene.
+- **Fog, light, snow:** the console has no transparency, so each effect has its own solution.
+- **Mode 7:** the processor turns and stretches the picture by itself, with no helper chip.
+- **Music and effects:** the original sound program plays on your PC, every note is written down, and a program looks for the closest sound on the Mega Drive synthesizer.
+
+**The full story, part by part and in plain language: [HOW_IT_WORKS.md](HOW_IT_WORKS.md).**
+
+Where each kind of work is, in the files:
 
 - **Engine (`jogo\src\`)**: C on SGDK. It runs the game's own event script commands, so scenes, dialogue, chests and battles follow the game's logic, and draws them with the Genesis hardware.
 - **Translators (`jogo\ferramentas\`)**: battle rules, menus and world map rules are translated from the game's own program into C, on your computer, during the build.
@@ -113,4 +155,4 @@ The source code is MIT-licensed. It does not cover the game, the ROM or anything
 
 ---
 
-Em português: port nativo do *Chrono Trigger* (SNES) para o Mega Drive, com o conversor, o motor e os conferidores que montam a ROM a partir da ROM do próprio usuário; aqui não há nada do jogo. Comece por [COMO_USAR.md](COMO_USAR.md).
+Em português: port nativo do *Chrono Trigger* (SNES) para o Mega Drive, com o conversor, o motor e os conferidores que montam a ROM a partir da ROM do próprio usuário; aqui não há nada do jogo. Para jogar, comece por [COMO_USAR.md](COMO_USAR.md). Para entender como cada coisa foi feita, em linguagem simples, leia [COMO_FUNCIONA.md](COMO_FUNCIONA.md).

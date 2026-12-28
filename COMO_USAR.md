@@ -2,7 +2,9 @@
 
 In English: [HOW_TO_USE.md](HOW_TO_USE.md).
 
-Você precisa de um PC com Windows 10 ou 11 (64 bits), uns 3 GB livres, internet na primeira instalação e **a sua própria cópia do *Chrono Trigger* de SNES, versão americana** (4.194.304 bytes, SHA-1 `de5822f4f2f7a55acb8926d4c0eaa63d5d989312`). Nada do jogo vem neste repositório.
+Bem-vindo! Este guia leva você do zero até jogar, um passo de cada vez. Não é preciso saber programar: quase tudo é soltar um arquivo em cima de outro e esperar. Se tiver curiosidade de saber o que acontece enquanto isso, o [COMO_FUNCIONA.md](COMO_FUNCIONA.md) conta a história toda.
+
+Você precisa de um PC com Windows 10 ou 11 (64 bits), uns 6 GB livres, internet na primeira instalação e **a sua própria cópia do *Chrono Trigger* de SNES, versão americana** (4.194.304 bytes, SHA-1 `de5822f4f2f7a55acb8926d4c0eaa63d5d989312`). Nada do jogo vem neste repositório.
 
 ## 1. Pegue os arquivos
 
@@ -76,6 +78,6 @@ O jogo grava na memória do cartucho, nos pontos de salvar e no mapa-múndi, com
 
 ## O que foi testado, e o que não foi
 
-Comparado por programa, em emuladores: 501 cenas, 383 sem diferença acima dos limites e 118 com alguma. Personagens na tela iguais em 4210 de 4336 conferências. Músicas e efeitos pedidos pelas cenas iguais em 611 de 618 casos. A montagem numa pasta vazia foi feita no PC do autor, seguindo este guia.
+Comparado por programa, em emuladores: 501 cenas, 383 sem diferença acima dos limites e 118 com alguma. Personagens na tela iguais em 4210 de 4336 conferências. Músicas e efeitos pedidos pelas cenas iguais em 611 de 618 casos. A montagem foi repetida numa pasta vazia no PC do autor e deu a mesma ROM, byte por byte. As ferramentas já estavam nesse PC, então o download automático não fez parte desse teste.
 
 Não testado: aparelho de verdade, cartucho regravável, outro PC, Linux ou macOS, a história inteira de uma vez.

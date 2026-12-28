@@ -2,7 +2,9 @@
 
 Em português: [COMO_USAR.md](COMO_USAR.md).
 
-You need a Windows 10 or 11 PC (64-bit), about 3 GB free, an internet connection for the first install, and **your own dump of *Chrono Trigger* for SNES, USA version** (4,194,304 bytes, SHA-1 `de5822f4f2f7a55acb8926d4c0eaa63d5d989312`). Nothing from the game comes with this repository.
+Welcome! This guide takes you from zero to playing, one step at a time. You do not need to know how to program: most of it is dropping one file on another and waiting. If you are curious about what happens meanwhile, [HOW_IT_WORKS.md](HOW_IT_WORKS.md) tells the whole story.
+
+You need a Windows 10 or 11 PC (64-bit), about 6 GB free, an internet connection for the first install, and **your own dump of *Chrono Trigger* for SNES, USA version** (4,194,304 bytes, SHA-1 `de5822f4f2f7a55acb8926d4c0eaa63d5d989312`). Nothing from the game comes with this repository.
 
 ## 1. Get the files
 
@@ -76,6 +78,6 @@ The game saves on the cartridge memory, at the save points and on the world map,
 
 ## What was tested, and what was not
 
-Compared by program, in emulators: 501 scenes, 383 with no difference above the limits; the 118 others by kind (a scene can have more than one): drawing 60, scenery that should move 33, a character in another place or pose 33, color 6, text 4, sound 4, scene exit 4. Characters on screen equal in 4,210 of 4,336 checks. The music and effects that the scenes ask for are equal in 611 of 618 cases. The build from an empty folder was made on the author's PC, following this guide.
+Compared by program, in emulators: 501 scenes, 383 with no difference above the limits; the 118 others by kind (a scene can have more than one): drawing 60, scenery that should move 33, a character in another place or pose 33, color 6, text 4, sound 4, scene exit 4. Characters on screen equal in 4,210 of 4,336 checks. The music and effects that the scenes ask for are equal in 611 of 618 cases. The build was repeated from an empty folder on the author's PC and gave the same ROM, byte for byte. The tools were already on that PC, so the automatic download was not part of this test.
 
 Not tested: a real console, a flash cartridge, another PC, Linux or macOS, the whole story in one go.

@@ -1,6 +1,6 @@
 # Continuing the port
 
-How the pieces fit, and how to change one. Build the game first ([HOW_TO_USE.md](HOW_TO_USE.md)). What is left to do is in [ROADMAP.md](ROADMAP.md); how to send a change is in [CONTRIBUTING.md](CONTRIBUTING.md). All commands run inside `jogo\`.
+Thank you for wanting to go further! This page says how the pieces fit, and how to change one. If you are new here, read [HOW_IT_WORKS.md](HOW_IT_WORKS.md) first: it explains the ideas in plain language. Build the game first ([HOW_TO_USE.md](HOW_TO_USE.md)). What is left to do is in [ROADMAP.md](ROADMAP.md); how to send a change is in [CONTRIBUTING.md](CONTRIBUTING.md). All commands run inside `jogo\`.
 
 ## The idea
 
