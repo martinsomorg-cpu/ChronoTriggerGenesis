@@ -236,14 +236,14 @@ static bool segurado(u16 b)                 // apertado por 0,3 segundo ao ligar
 }
 int main(bool reinicio)
 {
-    extern void tela_passo(void); extern vu8 conta_pal;
+    extern void tela_passo(void), memoria_dma(u16 fila, u16 dados); extern vu8 conta_pal;
     conta_pal = IS_PAL_SYSTEM ? 5 : 0;
     tam_obj = sizeof(Objeto);
-    MEM_pack();
-    fita_reserva();
-    DMA_setMaxQueueSize(320);               // de uma vez, no comeco: a fita precisa de 320, e trocar depois picava a memoria (a fita ficava sem os 18 KB dela)
-    DMA_setBufferSize(6144);                // em bytes: 3.072 palavras; o maior uso e de 2.816 (cenario parado, BG_A e BG_B no mesmo quadro). O padrao gastava 2 KB a mais
-    MEM_pack();
+    // De uma vez, no comeco: a fita precisa de 320 pedidos na fila, e trocar depois picava a memoria (a fita ficava sem os 18 KB dela). 6.144 bytes: 3.072 palavras; o maior uso e de 2.816
+    // (cenario parado, BG_A e BG_B no mesmo quadro). Tres vezes e so entao a fita: a memoria fica igual a de depois do Mode 7, sem buraco. Com a fita antes, a fila so cabia se sobrassem exatos 5.122 bytes
+    // no fim, e 4 bytes a mais de variaveis deixavam a tela preta [CERTO: medido em 28/12/2026]
+    memoria_dma(320, 6144); memoria_dma(320, 6144); memoria_dma(320, 6144);
+    fita_reserva(); MEM_pack();
     bancos_inicia();
     nomes_inicia();
 #ifdef PROVA

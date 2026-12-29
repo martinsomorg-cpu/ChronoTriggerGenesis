@@ -486,6 +486,25 @@ def mede_gente(ps):
 
 
 
+def com_desenho(p, D, pals, h, pal):
+    """A paleta escolhida pela cor media pode apagar o desenho: o cogumelo da floresta (inimigo 5E) ficava com 3 cores e sem sombra. Se ela perde quase metade do contraste entre pontos vizinhos,
+    vale a que guarda o desenho, desde que tenha mais cores e perca bem menos (cinco casos no jogo; vistos ao lado do SNES em 28/12/2026)."""
+    from cores import LAB_MD, lab
+    h = h / max(1e-9, h.sum()); usa = [i for i in range(1, 13) if h[i] > .01]; de = lambda k: np.array(pals[k])[D[:, pals[k]].argmin(1)]; quantas = lambda k: len({int(v) for v in de(k)[usa]})
+    if quantas(pal) > 4 or len({tuple(p.cor[i]) for i in usa}) < 6: return pal
+    A = np.zeros((13, 13))
+    for f in range(min(40, len(p.quadros))):
+        q = quadro(p, f)
+        for (x, y), v in q.items():
+            for u in (q.get((x + 1, y), 0), q.get((x, y + 1), 0)):
+                if u and v and u != v: A[u, v] += 1; A[v, u] += 1
+    longe = lambda L: ((L[:, None] - L[None]) ** 2).sum(-1) ** .5; d = longe(lab(np.asarray(p.cor[:13]) / 31)); perde = lambda k: float((A * np.maximum(0, d - longe(LAB_MD[de(k)]))).sum() / max(1e-9, (A * d).sum()))
+    if perde(pal) < .45: return pal
+    b = min((k for k in range(4) if len(pals[k])), key=lambda k: h @ D[:, pals[k]].min(1) + (30 * perde(k)) ** 2)
+    if quantas(b) <= quantas(pal) or perde(b) > .6 * perde(pal): return pal
+    print("  desenho guardado:", (p.tipo, p.n) if hasattr(p, "tipo") else "", "paleta", pal, "->", b, "contraste perdido %.2f -> %.2f, cores %d -> %d" % (perde(pal), perde(b), quantas(pal), quantas(b))); return b
+
+
 def arquivo_grupo(nums):
     """Onde fica guardada a conversao do grupo: o nome muda quando muda algo que ela usa."""
     fonte = b"".join((RAIZ / "ferramentas" / f).read_bytes() for f in ("cena_grande.py", "remendos.py", "refina.py", "reaviva.py", "fita.py", "cores.py", "perda.py", "aperta.py", "lugares.py", "relevo.py"))
@@ -1241,6 +1260,7 @@ def cena_completa(nome, numero, cena, cam, estados, n_tiles, so_herois=False, co
             elif cores_de:
                 pcor = cena_grande.tingida(getattr(cena, 'tinge', None), p.cor); d13, hh = luz.dist_gente(pcor[:13]), sum(mede_gente({k: 1})[1][0] for k in ([k for k in grupo_de if grupo_de[k] == grupo_de[tipo, n]] if (tipo, n) in grupo_de else [(tipo, n)]))      # quem divide a cor fica na mesma paleta
                 pal = min(range(4), key=lambda k: hh @ d13[:, cores_de[k]].min(1) * (1 if k == 2 else 1.02))
+                if tipo and not no_portal and (tipo, n) not in grupo_de and not getattr(cena, 'tinge', None): pal = com_desenho(p, d13, cores_de, hh, pal)
                 cores = [0] + [int(v) + 1 for v in d13[1:, cores_de[pal]].argmin(1)]
                 if (tipo, n) in grupo_de or tipo == 0 or no_portal:      # heroi: 13 a 15 sao a arma; os outros: as 15 cores (as 13-15 o roteiro troca: 88 8D)
                     cores = [0] + [int(v) + 1 for v in luz.dist_gente(pcor[:16])[1:, cores_de[pal]].argmin(1)]

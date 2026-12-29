@@ -22,8 +22,8 @@ PACKS = [
      {"snes9x_libretro.dll": None}),
     ("Genesis Plus GX core (runs the port in the tests)", TOOLS / "emulador-teste", "https://buildbot.libretro.com/nightly/windows/x86_64/latest/genesis_plus_gx_libretro.dll.zip", None, "genesis_plus_gx_libretro.dll",
      {"genesis_plus_gx_libretro.dll": None}),
-    ("BlastEm 0.6.2 (to play)", TOOLS / "blastem/blastem-win32-0.6.2", "https://www.retrodev.com/blastem/blastem-win32-0.6.2.zip", 2609580, "blastem.exe",
-     {"blastem.exe": "d68d67204651b04ab0fa7010c6a66a8dd5ca164823741af07daa59a8d55e8783"}),
+    ("BlastEm 1.0.0 (to play)", TOOLS / "blastem/blastem-win64-1.0.0", "https://www.retrodev.com/blastem/blastem-win64-1.0.0.zip", 3038866, "blastem.exe",
+     {"blastem.exe": "348e10d943f8e4a4eb8daf718fa2f475fa09b4b9f7583cdf048ff6e805859e54"}),
 ]
 TESTED = {"snes9x_libretro.dll": "563bbe4bc236f92f2556d18ebd51f0a60232c35fc457700a3a2aa599458f8e5a", "genesis_plus_gx_libretro.dll": "40dffc1c321d492fb57f770df84e769aeccf33d29f9c42ae2c78218470ada54b"}
 

@@ -14,7 +14,7 @@ public struct R{public int l,t,r,b;} public struct P{public int x,y;}}
 [J]::SetProcessDPIAware() | Out-Null
 $pasta="$PSScriptRoot\..\out\blastem"; $fotos="$PSScriptRoot\..\out\fotos_blastem"; New-Item -ItemType Directory -Force $fotos | Out-Null
 if(-not (Test-Path $pasta)){                      # copia so para teste: a do autor nao e mexida
-  Copy-Item -Recurse "$PSScriptRoot\..\..\ferramentas\blastem\blastem-win32-0.6.2" $pasta
+  Copy-Item -Recurse "$PSScriptRoot\..\..\ferramentas\blastem\blastem-win64-1.0.0" $pasta
   $c=(Get-Content "$pasta\default.cfg") -replace '^(\s*)screenshot_path .*',('$1screenshot_path '+((Resolve-Path $fotos).Path -replace '\\','/')) -replace '^(\s*)screenshot_template .*','$1screenshot_template f_%H%M%S.ppm'
   [IO.File]::WriteAllLines("$pasta\default.cfg",$c) }
 $exe=(Resolve-Path "$pasta\blastem.exe").Path

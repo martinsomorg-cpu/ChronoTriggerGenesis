@@ -64,9 +64,22 @@ Cartuchos regraváveis, pelos números do fabricante: o jogo tem exatamente 15 M
 | Start | Start sozinho | Pausa |
 | Start + Mode + Z + C | A + B + C + Start | Reiniciar o jogo |
 
+**No teclado, no BlastEm** (dá para trocar as teclas no menu dele, `Esc`):
+
+| Tecla | Botão | No jogo |
+| --- | --- | --- |
+| Setas | Direcional | Andar |
+| A | A | Falar, confirmar |
+| S (segurar) | B | Correr; voltar nos menus |
+| Q | X | Abrir o menu |
+| W | Y | Trocar o grupo |
+| F | Mode | O seletor de épocas e o mapa |
+| E, D | Z, C | L e R; os dois juntos fogem da luta |
+| Enter | Start | Pausa |
+
 Para começar em qualquer cena, em testes, segure C ao ligar: para cima e para baixo escolhem a linha, os lados mudam o número, A e B pulam 16, Start começa. B ao ligar abre a lista de músicas e sons.
 
-O jogo grava na memória do cartucho, nos pontos de salvar e no mapa-múndi, como no original.
+O jogo grava na memória do cartucho, nos pontos de salvar e no mapa-múndi, como no original. O BlastEm grava o seu jogo salvo no disco quando você fecha a janela dele, então feche no X em vez de encerrar o programa.
 
 ## Se der errado
 
@@ -78,6 +91,6 @@ O jogo grava na memória do cartucho, nos pontos de salvar e no mapa-múndi, com
 
 ## O que foi testado, e o que não foi
 
-Comparado por programa, em emuladores: 501 cenas, 383 sem diferença acima dos limites e 118 com alguma. Personagens na tela iguais em 4210 de 4336 conferências. Músicas e efeitos pedidos pelas cenas iguais em 611 de 618 casos. A montagem foi repetida numa pasta vazia no PC do autor e deu a mesma ROM, byte por byte. As ferramentas já estavam nesse PC, então o download automático não fez parte desse teste.
+Comparado por programa, em emuladores: 501 cenas, 383 sem diferença acima dos limites e 118 com alguma. Personagens na tela iguais em 4210 de 4336 conferências. Músicas e efeitos pedidos pelas cenas iguais em 611 de 618 casos. Esses números são da versão 1.0. Aquela montagem foi repetida numa pasta vazia no PC do autor e deu a mesma ROM, byte por byte; as ferramentas já estavam nesse PC, então o download automático não fez parte desse teste. Na 1.0.2 só foi testado de novo o que mudou.
 
 Não testado: aparelho de verdade, cartucho regravável, outro PC, Linux ou macOS, a história inteira de uma vez.

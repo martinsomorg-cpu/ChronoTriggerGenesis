@@ -537,17 +537,19 @@ static LUTA void tiles_campo(void)               // a mao do alvo e os cantos de
     DMA_queueDma(DMA_VRAM, t + 48, TILE_MAO * 32, 4 * 16, 2);
 }
 
+// Endereco e dado sem interrupcao no meio: se um corte da tela caia bem entre os dois, a celula se perdia e ficava um quadradinho escuro na janela [CERTO: achado e repetido em 28/12/2026]
+static LUTA void poe_cel(u16 v, u8 c, u8 l) { u16 sr; SEM_CORTE(sr); VDP_setTileMapXY(WINDOW, v, c, l); COM_CORTE(sr); }
 static LUTA void poe_janelas(void)               // camada da caixa: quadro de cima nas linhas 1 a 6, caixa de baixo nas 23 a 25
 {
     u8 r, c;
     const u8 q = embaixo ? 19 : 0, m = embaixo ? 1 : 23;   // quadro nas linhas 1 a 6 (ou 20 a 25) e mensagem nas 23 a 25 (ou 1 a 3)
     for (r = 1; r <= 6; r++)
-        for (c = 0; c < 32; c++) VDP_setTileMapXY(WINDOW, TILE_ATTR_FULL(PAL3, 1, 0, 0, TILE_TEXTO + ((r - 1) << 5) + c), c, r + q);
+        for (c = 0; c < 32; c++) poe_cel(TILE_ATTR_FULL(PAL3, 1, 0, 0, TILE_TEXTO + ((r - 1) << 5) + c), c, r + q);
     for (c = 0; c < 32; c++)
     {
-        VDP_setTileMapXY(WINDOW, TILE_ATTR_FULL(PAL3, 1, 0, 0, LIVRE + c), c, m);
-        VDP_setTileMapXY(WINDOW, TILE_ATTR_FULL(PAL3, 1, 0, 0, LIVRE + 32 + c), c, m + 1);
-        VDP_setTileMapXY(WINDOW, mapa_caixa[9 * 32 + c] + TILE_CAIXA, c, m + 2);
+        poe_cel(TILE_ATTR_FULL(PAL3, 1, 0, 0, LIVRE + c), c, m);
+        poe_cel(TILE_ATTR_FULL(PAL3, 1, 0, 0, LIVRE + 32 + c), c, m + 1);
+        poe_cel(mapa_caixa[9 * 32 + c] + TILE_CAIXA, c, m + 2);
     }
 }
 
@@ -848,7 +850,7 @@ static LUTA void atende(void)
             if (morre_t) break;
             for (i = 10; i > 2; i--) if (SX(0xAEB0, i))                 // AEB3: um byte por inimigo
             {
-                if (!passo && EXISTE(i) && !SX(0x9FF7, i) && !quem_luta[i].parado) { passo = 1; morre_q = i; morre_t = 1; efeito(149); return; }
+                if (!passo && EXISTE(i) && !SX(0x9FF7, i) && !quem_luta[i].parado) { passo = 1; morre_q = i; morre_t = 1; efeito(149 | 256); return; }
                 if (EXISTE(i) && SX(0x9FF7, i)) OBJ(i)->visivel = FALSE;
                 passo = 0; SX(0xAEB0, i) = 0; SX(0x98A7, i - 3) = 0; SX(0x96F5, i) = 0;
             }
@@ -867,10 +869,10 @@ static LUTA void atende(void)
             if (ts == 4) pose_todos(perdeu ? 8 : 10, perdeu);
             if (ts > 67) solta();
             break;
-        case S_TEXTO:                       // CD:01B3: aparece inteira, espera 16 quadros e mais o tempo da configuracao (ou o botao), some e espera outros 16
+        case S_TEXTO:                       // o item ganho (FD:AD75) e o do Charm (C1:BC2A) vem em 7F:0200, os outros nomes em 7E:0200; os sons sao os de dentro da luta (D1:EE99). CD:01B3: aparece inteira, espera 16 quadros e mais o tempo da configuracao (ou o botao), some e espera outros 16
         {
             const u8 k = regras_arg;
-            if (ts == 1 && !passo) { u8 g[4]; for (i = 0; i < 4; i++) g[i] = SX(0x200, i); info_v = 0xFF; aviso_v = 0; if (k >= 4 && k <= 7) efeito(k == 4 ? 0x89 : 0x88); texto(r_msg + r_msg_i[k], g, FALSE); aviso_v = 1; aviso_t = 0; passo = 0; }
+            if (ts == 1 && !passo) { u8 g[4]; for (i = 0; i < 4; i++) g[i] = SX(0x200, i); if (k == 3) g[0] = S(0x10200); info_v = 0xFF; aviso_v = 0; if (k >= 4 && k <= 7) efeito((k == 4 ? 0x89 : 0x88) | 256); texto(r_msg + r_msg_i[k], g, FALSE); aviso_v = 1; aviso_t = 0; passo = 0; }
             if (!passo && ts > 16 && (ts > 16 + (k == 8 ? 60 : tempo_msg()) || (k != 8 && botoes & BUTTON_A))) { passo = 1; ts = 0; msg_vis = FALSE; aviso_v = 0; }
             if (passo && ts > 16) { prazo = vtimer * 10; solta(); }
             break;

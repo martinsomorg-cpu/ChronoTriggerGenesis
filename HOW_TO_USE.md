@@ -64,9 +64,22 @@ Flash cartridges, by the numbers of the maker: the game is exactly 15 MB, which 
 | Start | Start alone | Pause |
 | Start + Mode + Z + C | A + B + C + Start | Restart the game |
 
+**On the keyboard, in BlastEm** (you can change the keys in its menu, `Esc`):
+
+| Key | Button | In the game |
+| --- | --- | --- |
+| Arrows | D-pad | Walk |
+| A | A | Talk, confirm |
+| S (hold) | B | Run; back in the menus |
+| Q | X | Open the menu |
+| W | Y | Swap the party |
+| F | Mode | The time gauge and the map |
+| E, D | Z, C | L and R; both together run away from a battle |
+| Enter | Start | Pause |
+
 To begin at any scene, for tests, hold C while turning on: Up and Down choose the line, Left and Right change the number, A and B jump 16, Start begins. B while turning on opens the list of songs and sounds.
 
-The game saves on the cartridge memory, at the save points and on the world map, as in the original.
+The game saves on the cartridge memory, at the save points and on the world map, as in the original. BlastEm writes your save to the disk when you close its window, so close it by the X instead of ending the program.
 
 ## If something goes wrong
 
@@ -78,6 +91,6 @@ The game saves on the cartridge memory, at the save points and on the world map,
 
 ## What was tested, and what was not
 
-Compared by program, in emulators: 501 scenes, 383 with no difference above the limits; the 118 others by kind (a scene can have more than one): drawing 60, scenery that should move 33, a character in another place or pose 33, color 6, text 4, sound 4, scene exit 4. Characters on screen equal in 4,210 of 4,336 checks. The music and effects that the scenes ask for are equal in 611 of 618 cases. The build was repeated from an empty folder on the author's PC and gave the same ROM, byte for byte. The tools were already on that PC, so the automatic download was not part of this test.
+Compared by program, in emulators: 501 scenes, 383 with no difference above the limits; the 118 others by kind (a scene can have more than one): drawing 60, scenery that should move 33, a character in another place or pose 33, color 6, text 4, sound 4, scene exit 4. Characters on screen equal in 4,210 of 4,336 checks. The music and effects that the scenes ask for are equal in 611 of 618 cases. These numbers are from version 1.0. That build was repeated from an empty folder on the author's PC and gave the same ROM, byte for byte; the tools were already on that PC, so the automatic download was not part of this test. In 1.0.2 only what changed was tested again.
 
 Not tested: a real console, a flash cartridge, another PC, Linux or macOS, the whole story in one go.

@@ -41,7 +41,7 @@ void m7_some(u16 de, u16 ate, u16 quadros, bool solto)       // as cores vao a p
 
 extern void regras_premio(u16 vence, u16 metade, u8 *volta);      // 7E0380 a 0383: quem ganhou, o premio e os pontos (da ROM: ferramentas/corrida_regras.py)
 
-static void memoria_dma(u16 fila, u16 dados) { MEM_pack(); DMA_setMaxQueueSize(fila); MEM_pack(); DMA_setBufferSize(dados); MEM_pack(); }
+void memoria_dma(u16 fila, u16 dados) { MEM_pack(); DMA_setMaxQueueSize(fila); MEM_pack(); DMA_setBufferSize(dados); MEM_pack(); }
 
 extern u32 demo_desde;
 u16 m7_passa(u16 n)                        // com a tela ja preta. Na volta a tela esta apagada e quem chama abre a cena seguinte

@@ -65,6 +65,7 @@ bool trocando(void) { return troca != 0; }
 u8 musica_tocando(void) { return tocando; }
 u16 musica_anda(void) { return tocando && !espera_dados ? vtimer - espera_ate : 0; }      // ha quantos quadros a musica comecou
 
+static void ef_solta(void);
 void toca_musica(u8 n)                      // a mesma musica continua de uma cena para a outra
 {
     // quadros de silencio antes de a musica comecar: no original, o tempo de mandar os instrumentos para o chip de som (medido; as outras levam uns 14)
@@ -76,6 +77,7 @@ void toca_musica(u8 n)                      // a mesma musica continua de uma ce
     if (n && n <= N_MUSICAS)
     {                                       // como no original, musica nova entra no volume cheio: uma descida que ainda corria nao passa para ela
         if (agora != 255 << 7 || quer != agora) volume_musica(0, 255);
+        ef_solta();                         // musica nova cala o efeito que estiver soando (ordens 10, 11 e 14); a mesma musica e a ordem 0, nao [CERTO: medido no SNES com o efeito 136, 28/12/2026]
         if (tocando || cauda) { XGM2_stop(); XGM2_stopPCM(SOUND_PCM_CH1); XGM2_stopPCM(SOUND_PCM_CH2); }      // parar a musica nao para o som gravado dela: o vento seguia por dentro da seguinte
         cauda = FALSE; tocando = n; conta_idade = 0; vinheta_falta = musicas[n - 1].curta > SILENCIO_FIM ? musicas[n - 1].curta - SILENCIO_FIM : 0; arranjo_b = ramo = 0; volta_dela = n == guardada;
         espera_dados = n; espera_ate = vtimer + 14;
@@ -405,6 +407,7 @@ static bool ef_cala(void)                   // so se o canal estiver com um efei
     Z80_releaseBus(); ef_emenda = 0; ef_toca = NULL;
     return r;
 }
+static void ef_solta(void) { chip_vivo = FALSE; chip_faltam = chip_espera = 0; chip_vivo = TRUE; ef_vem = NULL; ef_cala(); }
 static void ef_som(const Efeito *e)
 {
     u8 modo = 0;
