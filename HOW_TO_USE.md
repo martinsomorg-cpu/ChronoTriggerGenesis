@@ -10,6 +10,8 @@ You need a Windows 10 or 11 PC (64-bit), about 6 GB free, an internet connection
 
 Download **[ChronoTriggerGenesis.zip](https://github.com/martinsomorg-cpu/ChronoTriggerGenesis/releases/latest/download/ChronoTriggerGenesis.zip)**, the only file you need from this project, and extract it to a short path with no spaces or accents, for example `C:\ctg`. The compiler does not accept other paths.
 
+Want to check the file first? The [page of the version](https://github.com/martinsomorg-cpu/ChronoTriggerGenesis/releases/latest) has its VirusTotal report and its hash, and shows how to compare it with the one on your PC.
+
 ## 2. Install everything
 
 Install [Python 3.12 or newer, 64-bit](https://www.python.org/downloads/windows/) and tick **Add python.exe to PATH**. Then open a terminal in the folder and run:

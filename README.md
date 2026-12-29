@@ -17,6 +17,8 @@ On a PC with Windows 10 or 11:
 
 The ZIP does not bring the game. It brings the program that builds the Mega Drive version from your own copy. Any trouble? The step by step is in [HOW_TO_USE.md](HOW_TO_USE.md) (em português: [COMO_USAR.md](COMO_USAR.md)).
 
+**Is it safe?** There is no ready-made program in the ZIP (no `.exe`, no `.dll`), only files that you can open and read here on GitHub. The [page of the version](https://github.com/martinsomorg-cpu/ChronoTriggerGenesis/releases/latest) has the VirusTotal report of the ZIP and its hash, the number that shows whether your copy is exactly the one published here.
+
 ## What is this?
 
 Hi, and welcome! This project takes the SNES game that you already have and turns it into a real Mega Drive game: maps, story, battles, music, the bike race, everything.
