@@ -35,6 +35,19 @@ But I have been a fan of *Chrono Trigger* and of the Mega Drive since I was a ki
 
 And yes, it is the "wrong" direction, which is what makes it fun: taking a game built around everything the SNES does best to an older console, with fewer colors, no transparency, no Mode 7 and a completely different sound chip. The Mega Drive has the faster processor, and here it has to do by itself a lot of what the SNES leaves to its special chips. Some things look and sound different, and some are simply not as good as the original. Seeing how close it could get was the whole point, and [HOW_IT_WORKS.md](HOW_IT_WORKS.md) tells how each part was done.
 
+### And it opens doors
+
+To answer that question, I needed a way to make these two consoles understand each other. That may be worth more than the game itself:
+
+- a **translator** that reads SNES machine code and writes the same program for the Mega Drive. It did the battles, the menus, the world maps and the bike race: about 65,000 lines of C that nobody typed;
+- a **listener** that runs the SNES sound program on your PC, writes down every note, and looks for the closest sound on the Mega Drive synthesizer;
+- **Mode 7 with no special chip**, only with the processor;
+- **judges** that play both games with the same buttons and point at each difference.
+
+A taste of what you find when you cross the two machines: they store numbers in opposite orders. The SNES keeps the small half of a number first, the Mega Drive keeps the big half first. Swapping the halves at every access would cost time all through the game. So the port keeps the SNES memory **backwards**, from the last byte to the first, and most numbers are read the right way round with no swap at all.
+
+These tools were made for this game and will not port another one by themselves. But the ideas go well beyond it, and it is all open source. If you dream of another SNES game on the Mega Drive, or just like to know how these consoles think, start here: **[Opening doors: what this teaches for other ports](HOW_IT_WORKS.md#22-opening-doors-what-this-teaches-for-other-ports)**.
+
 If you ever asked yourself the same question, this is for you. Have fun!
 
 ## Where do you want to go?
@@ -43,6 +56,7 @@ If you ever asked yourself the same question, this is for you. Have fun!
 | --- | --- |
 | play it | [Download](#download), or the full guide in [HOW_TO_USE.md](HOW_TO_USE.md) (em português: [COMO_USAR.md](COMO_USAR.md)) |
 | understand how it was done, with no need to be a programmer | **[HOW_IT_WORKS.md](HOW_IT_WORKS.md)** (em português: [COMO_FUNCIONA.md](COMO_FUNCIONA.md)) |
+| port another game, or see how the two consoles compare inside | [Opening doors](HOW_IT_WORKS.md#22-opening-doors-what-this-teaches-for-other-ports) (em português: [Portas abertas](COMO_FUNCIONA.md#22-portas-abertas-o-que-isto-ensina-para-outros-ports)) |
 | know if it runs on my console | [Does it run on a real Mega Drive?](#does-it-run-on-a-real-mega-drive) |
 | know what is still different from the SNES | [ROADMAP.md](ROADMAP.md) |
 | change something or help | [CONTINUING.md](CONTINUING.md) and [CONTRIBUTING.md](CONTRIBUTING.md) |

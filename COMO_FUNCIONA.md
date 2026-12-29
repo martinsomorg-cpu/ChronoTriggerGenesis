@@ -29,7 +29,8 @@ Você não precisa ser programador para ler. Quando aparece uma palavra técnica
 19. [O que acontece quando você manda montar](#19-o-que-acontece-quando-você-manda-montar)
 20. [Quero mudar alguma coisa. Por onde começo?](#20-quero-mudar-alguma-coisa-por-onde-começo)
 21. [Perguntas que você pode ter](#21-perguntas-que-você-pode-ter)
-22. [Pequeno dicionário](#pequeno-dicionário)
+22. [Portas abertas: o que isto ensina para outros ports](#22-portas-abertas-o-que-isto-ensina-para-outros-ports)
+23. [Pequeno dicionário](#pequeno-dicionário)
 
 ---
 
@@ -374,11 +375,57 @@ O [CONTINUING.md](CONTINUING.md) (em inglês) vai mais fundo, e o [`jogo/FILES.m
 
 **Funciona com a versão japonesa, a europeia ou uma ROM traduzida para o português?** Não. As ferramentas procuram cada coisa no endereço exato da versão norte-americana.
 
-**Dá para usar isto para portar outro jogo?** Diretamente, não: ele só conhece os formatos deste jogo. Mas as ideias, o motor, o tradutor de código de máquina, o conversor de som e os juízes são de código aberto, e são um bom ponto de partida.
+**Dá para usar isto para portar outro jogo?** Diretamente, não: ele só conhece os formatos deste jogo. Mas as ideias, o motor, o tradutor de código de máquina, o conversor de som e os juízes são de código aberto, e são um bom ponto de partida. A [parte 22](#22-portas-abertas-o-que-isto-ensina-para-outros-ports) diz o que dá para reaproveitar, e como.
 
 **O jogo inteiro está aí?** Todas as cenas, batalhas, mapas, músicas e roteiros da ROM foram convertidos. Ninguém jogou a história inteira, do começo ao fim, de uma vez só ainda. Então você pode achar algo que nós não vimos.
 
 **Foi feito com IA?** Sim, com o Claude Code, um agente de programação com IA, dirigido e testado por uma pessoa. O README também diz isso.
+
+## 22. Portas abertas: o que isto ensina para outros ports
+
+Este projeto começou com uma pergunta sobre um jogo. No caminho, tivemos de descobrir como dizer numa máquina o que foi escrito para a outra, e isso serve a quem quiser tentar outro port, ou a quem só tem curiosidade de saber como esses consoles pensam.
+
+### Onde as duas máquinas discordam
+
+Os dois processadores somam, comparam e pulam. O problema está nos costumes:
+
+| O costume | SNES (65816) | Mega Drive (68000) | O que o tradutor faz |
+| --- | --- | --- | --- |
+| **Qual metade do número vem primeiro na memória** | a pequena | a grande | Guarda a memória do SNES de trás para a frente (veja abaixo) |
+| **O tamanho do número** | O programa muda o processador entre 8 e 16 bits no meio do caminho, e os mesmos bytes passam a querer dizer outra coisa | Cada instrução diz o próprio tamanho | Segue todos os caminhos do programa e lembra o tamanho em cada ponto. Se uma rotina é usada nos dois tamanhos, ele escreve duas versões |
+| **Recados deixados depois de cada conta** ("deu zero", "deu negativo", "foi um") | Muitas instruções deixam, até uma simples leitura | Também, mas não nos mesmos casos, e depois de uma subtração o "foi um" quer dizer o contrário | Olha adiante e só escreve os recados que alguém vai ler. |
+| **Memória de trabalho** | 128 KB | 64 KB | Dá lugar só às partes que as regras usam mesmo. Se o programa pedir um endereço sem lugar, a montagem para e avisa |
+
+**A memória de trás para a frente** é a nossa preferida. Pegue o número 258, que é 1 × 256 + 2. O SNES escreve `2, 1`, e o Mega Drive espera `1, 2`. Trocar as duas metades a cada leitura custaria tempo em toda linha das regras. Mas, se a memória inteira é guardada do último byte para o primeiro, `2, 1` vira `1, 2` sozinho, e o 68000 lê de uma vez. Só precisa de um desvio quando o número começa num endereço ímpar, porque dali o 68000 se recusa a ler dois bytes juntos.
+
+### Uma tradução, duas línguas
+
+O tradutor escreve o mesmo programa duas vezes: em **C**, para o Mega Drive, e em **JavaScript**, para o PC. A segunda só existe para ser testada. Ela roda ao lado de um processador de SNES simulado, que executa o código original, com a mesma memória e os mesmos botões, e os resultados são comparados. Assim um erro aparece no PC, muito antes de existir imagem na tela.
+
+### O que dá para levar
+
+| Peça | O que faz | O que está preso a este jogo |
+| --- | --- | --- |
+| `jogo/ferramentas/traduz_regras.py` | Código de máquina do 65816 → C e JavaScript | É preciso dizer onde cada programa começa, quais bytes são código e onde cortar (desenho e som ficam de fora). Aqui ele traduziu quatro programas separados: batalhas, menus, mapas do mundo e corrida de moto |
+| `jogo/ferramentas/regras/cpu.js` | O processador do SNES em JavaScript, para rodar a lógica original no PC | Pouco: ele roda o código que recebe, a partir de um momento salvo do jogo |
+| `jogo/ferramentas/som/spc.py` | Roda o programa de som do SNES e anota tudo o que ele manda ao chip de som | O jeito de pedir uma música muda de jogo para jogo |
+| `jogo/ferramentas/som/timbre_auto.py` | Recebe uma gravação e acha os ajustes do sintetizador FM que soam mais perto dela | Quase nada: ele trabalha a partir do próprio som |
+| `jogo/ferramentas/cores.py` | Escolhe as cores do Mega Drive mais próximas das originais | A ideia serve para qualquer imagem. O que a alimenta conhece as cenas deste jogo |
+| `jogo/src/m7/m7_giro.c` | Gira e estica uma imagem plana por programa | As cenas são arquivos separados. Os desenhos precisam ser preparados no formato dele |
+| `jogo/ferramentas/cartucho.py`, `jogo/src/bancos.c` | Jogos de mais de 4 MB, com troca de bancos | A divisão das 8 janelas foi decidida para este jogo |
+
+### Se você quiser tentar outro jogo
+
+Esta é a ordem que seguiríamos hoje, depois de errar várias coisas:
+
+1. **Faça o juiz primeiro.** Antes de desenhar qualquer coisa, tenha um programa que rode o original, aperte botões e guarde o que vê. Sem ele, é palpite.
+2. **Ache o que já está escrito como dado.** Roteiros, mapas e tabelas vêm quase de graça depois que você entende o formato. Neste jogo, isso foi a história inteira.
+3. **Traduza as regras, não imite.** Copiar uma fórmula de um guia é rápido. Descobrir o que o guia não contou, não é.
+4. **Escreva o desenho e o som do zero**, para a máquina de destino. Aqui os dois consoles não têm nada em comum, e imitar o chip de vídeo do outro é lento demais.
+5. **Decida cedo o que o PC prepara e o que o console faz.** O que vai pronto no cartucho é rápido e grande. O que é feito na hora é pequeno e lento. Quase toda escolha deste port foi sobre isso.
+6. **Jogue como jogador.** Os nossos juízes aprovaram cenas que se arrastavam, porque nenhum deles entrava pela porta e corria. Meça isso também.
+
+Se tentar, conte para a gente nas [discussões](https://github.com/martinsomorg-cpu/ChronoTriggerGenesis/discussions). Vamos adorar ver.
 
 ## Pequeno dicionário
 
