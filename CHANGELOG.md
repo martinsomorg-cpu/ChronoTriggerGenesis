@@ -4,6 +4,8 @@ The version is in `jogo/src/versao.h`. The game shows it on the scene chooser (h
 
 ## 1.0.5 (December 2026)
 
+What you will notice comes first, in plain words. After it, "The technical side of 1.0.5" says what broke, why, how it was fixed and in which file.
+
 **The names of the places are back on the world map.** On the SNES, when Crono stands at an entrance, the name of the place appears above him: "Crono's house", "Guardia Forest", "Zenan Bridge". Here nothing appeared, since version 1.0.
 
 - **What it was.** The rules of the map are translated from the game's own program, and the parts that draw are cut out, because the Mega Drive draws in its own way. One of these cuts was in the wrong place, and took with it the part that writes the name, one letter at a time. Now that part is translated too.
@@ -28,7 +30,7 @@ The version is in `jogo/src/versao.h`. The game shows it on the scene chooser (h
 - **The fireworks.** The SNES game has two sets of sound effects, one for battles and one for the rest. Our recorded opening asked for the right number in the wrong set, so you heard a battle sound. The right one is a deep boom that uses an instrument of the song that is playing, and it was not even in the cartridge.
   Now it is the right boom, a little quieter than on the SNES, because of the limit of the 8-bit sound of the Mega Drive.
 - **Nine sounds that were missing.** The fireworks made us look for other effects that the game asks for and that the cartridge did not have. There were nine: eight on the world maps and one in the menus. The game asked, and nothing played. Now all of them are there, and the build stops if one is ever missing again.
-- **How we checked.** A new program plays the 82 songs in the finished game and compares each one with the SNES. It has separate marks for "it whistles where the SNES blows" and "it hisses where the SNES sings", because an average hides both. On average, the difference to the SNES went from 5.76 to 5.50 (zero would be the same sound). That is a small step for the whole. It is a big one for some songs: 17 are clearly closer, and the best two went from 9.6 to 5.0 and from 10.9 to 7.3. Eight got a little worse.
+- **How we checked.** A new program plays the 82 songs in the finished game and compares each one with the SNES. It has separate marks for "it whistles where the SNES blows" and "it hisses where the SNES sings", because an average hides both. On average, the difference to the SNES went from 5.80 to 5.50 (zero would be the same sound). That is a small step for the whole. It is a big one for some songs: 18 are closer, and the best two went from 9.6 to 5.0 and from 10.9 to 7.3. Ten got a little worse.
 - **What is still a limit.** Drums, voices and some effects are still recordings in 8 bits at 13,300 samples per second, the same as in many games of the Mega Drive. They cannot be as clean as on the SNES. And four songs are still far from the original: they are in the [roadmap](ROADMAP.md).
 
 **Songs that should come in slowly now do.** In many scenes the game lowers the music, starts the next song in silence, and then raises the volume. Here every new song jumped straight to full volume, so these entrances were lost.
@@ -37,6 +39,60 @@ The version is in `jogo/src/versao.h`. The game shows it on the scene chooser (h
 - **How we checked.** We visited 499 scenes with the old and the new version. No song went silent because of the change, and the six scenes where the volume is now lower are scenes where the game asks for it.
 
 We tested it in two emulators, Genesis Plus GX and BlastEm. We did not test it on a real console, and we did not play the whole story again.
+
+### The technical side of 1.0.5
+
+The same changes, for those who want to know exactly what broke, why, how it was fixed and where. Song, sample and effect numbers are the ones of the original.
+
+**World map**
+
+| What | Why it broke | How it was fixed | Where | Measured |
+| --- | --- | --- | --- | --- |
+| No names at the entrances | The map program is translated from the 65816 code, with a list of routines to cut. `C2:5699` was on the list, pointing to an empty function. It is state 2 of the task at `C2:5628`: it writes the letters and moves on to state 3, so the task never got there | Entry removed; the routine is translated like the others | `mapas/cortes.json` | 201 entrances right, 0 wrong, 12 not reached |
+| "Guardia Fores" | The writer reserved three columns of 8 dots for each letter, and gave up on any that began after dot 80 | It now adds the real width of the letter | `src/fala.c`, `escreve_solta` | 34 of 35 widths equal |
+| Names too high | Sprite placed at `y - 48` | `y - 46`, lines 68 to 75, as on the SNES | `src/mundo.c` | |
+| Scrambled map | The dialogue box changes the background and window addresses in the middle of the picture. If it was turned off at that moment, they stayed changed | They are put back when the box is turned off | `src/tela.c`, `liga_cortes` | |
+
+**Crono in the crowd**
+
+- **Why.** `desenha_objetos` shared the drawings sent to the video chip in turns, with a limit per picture, and the leader waited like everybody else. Another rule made a character wait for the TV beam to pass him, and in a crowded scene, where each drawing already takes more than one TV picture, that only added delay.
+- **How.** The leader and the two followers go first, and the others take turns with what is left. In crowded scenes nobody waits for the beam.
+- **Where.** `src/objetos.c`.
+- **Measured.** Longest wait of Crono: 37 pictures before, 3 to 5 now, depending on the run. Average wait of the others who walk: 10.1 before, 7.1 now. The cost in the Fair is almost 4 pictures more lost in every 660. In 595 other places, walking lost 810 of 136,543 pictures, against 777.
+
+**Sound: the recordings of the SNES**
+
+- **The loop of a sample.** SNES samples are packed in blocks (BRR), and each block is unpacked from the last two values of the previous one. At the loop, the chip keeps these two values from the *end* of the sample. We unpacked the loop once and repeated the result. For most samples it is the same. For 104, 106, 107 and 108, which are wind and water, each turn is different, and our copy of 2 to 7 thousandths of a second became a steady tone. In the opening it was at 4,842 Hz, up to 26 dB above the SNES. Now we go on unpacking until the result really repeats, or for 12 seconds. Songs: 5, 17, 25, 26, 33, 34, 40, 50, 53, 58, 67, 71, 74, 75, 76 and 82. Where: `ferramentas/amostras.py`, `som/dsp.py`, `som/amostra16.py`.
+- **The instruments.** The search assumed that the tones of an instrument are 1, 2, 3... times the note. `som/senos.py` does not assume it: it starts from the old recipe and from four pure waves, changes them little by little, and keeps what sounds closest. It replaced the recipes of samples 2, 4, 8, 9, 31, 32, 33, 36, 38, 39, 40, 52, 58 and 116.
+- **The bell (song 18, sample 39).** `som/aditiva.py` measures the six strongest tones of each of its four notes and gives each one an oscillator of the chip. The converter of the first Mega Drive models adds a fixed step to quiet sounds, up to 9 dB in the tail of the bell, so the program asks for that much less.
+- **The sea (songs 17 and 75).** The SNES sends out its whole 15-bit noise register, which has almost no low sounds. The Mega Drive sends one bit, which has all of them. The waves are now recordings at 13,300 samples per second, and the noise voice, at its fastest setting, only fills the part above 6,600 Hz. Where: `MAR` and `BRISA`, in `som/toca_md.py`.
+
+**Sound: the engine**
+
+- **Notes lost at the loop point.** A recorded sound leaves one picture early, to arrive on time. If it was exactly on the first picture of the loop, it ended up outside it. Rounding did the same to notes that begin a fraction of a picture before that point. Recorded sounds were lost in 33 songs (4, 8 to 12, 14, 21 to 24, 27, 31, 35, 39 to 42, 44, 49, 51, 52, 54, 56, 57, 65, 66, 68 to 70, 73, 78 and 81), and notes of the synthesizer in 8 (7, 8, 29, 35, 42, 54, 57 and 66). Songs 3, 6, 19 and 77 had the opposite: a note played twice. Each repetition was also one picture, or 17 ms, too long. Where: `emenda` and `xgm`, in `som/toca_md.py`. In ten songs, we compared the second pass with the first, in the finished game, and they are the same.
+- **Volume of the synthesizer.** XGM2, the sound driver of SGDK 2.11, adds the attenuation to the total level (TL) of each oscillator, which is right, and also to the sustain level (SL), which does not depend on the volume in the chip. An instrument with `D1R = 0` and `SL = 0` never began to fall while the music was low. One instruction changed (`ADD` to `CP`, same size and same time). In 16 songs, volumes 128, 64 and 32 of 255 should lower the sound by 6, 12 and 18 dB. It was 5.1, 12.5 and 17.1, and in the bell half of the volume was 2.7 dB *louder*. Now it is 6.3, 13.3 and 17.4. Where: `ferramentas/motor_som.py`.
+- **Volume when the song changes.** The order `EA` of the scripts starts a song and does not touch the volume. The full volume comes back when a scene begins (`C0:1B5F`). We did it in every `EA`. Where: `toca_musica_roteiro` and `volume_da_cena`, in `src/som.c`.
+- **A recording that went on under the next song.** Stopping the music did not stop recorded channel 3, because sound effects use it too. Now it stops, unless an effect is playing. Where: `cala_gravado`, in `src/som.c`.
+
+**Sound effects**
+
+- **The fireworks.** The flight asked for effect 256 + 69, and 256 means "the battle set". The right one is 69, with instrument 32 of song 17. Where: `ferramentas/cenas_fita.py` and `som/musica_do_efeito.json`.
+- **The nine that were missing.** 70, 76, 212, 213, 229, 230, 231 and 232, asked for by the scripts of the world maps, and 138, by a menu. The list of effects in use came only from the scripts of the scenes. Now it reads the maps too, and `som_banco.py` stops the build if an effect is missing.
+
+**The judge of the songs**
+
+`testes/juiz_ouvido.py` plays each of the 82 songs for 20 seconds, in the finished game and in the original sound program, and compares them in bands of a third of an octave, every 10 ms. It gives separate marks for tones that the SNES does not have and for hiss that it does not have.
+
+| Average of 82 songs (lower is closer) | 1.0.4 | 1.0.5 |
+| --- | --- | --- |
+| General mark | 5.80 | 5.50 |
+| Loudness in each band, in dB | 4.11 | 3.91 |
+| Extra tones (whistles) | 1.95 | 1.77 |
+| Extra hiss | 1.41 | 1.40 |
+
+18 songs got closer by 0.15 or more: 5, 7, 16, 17, 18, 33, 34, 37, 46, 58, 62, 63, 67, 74, 75, 76, 77 and 81. Ten got worse, by 0.6 at most: 1, 9, 20, 32, 38, 40, 42, 50, 55 and 71.
+
+**What was tested.** All the sound made from scratch comes out identical, file by file. In the finished game: from the title to the Fair by the buttons, 96 presses in Crono's bedroom (the picture answers in two pictures, as in 1.0.4), the names on the map, the music and the volume in 499 scenes, the working memory, and BlastEm. The game is still 15 MB, with 55 KB free.
 
 ## 1.0.4 (December 2026)
 
