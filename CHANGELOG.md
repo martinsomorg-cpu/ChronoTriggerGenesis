@@ -7,10 +7,10 @@ The version is in `jogo/src/versao.h`. The game shows it on the scene chooser (h
 **The game answers your buttons sooner.** Somebody who played v0.1 on video noticed a small delay between pressing a direction and seeing Crono walk, in his bedroom. We measured it beside the SNES, picture by picture, and there was one: on version 1.0.3 the movement appeared one TV picture later than on the SNES, 1/60 of a second.
 
 - **What it was.** In heavy places, the engine starts the next picture while the finished one still waits to be shown. That keeps the game smooth, but it reads the buttons earlier, and so you see the answer one picture later. Light places do not need it, and the engine should turn it off there. It almost never did: when it counted how much work a picture takes, it also counted the time spent waiting for the TV, so every place looked heavy.
-- **What changed.** The waiting is no longer counted. In Crono's bedroom, in all 96 measurements, the picture now answers at the same moment as on the SNES. We looked at 464 scenes: on 1.0.3 this mode never turned off in 405 of them, and now that happens in 74.
+- **What changed.** The waiting is no longer counted. In Crono's bedroom, in all 96 measurements, the picture now answers at the same moment as on the SNES. We looked at 464 scenes: on 1.0.3 this mode stayed on all the time in 405 of them, and now in 74.
 - **Where the delay stays.** In the heaviest places, such as the entrance of the Fair, that one picture is still there on purpose: without it, the game would stutter.
-- **The Fair is as smooth as before.** We ran around it 48 times on each version, and both lose about 29 of every 660 pictures. In 1,125 places of the game, the result was also practically the same.
-- **The stairs of the Fair.** The same person found that Crono climbs them too fast. We measured three of them beside the SNES, walking and running: he takes the same time there, with a difference of one picture at most.
+- **The Fair is as smooth as before.** We ran around it 48 times on each version, and both lose about 29 of every 660 pictures. (The 20 that we gave for 1.0.3, below, came from only a few runs. With 48, the average is 29.) In 1,125 places of the game, the result was also practically the same.
+- **The stairs of the Fair.** The same person found that Crono climbs them too fast. We measured three of them beside the SNES, walking and running: he takes the same time there, with a difference of two pictures at most.
 
 We tested it in two emulators, Genesis Plus GX and BlastEm. We did not test it on a real console, and we did not play the whole story again.
 
