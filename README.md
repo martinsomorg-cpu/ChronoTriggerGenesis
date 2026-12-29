@@ -119,7 +119,7 @@ The way out is called **bank switching**. The game is split into 30 slices of 51
 | Mega EverDrive X3, X5 and Core | 7 MB | no |
 | Normal 4 MB cartridge | 4 MB | no |
 
-**The first photo from a real console is here:** a player posted the title screen running on a Sega Nomad, the portable Genesis, with a Mega EverDrive Pro. That is all we know so far. Our own tests were only in emulators, and we have no report yet of how the rest of the game goes on a console. If you have one of these cartridges, please open an issue and tell us, good or bad. There is more about this in [HOW_IT_WORKS.md](HOW_IT_WORKS.md#3-why-it-does-not-fit-in-a-normal-4-mb-cartridge).
+**It has already started on a real console:** a player posted on X a photo of the title screen, running on a Sega Nomad, the portable Genesis, with a Mega EverDrive Pro. That is all we know so far. Our own tests were only in emulators, and we have no report yet of how the rest of the game goes on a console. If you have one of these cartridges, please open an issue and tell us, good or bad. There is more about this in [HOW_IT_WORKS.md](HOW_IT_WORKS.md#3-why-it-does-not-fit-in-a-normal-4-mb-cartridge).
 
 ## Your ROM
 
