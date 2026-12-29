@@ -48,7 +48,7 @@ The whole list, scene by scene, is made from your ROM. Inside `jogo`, `python fe
 
 ## Scenes to look at
 
-What the judges accuse in this version, by kind. A scene can be in more than one line. Some are only two pictures taken at different moments: look before you fix.
+What the judges accused when the whole game was measured, on version 1.0, by kind. The later versions fixed a few of them, so run `python testes\judge.py` on a scene before you work on it. A scene can be in more than one line. Some are only two pictures taken at different moments: look before you fix.
 
 - **drawing** (60): 21 28 46 60 84 86 126 145 176 198 203 207 244 245 246 260 262 263 265 280 292 332 347 349 363 366 377 379 392 393 394 395 415 416 422 424 432 442 443 444 445 446 449 457 458 464 467 473 474 479 481 482 483 484 485 493 495 497 498 500
 - **color** (6): 28 86 198 203 207 347

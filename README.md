@@ -134,7 +134,7 @@ Where each kind of work is, in the files:
 - **Engine (`jogo\src\`)**: C on SGDK. It runs the game's own event script commands, so scenes, dialogue, chests and battles follow the game's logic, and draws them with the Genesis hardware.
 - **Translators (`jogo\ferramentas\`)**: battle rules, menus and world map rules are translated from the game's own program into C, on your computer, during the build.
 - **Converters (`jogo\ferramentas\`, `modo7\`)**: backgrounds, collision, characters, text, chests, enemies, techniques, songs and the rotating scenes, for every scene of the ROM and not only the ones someone prepared.
-- **Judges (`jogo\testes\`)**: the same button presses on the SNES game and on ours, compared by program: image, tone, people, animation, camera, text, history, battle memory, menus and saved games. A build is marked as ready only when they pass.
+- **Judges (`jogo\testes\`)**: the same button presses on the SNES game and on ours, compared by program: image, tone, people, animation, camera, text, history, battle memory, menus and saved games. A scene is marked as ready only when all of them pass; the ones that do not are listed in [ROADMAP.md](ROADMAP.md).
 
 The whole game is already ported, so there are no scenes left to add. If you find something different from the SNES and want to fix it, [CONTINUING.md](CONTINUING.md) shows how to find the cause, change it and compare the result with the original. [CONTRIBUTING.md](CONTRIBUTING.md) says how to send your fix.
 
