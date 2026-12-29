@@ -51,7 +51,7 @@ There are three kinds of work, and each part of this page is one of them, or a m
 | **The content** (maps, drawings, colors, scripts, texts, songs) | Converters turn each thing into a format that the Mega Drive can show or play. |
 | **The machine** (putting the picture on the TV, making the sound) | Written from zero for the Mega Drive. The two consoles have nothing in common here, so there is nothing to translate. |
 
-That is also why this repository has no game inside. It has the *translator*. The game comes from your ROM, on your computer.
+That is also why there is nothing from the game in the source code. What you find there is the *translator*. The game comes from your ROM, on your computer.
 
 ## 2. Two very different consoles
 
@@ -301,11 +301,13 @@ By eye you get tired, and you forgive things. So we made **judges**: programs th
 
 | What was compared | Same as the SNES |
 | --- | --- |
-| Scenes entered at different points of the story | 553 of 618 |
+| Scenes entered at different points of the story (all 512, some more than once) | 553 of 618 |
 | Characters in the same place and pose | 4,210 of 4,336 |
 | Texts | 4,820 of 4,912 |
 | Situations with the right song and effects | 611 of 618 |
 | Random buttons, 44 hours of play | 0 crashes |
+
+The first four lines were measured on version 1.0 and again on 1.0.2, with the same result.
 
 A judge measures. It does not have taste, and it does not replace a person playing. What is still different is written down in the [roadmap](ROADMAP.md), with no makeup.
 
@@ -355,7 +357,7 @@ The names of the files and the comments are in Portuguese, the language of the a
 
 ## 21. Questions you may have
 
-**Can you send me the ROM?** No, please do not ask. The game belongs to Square Enix. You build it from your own copy.
+**Do I need my own copy of the game?** Yes. *Chrono Trigger* belongs to Square Enix, and the tools build everything from your own copy.
 
 **Is it an emulator?** No. The console runs a program made for it. The SNES simulation only runs on your PC, during the build, to read the music and to compare the results.
 

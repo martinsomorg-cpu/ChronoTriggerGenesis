@@ -1,6 +1,6 @@
 # Continuing the port
 
-Thank you for wanting to go further! This page says how the pieces fit, and how to change one. If you are new here, read [HOW_IT_WORKS.md](HOW_IT_WORKS.md) first: it explains the ideas in plain language. Build the game first ([HOW_TO_USE.md](HOW_TO_USE.md)). What is left to do is in [ROADMAP.md](ROADMAP.md); how to send a change is in [CONTRIBUTING.md](CONTRIBUTING.md). All commands run inside `jogo\`.
+Thank you for wanting to go further! The whole game is already ported: all 512 scenes, the battles, the menus and the songs. What is left is making it closer to the SNES. This page says how the pieces fit, and how to change one. If you are new here, read [HOW_IT_WORKS.md](HOW_IT_WORKS.md) first: it explains the ideas in plain language. Build the game first ([HOW_TO_USE.md](HOW_TO_USE.md)). What is left to do is in [ROADMAP.md](ROADMAP.md); how to send a change is in [CONTRIBUTING.md](CONTRIBUTING.md). All commands run inside `jogo\`.
 
 ## The idea
 
@@ -16,7 +16,7 @@ What the original does is never decided by eye: a **judge** plays both games sid
 
 ## The build, step by step
 
-`python build.py --list` shows the steps. Each writes its messages to `out\build\`. `build.cmd --from N --to M` runs only some. The long one is the scenes: it works in groups, in parallel (`CTMD_PROCESSOS` sets how many), and keeps each finished group in `out\`, so a change to one scene redoes one group. A change to the converter itself redoes all of them.
+`python build.py --list` shows the steps. Each writes its messages to `out\build\`. `build.cmd --from N --to M` runs only some. The long one is the scenes: it works in groups, in parallel (`CTMD_PROCESSOS` sets how many), and keeps each finished group in `out\`, so a change to one scene redoes one group. A change in `cena_grande.py`, `refina.py`, `cores.py` or the other files listed in `arquivo_grupo()` (in `converter.py`) redoes all of them. A change in any other file of the converter, such as `converter.py`, `fino.py` or `rom.py`, is not noticed: delete `out\grupo_*.pkl` first.
 
 ## Try a scene
 
@@ -49,7 +49,7 @@ python testes\judge.py 5,8,120    only these
 | story | 30 seconds of each scene at each moment of the story: who moves, who speaks, what starts |
 | smooth areas, blinking | A big area that lost its drawing and became one color; an area that blinks only on our side |
 | tint | The color of the whole screen at the peak of each light effect of the scripts |
-| camera, menu | The camera follows as in the original; the menu opens and closes |
+| camera, menu | The camera follows as in the original; the menu opens and closes. `nao abriu` (did not open) in a scene with a long conversation is not proof of a defect: this judge does not look at the SNES, so look there first |
 
 `out\TRAVA.txt` is the verdict. A scene is ready only when every judge compared it and none refused it. The pictures of both games are in `out\judge\fotos`: look at them, a number does not see everything.
 
@@ -67,11 +67,11 @@ The scenes run the original scripts. `ferramentas\roteiros.py` translates each o
 
 ## Memory of the console
 
-The Genesis has 64 KB. The fixed part ends at the symbol `_bend` (in `out\symbol.txt`) and must not pass `e0ff74e6`: above it the menu has no room and the game slows down or stops, with no message. Check it after any change in `src\`.
+The Genesis has 64 KB. The fixed part ends at the symbol `_bend` (in `out\symbol.txt`), which is `e0ff74e8` in version 1.0.2. The rest is lent to the scenes, the menu and the Mode 7 parts, and at the fullest moment only about 90 bytes are left. So a few new variables in `src\` are fine, and a new table in memory is not: put it in the cartridge (`const`). When the memory runs out the game slows down or stops, with no message, so check `_bend` after any change in `src\`.
 
 ## Cartridge space
 
-The game fills 15 MB, and 15 MB is the limit this project set for itself. `python ferramentas\cartucho.py` prints how much is still free. Whoever adds something big has to save space somewhere else.
+The game fills 15 MB, and 15 MB is the limit this project set for itself. The end of `out\build\22.txt`, the last step of the build, shows how much of each 512 KB bank is in use. Whoever adds something big has to save space somewhere else.
 
 ## If you work with an AI agent
 

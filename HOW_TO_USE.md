@@ -4,7 +4,7 @@ Em português: [COMO_USAR.md](COMO_USAR.md).
 
 Welcome! This guide takes you from zero to playing, one step at a time. You do not need to know how to program: most of it is dropping one file on another and waiting. If you are curious about what happens meanwhile, [HOW_IT_WORKS.md](HOW_IT_WORKS.md) tells the whole story.
 
-You need a Windows 10 or 11 PC (64-bit), about 6 GB free, an internet connection for the first install, and **your own dump of *Chrono Trigger* for SNES, USA version** (4,194,304 bytes, SHA-1 `de5822f4f2f7a55acb8926d4c0eaa63d5d989312`). Nothing from the game comes with this repository.
+You need a Windows 10 or 11 PC (64-bit), about 6 GB free, an internet connection for the first install, and **your own dump of *Chrono Trigger* for SNES, USA version** (4,194,304 bytes, SHA-1 `de5822f4f2f7a55acb8926d4c0eaa63d5d989312`). The tools bring nothing from the game: everything comes from your copy.
 
 ## 1. Get the files
 
@@ -50,7 +50,7 @@ If a step fails, the build stops there, shows the reason and the command that go
 
 Flash cartridges, by the numbers of the maker: the game is exactly 15 MB, which is the limit of the Mega EverDrive X7 and below the 16 MB of the Pro. It does not fit the X3, X5 and Core (7 MB). **Nobody has tried it on a cartridge yet.**
 
-**Coming from another version?** Unpack this one into a new, empty folder. The build keeps converted scenes in `jogo\out`, and old ones would end up in your ROM. The same goes for you if you change `converter.py` or `rom.py`: delete `jogo\out\grupo_*.pkl` first.
+**Coming from another version?** Unpack this one into a new, empty folder. The build keeps converted scenes in `jogo\out`, and old ones would end up in your ROM. The same goes for you if you change `converter.py`, `fino.py` or `rom.py`: delete `jogo\out\grupo_*.pkl` first.
 
 | 6-button pad | 3-button pad | Action |
 | --- | --- | --- |
@@ -91,6 +91,6 @@ The game saves on the cartridge memory, at the save points and on the world map,
 
 ## What was tested, and what was not
 
-Compared by program, in emulators: 501 scenes, 383 with no difference above the limits; the 118 others by kind (a scene can have more than one): drawing 60, scenery that should move 33, a character in another place or pose 33, color 6, text 4, sound 4, scene exit 4. Characters on screen equal in 4,210 of 4,336 checks. The music and effects that the scenes ask for are equal in 611 of 618 cases. These numbers are from version 1.0. That build was repeated from an empty folder on the author's PC and gave the same ROM, byte for byte; the tools were already on that PC, so the automatic download was not part of this test. In 1.0.2 only what changed was tested again.
+Compared by program, in emulators: 501 scenes, 383 with no difference above the limits; the 118 others by kind (a scene can have more than one): drawing 60, scenery that should move 33, a character in another place or pose 33, color 6, text 4, sound 4, scene exit 4. Characters on screen equal in 4,210 of 4,336 checks. The music and effects that the scenes ask for are equal in 611 of 618 cases. These numbers are from version 1.0, and the whole comparison was repeated on 1.0.2: the scenes came out the same, and nothing got worse. The build was tested on the author's PC only. In the 1.0.1 test, the installer started from an empty folder, downloaded every tool, and the build gave the same ROM as the author's, byte for byte. For 1.0.2, the steps that changed were built again from the published files, also with the same ROM at the end. The one part that was not run is the download of the new BlastEm.
 
 Not tested: a real console, a flash cartridge, another PC, Linux or macOS, the whole story in one go.

@@ -4,7 +4,7 @@ In English: [HOW_TO_USE.md](HOW_TO_USE.md).
 
 Bem-vindo! Este guia leva você do zero até jogar, um passo de cada vez. Não é preciso saber programar: quase tudo é soltar um arquivo em cima de outro e esperar. Se tiver curiosidade de saber o que acontece enquanto isso, o [COMO_FUNCIONA.md](COMO_FUNCIONA.md) conta a história toda.
 
-Você precisa de um PC com Windows 10 ou 11 (64 bits), uns 6 GB livres, internet na primeira instalação e **a sua própria cópia do *Chrono Trigger* de SNES, versão americana** (4.194.304 bytes, SHA-1 `de5822f4f2f7a55acb8926d4c0eaa63d5d989312`). Nada do jogo vem neste repositório.
+Você precisa de um PC com Windows 10 ou 11 (64 bits), uns 6 GB livres, internet na primeira instalação e **a sua própria cópia do *Chrono Trigger* de SNES, versão americana** (4.194.304 bytes, SHA-1 `de5822f4f2f7a55acb8926d4c0eaa63d5d989312`). As ferramentas não trazem nada do jogo: tudo sai da sua cópia.
 
 ## 1. Pegue os arquivos
 
@@ -50,7 +50,7 @@ Se um passo falhar, a montagem para ali, mostra o motivo e o comando que continu
 
 Cartuchos regraváveis, pelos números do fabricante: o jogo tem exatamente 15 MB, que é o limite do Mega EverDrive X7 e fica abaixo dos 16 MB do Pro. Não cabe no X3, no X5 e no Core (7 MB). **Ninguém testou num cartucho ainda.**
 
-**Já tinha outra versão?** Descompacte esta numa pasta nova e vazia. A montagem guarda cenas convertidas em `jogo\out`, e as velhas acabariam na sua ROM. Vale também para quem mexer no `converter.py` ou no `rom.py`: apague antes os `jogo\out\grupo_*.pkl`.
+**Já tinha outra versão?** Descompacte esta numa pasta nova e vazia. A montagem guarda cenas convertidas em `jogo\out`, e as velhas acabariam na sua ROM. Vale também para quem mexer no `converter.py`, no `fino.py` ou no `rom.py`: apague antes os `jogo\out\grupo_*.pkl`.
 
 | Controle de 6 botões | Controle de 3 botões | Ação |
 | --- | --- | --- |
@@ -91,6 +91,6 @@ O jogo grava na memória do cartucho, nos pontos de salvar e no mapa-múndi, com
 
 ## O que foi testado, e o que não foi
 
-Comparado por programa, em emuladores: 501 cenas, 383 sem diferença acima dos limites e 118 com alguma. Personagens na tela iguais em 4210 de 4336 conferências. Músicas e efeitos pedidos pelas cenas iguais em 611 de 618 casos. Esses números são da versão 1.0. Aquela montagem foi repetida numa pasta vazia no PC do autor e deu a mesma ROM, byte por byte; as ferramentas já estavam nesse PC, então o download automático não fez parte desse teste. Na 1.0.2 só foi testado de novo o que mudou.
+Comparado por programa, em emuladores: 501 cenas, 383 sem diferença acima dos limites e 118 com alguma. Personagens na tela iguais em 4210 de 4336 conferências. Músicas e efeitos pedidos pelas cenas iguais em 611 de 618 casos. Esses números são da versão 1.0, e a comparação inteira foi repetida na 1.0.2: as cenas saíram iguais e nada piorou. A montagem só foi testada no PC do autor. No teste da 1.0.1, o instalador partiu de uma pasta vazia, baixou todas as ferramentas, e a montagem deu a mesma ROM do autor, byte por byte. Na 1.0.2, os passos que mudaram foram montados de novo com os arquivos publicados, também com a mesma ROM no fim. Só o download do BlastEm novo não foi rodado.
 
 Não testado: aparelho de verdade, cartucho regravável, outro PC, Linux ou macOS, a história inteira de uma vez.

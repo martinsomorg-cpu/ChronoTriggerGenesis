@@ -1,8 +1,8 @@
 # Roadmap
 
-What still differs from the SNES game, and what is left to do. Every item says what you see, where the code is, and which judge proves the fix. **small** = a good first change.
+The whole game is ported. This page lists what still differs from the SNES game in version 1.0.2, and what could get better. Every item says what you see, where the code is, and which judge proves the fix. **small** = a good first change.
 
-The whole list, scene by scene, is made from your ROM: `python ferramentas\cobertura.py` writes `out\cobertura.txt`, and `python judge.py` writes the score of the scenes you built.
+The whole list, scene by scene, is made from your ROM. Inside `jogo`, `python ferramentas\cobertura.py` writes `out\cobertura.txt`, and `python testes\judge.py` writes the score of the scenes you built. The paths in the tables start in `jogo` too.
 
 | In your ROM | Total | Done | Partial | Missing |
 | --- | --- | --- | --- | --- |
@@ -30,7 +30,6 @@ The whole list, scene by scene, is made from your ROM: `python ferramentas\cober
 | **Brown dark backgrounds turn gray.** Dark browns do not exist in the 512 colors. | 369, 373, 374 | none known | `testes/juiz_imagem.py` |
 | **The light tint also covers the characters.** On the SNES some character palettes stay out of it. | scenes with command `F1` | `src/tela.c` (`tons`) | `testes/juiz_tinta.py` |
 | **Pulsing light.** | 291 | `src/roteiro.c` (command `88`) | `testes/juiz_liso.py` |
-
 | **Deep dark backgrounds turn black.** Some very dark blues and grays are not in the 512 colors. | 29, 167, 344, 478 and others | none known | `testes/juiz_imagem.py` |
 | **The room of the Mammon Machine opens on a flat color.** On the SNES the dark water already moves there. | 422 | `ferramentas/converter.py`, `src/tela.c` (`clarao`) | `testes/juiz_imagem.py` |
 | **The pillar of light turns pink for a second** at the peak of the flash. | 333 | `src/facho.c` | `testes/juiz_tinta.py` |
@@ -79,4 +78,4 @@ What the judges accuse in this version, by kind. A scene can be in more than one
 
 - **small** Run `report.cmd` on another computer and tell us what is missing from the guide.
 - **small** Play a chapter and write down the scene number (test mode shows it) of anything that looks wrong.
-- A smaller ROM: `ferramentas/cartucho.py` prints what each part takes.
+- A smaller ROM: the end of `out\build\22.txt`, the last step of the build, shows how much each bank of the cartridge uses.

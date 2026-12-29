@@ -342,7 +342,7 @@ static const u8 *chip; static u16 chip_faltam, chip_linha[4], chip_antes[4] = {0
 
 // O chip de som do SNES tem relogio proprio: o som anda com a tela, mesmo quando o jogo leva dois ou tres quadros para fechar um. Aqui as linhas andam pelo contador da
 // tela, e a chamada se repete antes da espera do quadro; contando os quadros do jogo, na luta (30 por segundo) todo som do chip saia em camera lenta.
-static u8 chip_quando;                       // so o byte de baixo: cada byte de memoria conta (o jogo nao liga com o _bend alem de e0ff74e6)
+static u8 chip_quando;                       // so o byte de baixo: cada byte de memoria conta (sobram uns 90 na hora mais cheia)
 void chip_anda(void)
 {
     static const u16 mudo[4] = {0xF000, 0xF000, 0xF000, 0xFF}; const u16 *l = mudo; u16 i, n = min((u8)(vtimer - chip_quando), 60); bool preso;

@@ -4,7 +4,7 @@
 
 Hi, and welcome! This project takes the SNES game that you already have and turns it into a real Mega Drive game: maps, story, battles, music, the bike race, everything.
 
-It is **not an emulator** and **not a ROM to download**. The tools here read your SNES ROM, translate the rules of the game to the Mega Drive processor, convert the drawings, the texts and the songs, and put it all together with an engine written for this console. You drop your ROM on one file, wait, and play.
+It is **not an emulator**: it is a program made for the Mega Drive. The tools here read your SNES ROM, translate the rules of the game to the Mega Drive processor, convert the drawings, the texts and the songs, and put it all together with an engine written for this console. You drop your ROM on one file, wait, and play.
 
 ▶️ **[Watch version 1.0 side by side with the SNES on YouTube](https://youtu.be/_79x4oW19zw)**
 
@@ -19,7 +19,7 @@ It is **not an emulator** and **not a ROM to download**. The tools here read you
 | change something or help | [CONTINUING.md](CONTINUING.md) and [CONTRIBUTING.md](CONTRIBUTING.md) |
 
 > [!IMPORTANT]
-> **You need your own copy of the game.** This repository contains no ROM data, no game code and no game assets. The Genesis ROM is built on your computer from your own dump of *Chrono Trigger* for SNES. See [Your ROM](#your-rom).
+> **You need your own copy of the game.** The engine and the tools contain no game data, no game code and no game assets. They build the Genesis ROM on your computer from your own dump of *Chrono Trigger* for SNES. See [Your ROM](#your-rom).
 
 ## Disclaimers
 
@@ -55,7 +55,7 @@ What is different because it is a Genesis:
 - **Sound:** another chip. Songs and effects are rebuilt for the YM2612, the PSG and one PCM channel mix.
 - **Speed:** the console draws less per frame. The places that run slower than the SNES are listed in [ROADMAP.md](ROADMAP.md).
 
-Compared by program, in emulators: 501 scenes, 383 with no difference above the limits; the 118 others by kind (a scene can have more than one): drawing 60, scenery that should move 33, a character in another place or pose 33, color 6, text 4, sound 4, scene exit 4. Characters on screen equal in 4,210 of 4,336 checks. The music and effects that the scenes ask for are equal in 611 of 618 cases. These numbers are from version 1.0. That build was repeated from an empty folder on the author's PC and gave the same ROM, byte for byte; the tools were already on that PC, so the automatic download was not part of this test. In 1.0.2 only what changed was tested again.
+Compared by program, in emulators: 501 scenes, 383 with no difference above the limits; the 118 others by kind (a scene can have more than one): drawing 60, scenery that should move 33, a character in another place or pose 33, color 6, text 4, sound 4, scene exit 4. Characters on screen equal in 4,210 of 4,336 checks. The music and effects that the scenes ask for are equal in 611 of 618 cases. These numbers are from version 1.0, and the whole comparison was repeated on 1.0.2: the scenes came out the same, and nothing got worse. The build was tested on the author's PC only. In the 1.0.1 test, the installer started from an empty folder, downloaded every tool, and the build gave the same ROM as the author's, byte for byte. For 1.0.2, the steps that changed were built again from the published files, also with the same ROM at the end. The one part that was not run is the download of the new BlastEm.
 
 Not tested: a real console, a flash cartridge, another PC, Linux or macOS, the whole story in one go.
 
@@ -109,6 +109,8 @@ The build makes two files with the same game: `jogo\out\rom.bin`, for RetroArch 
 | B | Run; back in the menus |
 | X | Menu |
 | Y | Swap the party; moves the text box while someone talks |
+| MODE | Select: the time gauge and the map |
+| Z, C | L and R; both together run away from a battle |
 | START | Pause |
 | START + MODE + Z + C | Restart (L + R + SELECT + START on the SNES) |
 
@@ -134,7 +136,7 @@ Where each kind of work is, in the files:
 - **Converters (`jogo\ferramentas\`, `modo7\`)**: backgrounds, collision, characters, text, chests, enemies, techniques, songs and the rotating scenes, for every scene of the ROM and not only the ones someone prepared.
 - **Judges (`jogo\testes\`)**: the same button presses on the SNES game and on ours, compared by program: image, tone, people, animation, camera, text, history, battle memory, menus and saved games. A build is marked as ready only when they pass.
 
-[CONTINUING.md](CONTINUING.md) explains how to try more scenes, fix a cause and check it. [CONTRIBUTING.md](CONTRIBUTING.md) is for who wants to send a fix.
+The whole game is already ported, so there are no scenes left to add. If you find something different from the SNES and want to fix it, [CONTINUING.md](CONTINUING.md) shows how to find the cause, change it and compare the result with the original. [CONTRIBUTING.md](CONTRIBUTING.md) says how to send your fix.
 
 ## Working with an AI agent
 
@@ -155,4 +157,4 @@ The source code is MIT-licensed. It does not cover the game, the ROM or anything
 
 ---
 
-Em português: port nativo do *Chrono Trigger* (SNES) para o Mega Drive, com o conversor, o motor e os conferidores que montam a ROM a partir da ROM do próprio usuário; aqui não há nada do jogo. Para jogar, comece por [COMO_USAR.md](COMO_USAR.md). Para entender como cada coisa foi feita, em linguagem simples, leia [COMO_FUNCIONA.md](COMO_FUNCIONA.md).
+Em português: port nativo do *Chrono Trigger* (SNES) para o Mega Drive, o jogo inteiro, com o conversor, o motor e os conferidores que montam a ROM no seu PC a partir da sua própria cópia. O motor e as ferramentas não trazem nada do jogo. Para jogar, comece por [COMO_USAR.md](COMO_USAR.md). Para entender como cada coisa foi feita, em linguagem simples, leia [COMO_FUNCIONA.md](COMO_FUNCIONA.md).

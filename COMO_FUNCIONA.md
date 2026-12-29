@@ -51,7 +51,7 @@ São três tipos de trabalho, e cada parte desta página é um deles, ou uma mis
 | **O conteúdo** (mapas, desenhos, cores, roteiros, textos, músicas) | Conversores passam cada coisa para um formato que o Mega Drive consegue mostrar ou tocar. |
 | **A máquina** (pôr a imagem na TV, fazer o som) | Escrita do zero para o Mega Drive. Aqui os dois consoles não têm nada em comum, então não há o que traduzir. |
 
-É também por isso que este repositório não tem o jogo dentro. Ele tem o *tradutor*. O jogo sai da sua ROM, no seu computador.
+É também por isso que não há nada do jogo no código-fonte. O que está ali é o *tradutor*. O jogo sai da sua ROM, no seu computador.
 
 ## 2. Dois consoles muito diferentes
 
@@ -301,11 +301,13 @@ A olho a gente cansa, e perdoa coisas. Então fizemos **juízes**: programas que
 
 | O que foi comparado | Igual ao SNES |
 | --- | --- |
-| Entradas em cenas, em pontos diferentes da história | 553 de 618 |
+| Entradas em cenas, em pontos diferentes da história (as 512, algumas mais de uma vez) | 553 de 618 |
 | Personagens no mesmo lugar e na mesma pose | 4.210 de 4.336 |
 | Textos | 4.820 de 4.912 |
 | Situações com a música e os efeitos certos | 611 de 618 |
 | Botões ao acaso, 44 horas de jogo | 0 travamentos |
+
+As quatro primeiras linhas foram medidas na versão 1.0 e de novo na 1.0.2, com o mesmo resultado.
 
 Um juiz mede. Ele não tem gosto, e não substitui uma pessoa jogando. O que ainda está diferente está escrito no [ROADMAP.md](ROADMAP.md) (em inglês), sem maquiagem.
 
@@ -355,7 +357,7 @@ O [CONTINUING.md](CONTINUING.md) (em inglês) vai mais fundo, e o [`jogo/FILES.m
 
 ## 21. Perguntas que você pode ter
 
-**Você me manda a ROM?** Não, e por favor não peça. O jogo é da Square Enix. Você monta a partir da sua própria cópia.
+**Preciso ter a minha cópia do jogo?** Sim. *Chrono Trigger* é da Square Enix, e as ferramentas montam tudo a partir da sua própria cópia.
 
 **É um emulador?** Não. O console roda um programa feito para ele. A simulação do SNES só roda no seu PC, durante a montagem, para ler as músicas e comparar os resultados.
 
