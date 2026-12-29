@@ -296,7 +296,7 @@ O programa também descobre como o seu cartucho ou emulador guarda os jogos salv
 - **Emuladores:** sim. Usamos o Genesis Plus GX (também dentro do RetroArch) e o BlastEm o tempo todo.
 
 > [!NOTE]
-> **Sendo sincero com você: ninguém testou num console de verdade ainda.** Pelos números do fabricante cabe, e em dois emuladores roda. Se você tem um desses cartuchos, o seu relato ajudaria muito, dando certo ou não.
+> **Sendo sincero com você: de um console de verdade, só temos uma foto até agora.** Um jogador publicou a tela de título rodando num Sega Nomad, o Mega Drive portátil, com um Mega EverDrive Pro. Como vai o resto do jogo ali, com som, batalhas e jogos salvos, ninguém nos contou ainda. Os nossos testes foram em dois emuladores. Se você tem um desses cartuchos, o seu relato ajudaria muito, dando certo ou não.
 
 A montagem faz dois arquivos com o mesmo jogo. Só muda a primeira linha do cabeçalho, porque cada programa reconhece jogos grandes por um nome diferente:
 

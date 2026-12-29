@@ -296,7 +296,7 @@ It is a real Mega Drive program: it uses only what the console has, with no help
 - **Emulators:** yes. We use Genesis Plus GX (also inside RetroArch) and BlastEm all the time.
 
 > [!NOTE]
-> **To be honest with you: nobody has tried it on a real console yet.** By the numbers of the maker it fits, and in two emulators it runs. If you have one of these cartridges, your report would help a lot, good or bad.
+> **To be honest with you: from a real console, we have only one photo so far.** A player posted the title screen running on a Sega Nomad, the portable Genesis, with a Mega EverDrive Pro. How the rest of the game goes there, with sound, battles and saves, nobody has told us yet. Our own tests were in two emulators. If you have one of these cartridges, your report would help a lot, good or bad.
 
 The build makes two files with the same game. Only the first line of the header changes, because each program recognizes big games by a different name:
 

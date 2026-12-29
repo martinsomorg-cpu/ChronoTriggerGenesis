@@ -100,7 +100,7 @@ What is different because it is a Genesis:
 
 Compared by program, in emulators: 501 scenes, 383 with no difference above the limits; the 118 others by kind (a scene can have more than one): drawing 60, scenery that should move 33, a character in another place or pose 33, color 6, text 4, sound 4, scene exit 4. Characters on screen equal in 4,210 of 4,336 checks. The music and effects that the scenes ask for are equal in 611 of 618 cases. These numbers are from version 1.0, and part of the comparison was repeated on 1.0.2 and on 1.0.3: in 1,828 places of the game, the scenery is as close to the SNES on 1.0.3 as it was on 1.0.2 (1,298 of them with at most 5% of it different, on both). The build was tested on the author's PC only. In the 1.0.1 test, the installer started from an empty folder and downloaded every tool. For 1.0.3, every step of the build was run in an empty folder, with the files of this page and the tools already downloaded (66 minutes); after the last changes to the engine, the steps they touch were run again there, and the ROM came out the same as the author's, byte for byte. The one part that was not run is the download of BlastEm 1.0.0.
 
-Not tested: a real console, a flash cartridge, another PC, Linux or macOS, the whole story in one go.
+Not tested by us: a real console, a flash cartridge, another PC, Linux or macOS, the whole story in one go. From a real console we have one photo of the title screen, posted by a player.
 
 What is missing, item by item: **[ROADMAP.md](ROADMAP.md)**. What changed in each version: [CHANGELOG.md](CHANGELOG.md).
 
@@ -119,7 +119,7 @@ The way out is called **bank switching**. The game is split into 30 slices of 51
 | Mega EverDrive X3, X5 and Core | 7 MB | no |
 | Normal 4 MB cartridge | 4 MB | no |
 
-**Nobody has tried it on a real console yet**, only in emulators. If you have one of these cartridges, please open an issue and tell us how it goes, good or bad. There is more about this in [HOW_IT_WORKS.md](HOW_IT_WORKS.md#3-why-it-does-not-fit-in-a-normal-4-mb-cartridge).
+**The first photo from a real console is here:** a player posted the title screen running on a Sega Nomad, the portable Genesis, with a Mega EverDrive Pro. That is all we know so far. Our own tests were only in emulators, and we have no report yet of how the rest of the game goes on a console. If you have one of these cartridges, please open an issue and tell us, good or bad. There is more about this in [HOW_IT_WORKS.md](HOW_IT_WORKS.md#3-why-it-does-not-fit-in-a-normal-4-mb-cartridge).
 
 ## Your ROM
 

@@ -48,7 +48,7 @@ Se um passo falhar, a montagem para ali, mostra o motivo e o comando que continu
 
 **Som nos emuladores.** O Mega Drive de verdade tem um filtro na saída de som que amacia os agudos. O BlastEm imita esse filtro. No RetroArch com o Genesis Plus GX ele vem desligado: ligue em *Core Options > Audio > Audio Filter > Low-Pass*, senão fica um chiado leve e agudo em algumas músicas.
 
-Cartuchos regraváveis, pelos números do fabricante: o jogo tem exatamente 15 MB, que é o limite do Mega EverDrive X7 e fica abaixo dos 16 MB do Pro. Não cabe no X3, no X5 e no Core (7 MB). **Ninguém testou num cartucho ainda.**
+Cartuchos regraváveis, pelos números do fabricante: o jogo tem exatamente 15 MB, que é o limite do Mega EverDrive X7 e fica abaixo dos 16 MB do Pro. Não cabe no X3, no X5 e no Core (7 MB). Um jogador publicou uma foto da tela de título rodando num Sega Nomad com o Pro. **Ainda não temos relato do jogo inteiro num cartucho.**
 
 **Já tinha outra versão?** Descompacte esta numa pasta nova e vazia. A montagem guarda cenas convertidas em `jogo\out`, e as velhas acabariam na sua ROM. Vale também para quem mexer no `converter.py`, no `fino.py` ou no `rom.py`: apague antes os `jogo\out\grupo_*.pkl`.
 
@@ -93,4 +93,4 @@ O jogo grava na memória do cartucho, nos pontos de salvar e no mapa-múndi, com
 
 Comparado por programa, em emuladores: 501 cenas, 383 sem diferença acima dos limites e 118 com alguma. Personagens na tela iguais em 4210 de 4336 conferências. Músicas e efeitos pedidos pelas cenas iguais em 611 de 618 casos. Esses números são da versão 1.0, e parte da comparação foi repetida na 1.0.2 e na 1.0.3: em 1.828 lugares do jogo, o cenário está tão perto do SNES na 1.0.3 quanto estava na 1.0.2 (1.298 deles com no máximo 5% de diferença, nas duas). A montagem só foi testada no PC do autor. No teste da 1.0.1, o instalador partiu de uma pasta vazia e baixou todas as ferramentas. Na 1.0.3, todos os passos da montagem foram rodados numa pasta vazia, com os arquivos desta página e as ferramentas já baixadas (66 minutos); depois das últimas mudanças no motor, os passos que elas tocam foram rodados ali de novo, e a ROM saiu igual à do autor, byte por byte. Só o download do BlastEm 1.0.0 não foi rodado.
 
-Não testado: aparelho de verdade, cartucho regravável, outro PC, Linux ou macOS, a história inteira de uma vez.
+Não testado por nós: aparelho de verdade, cartucho regravável, outro PC, Linux ou macOS, a história inteira de uma vez. De um aparelho de verdade temos uma foto da tela de título, publicada por um jogador.

@@ -70,7 +70,7 @@ What the judges accused when the whole game was measured, on version 1.0, by kin
 
 ## What nobody checked
 
-- A real console and a flash cartridge. Two emulators were used.
+- A real console and a flash cartridge, beyond the title screen: a player posted a photo of it on a Sega Nomad with a Mega EverDrive Pro. We used two emulators.
 - A television at 50 Hz. The clock and the length of a battle were compared at 50 Hz in the emulator only.
 - The whole story from start to end in one go. The judges enter each scene on its own.
 

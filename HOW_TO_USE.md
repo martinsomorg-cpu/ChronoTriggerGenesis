@@ -48,7 +48,7 @@ If a step fails, the build stops there, shows the reason and the command that go
 
 **Sound in emulators.** The real Mega Drive has a filter on its sound output that softens the high notes. BlastEm imitates it. In RetroArch with Genesis Plus GX it is off by default: turn on *Core Options > Audio > Audio Filter > Low-Pass*, or a light high hiss stays over some songs.
 
-Flash cartridges, by the numbers of the maker: the game is exactly 15 MB, which is the limit of the Mega EverDrive X7 and below the 16 MB of the Pro. It does not fit the X3, X5 and Core (7 MB). **Nobody has tried it on a cartridge yet.**
+Flash cartridges, by the numbers of the maker: the game is exactly 15 MB, which is the limit of the Mega EverDrive X7 and below the 16 MB of the Pro. It does not fit the X3, X5 and Core (7 MB). A player posted a photo of the title screen running on a Sega Nomad with the Pro. **We have no report of the whole game on a cartridge yet.**
 
 **Coming from another version?** Unpack this one into a new, empty folder. The build keeps converted scenes in `jogo\out`, and old ones would end up in your ROM. The same goes for you if you change `converter.py`, `fino.py` or `rom.py`: delete `jogo\out\grupo_*.pkl` first.
 
@@ -93,4 +93,4 @@ The game saves on the cartridge memory, at the save points and on the world map,
 
 Compared by program, in emulators: 501 scenes, 383 with no difference above the limits; the 118 others by kind (a scene can have more than one): drawing 60, scenery that should move 33, a character in another place or pose 33, color 6, text 4, sound 4, scene exit 4. Characters on screen equal in 4,210 of 4,336 checks. The music and effects that the scenes ask for are equal in 611 of 618 cases. These numbers are from version 1.0, and part of the comparison was repeated on 1.0.2 and on 1.0.3: in 1,828 places of the game, the scenery is as close to the SNES on 1.0.3 as it was on 1.0.2 (1,298 of them with at most 5% of it different, on both). The build was tested on the author's PC only. In the 1.0.1 test, the installer started from an empty folder and downloaded every tool. For 1.0.3, every step of the build was run in an empty folder, with the files of this page and the tools already downloaded (66 minutes); after the last changes to the engine, the steps they touch were run again there, and the ROM came out the same as the author's, byte for byte. The one part that was not run is the download of BlastEm 1.0.0.
 
-Not tested: a real console, a flash cartridge, another PC, Linux or macOS, the whole story in one go.
+Not tested by us: a real console, a flash cartridge, another PC, Linux or macOS, the whole story in one go. From a real console we have one photo of the title screen, posted by a player.
