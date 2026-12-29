@@ -131,15 +131,16 @@ u8 escreve_solta(Solta *s, u32 *d, u16 larg, u8 clara, u8 escura, u8 quantas)   
         u8 c = *s->t++;
         if (c == 0xFF) { if (!s->volta) { s->t--; return FALSE; } s->t = s->volta; s->volta = NULL; continue; }
         if (c >= 0xE0 && c < 0xF0) { s->volta = s->t; s->t = nome_de(c); continue; }
-        if (c >= 0xF0 || (s->x >> 3) + 3 > larg) continue;
+        if (c >= 0xF0 || s->x + letra_larg[c] > larg << 3) continue;          // cabe pela largura da letra, como no SNES: 'Guardia Forest' tem 85 pontos
         const u32 *g = &letras[mulu(c, 48)];
         const u16 k = (s->x & 7) << 2;
+        const u16 cabe = larg - (s->x >> 3);                                 // colunas de 8 pontos daqui ao fim
         u32 *p = d + (s->x >> 3) * 16 + 2;
         for (r = 0; r < 12; r++, g += 4, p++)
         {
             p[0] |= ((g[0] >> k) & cl) | ((g[2] >> k) & cs);
-            p[16] |= (((k ? g[0] << (32 - k) : 0) | g[1] >> k) & cl) | (((k ? g[2] << (32 - k) : 0) | g[3] >> k) & cs);
-            if (k) p[32] |= ((g[1] << (32 - k)) & cl) | ((g[3] << (32 - k)) & cs);
+            if (cabe > 1) p[16] |= (((k ? g[0] << (32 - k) : 0) | g[1] >> k) & cl) | (((k ? g[2] << (32 - k) : 0) | g[3] >> k) & cs);
+            if (k && cabe > 2) p[32] |= ((g[1] << (32 - k)) & cl) | ((g[3] << (32 - k)) & cs);
         }
         s->x += letra_larg[c];
         quantas--;

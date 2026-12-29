@@ -78,6 +78,8 @@ for n in P:
     u = lambda a: P[n][a] | P[n][a + 1] << 8; f = u(4) * 256; a, b = quadros(P[n][0x100:0x100 + f], True), quadros(P[n][0x100 + f:0x100 + f + u(6) * 256], False); assert a == b and a[0] < 65536, (n, a, b); anda[n] = a
 # ---------- efeitos
 E = pickle.load(open(D / "efeitos/efeitos.pkl", "rb")); LV = E["livro"]; E = E["ef"]; zero = next(i for i, l in enumerate(LV) if not any(l))
+from som_gera import usados
+falta = [n for n in usados() if n not in E and n not in (63, 272)]; assert not falta, f"efeitos que o jogo pede e nao foram convertidos: {falta}"      # 63 e 272 sao mudos no SNES. Ate a 1.0.4 faltavam nove, em silencio
 def linhas(L):
     """linhas do chip (3 ondas quadradas e o chiado, por quadro): so o que muda. Byte = quadros que dura menos 1 (4 bits altos) e quais dos 4 mudam; depois os valores (2 bytes cada onda, 1 o chiado)"""
     r = bytearray(); a = (0xF000, 0xF000, 0xF000, 0xFF); i = 0; L = [tuple(l) if len(l) == 4 else (*l, 0xFF) for l in L]

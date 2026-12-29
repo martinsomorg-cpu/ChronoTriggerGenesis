@@ -4,7 +4,7 @@ import sys, os, math, json, struct, pickle, subprocess, collections; sys.dont_wr
 AQUI = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [AQUI, AQUI + "/..", os.path.dirname(os.path.dirname(os.path.abspath(__file__)))]
 import numpy as np, amostra16, amostras as A, timbre_auto as TA, eco_snes; from notas_rom import QUADRO, ZONA, PERIODO, Nota; from dsp import envelope
 from timbres import ATAQUE; from empacota import empacota
-MEIO = float(os.environ.get("MEIO", "0")); TROCA = float(os.environ.get("TROCA", ".8")); ECO_REP = int(os.environ.get("ECO_REP", "0")); SO_AMBIENTE = eval(os.environ.get("SO_AMBIENTE", "(18, 25, 26, 33, 34, 53, 55, 65, 67)")); SECA = float(os.environ.get("SECA", "2.5")); LONGA = float(os.environ.get("LONGA", "2")); CHEIO, BASE, QUADRADA = 5445., 9, .33; GANHO = float(os.environ.get("GANHO", "2.0")); DEGRAU = int(os.environ.get("DEGRAU", "2")); REPETE = 1.6; CAUDA_Q = int(os.environ.get("CAUDA_Q", "90")); SUAVE = os.environ.get("SUAVE", "1") == "1"; PART = {}; CAUDA_DB = float(os.environ.get("CAUDA_DB", "36")); PRECO = float(os.environ.get("PRECO", ".12")); BATIDA = float(os.environ.get("BATIDA", "5")); LUGARES = [i for i in range(1, 125) if i not in (65, 73, 81, 89)]; FORA2 = 196.; NIVEIS, PASSO = 4, 3.
+MEIO = float(os.environ.get("MEIO", "0")); TROCA = float(os.environ.get("TROCA", ".8")); ECO_REP = int(os.environ.get("ECO_REP", "0")); SO_AMBIENTE = eval(os.environ.get("SO_AMBIENTE", "(25, 26, 33, 34, 53, 55, 65, 67)")); SECA = float(os.environ.get("SECA", "2.5")); LONGA = float(os.environ.get("LONGA", "2")); CHEIO, BASE, QUADRADA = 5445., 9, .33; GANHO = float(os.environ.get("GANHO", "2.0")); DEGRAU = int(os.environ.get("DEGRAU", "2")); REPETE = 1.6; CAUDA_Q = int(os.environ.get("CAUDA_Q", "90")); SUAVE = os.environ.get("SUAVE", "1") == "1"; PART = {}; CAUDA_DB = float(os.environ.get("CAUDA_DB", "36")); PRECO = float(os.environ.get("PRECO", ".12")); BATIDA = float(os.environ.get("BATIDA", "5")); LUGARES = [i for i in range(1, 125) if i not in (65, 73, 81, 89)]; FORA2 = 196.; NIVEIS, PASSO = 4, 3.
 B = json.load(open(TA.ARQ)); B = B if B.get("versao") == TA.VERSAO else {}
 def _some():
     v = [2047]
@@ -42,6 +42,11 @@ def custo(x, tipo):
 def ar(x):
     """o que o sopro da amostra pesa (dB ao quadrado) se a nota for para o chip, em qualquer canal. So entra na escolha do que gravar: calar a nota nunca pode sair mais barato do que toca-la sem o sopro"""
     r = B.get(chave(x, "cheio")); return min(400., (AR_ * max(0., (r.get("sopro") or -99.) + 30.)) ** 2) if r else 0.
+CHIA = float(os.environ.get("CHIA", "18"))
+def sujo(x):
+    """o que a gravacao pesa (dB ao quadrado): 6 dos degraus de 8 bits e do corte em 6,6 kHz, que num som de vento ou batida ninguem ouve, mais ate CHIA num som afinado e limpo (sino, corda, tecla), onde
+    o chiado dos degraus e os agudos refletidos aparecem. Ate a 1.0.4 era 6 para todos, e as sete musicas que mais chiavam eram as que gravavam instrumento afinado"""
+    r = B.get(chave(x, "cheio")); return 6. + (CHIA * min(1., max(0., -5. - (r.get("sopro") or -99.)) / 5.) if r and r["larg"] < 20 else 0.)
 MUDA = float(os.environ.get('MUDA', '20'))
 def especie(t): return 'meio' if t[:4] == 'meio' else t
 # ---------- quem toca onde: busca com 40 arranjos vivos, nota por nota
@@ -70,7 +75,22 @@ def arruma(X, canais, feixe=40, fixo=None):
     c, _, h = est[0]; R = {}
     while h: i, k, h = h; R[id(X[i])] = canais[k][0] if k is not None else None
     return R, c
-def reparte(X, limite_kb):
+MAR = eval(os.environ.get("MAR", "()"))      # musicas em que as ondas do mar sao o som principal: as ondas (o chiado do SNES) e o fundo delas (a amostra FUNDO) vao gravados inteiros, e o resto no sintetizador
+FUNDO = int(os.environ.get("FUNDO", "0")); _onda = {}
+def mar(x): return x.ruido or x.am == FUNDO
+def onda(k):
+    """uma onda (k = relogio do chiado) ou o fundo (k = FUNDO), do comeco ao silencio, com o volume e o eco, tirada do proprio som do SNES. O chiado do Mega Drive tem o grave que o do SNES nao tem
+    (ate 18 dB a mais: parecia radio fora do ar), e o fundo, gravado em volta e sem subir nem descer, rangia"""
+    if not _onda:
+        from spc import toca; from dsp import som; from efeito_exato import R
+        N = sorted((x for x in pickle.load(open(sys.argv[2] + "/notas_%02d.pkl" % MAR[0], "rb"))[0] if mar(x)), key=lambda x: x.t); P = {}
+        for x in N[1:]: P.setdefault(x.ruido or x.am, x)              # sem a primeira nota de cada um: a do fundo ainda entra mais fraca
+        f = max(x.t for x in P.values()) + 5; T = toca(R, musica=MAR[0], segundos=f)
+        for c, x in P.items():
+            z = som(R, T, MAR[0], f, [x.v]).mean(1)[int(x.t * 32000):][:int(min([4.8] + [b.t - x.t for b in N if b.v == x.v and b.t > x.t + .1]) * 32000)]; e = np.sqrt(np.convolve(z ** 2, np.ones(1600) / 1600, "same"))
+            z = z[:int(np.nonzero(e > e.max() * .05)[0].max())].copy(); z[-1920:] *= np.linspace(1, 0, 1920); _onda[c] = z
+    return _onda[k]
+def reparte(X, limite_kb, no_mar=False):
     """decide o que vira som gravado (batidas e o que nao cabe), o canal 3 inteiro ou em metades, e os canais"""
     G = {}; tam = lambda k: sum(TAM(k, L) for L in [G[k]])
     for x in X:
@@ -79,14 +99,15 @@ def reparte(X, limite_kb):
     alt = collections.defaultdict(set); [alt[k[0]].add(k[1]) for k in G]
     for k, L in G.items():                # batida (toca uma vez so, em ate 3 alturas, ou e mais chiado do que nota): gravada
         x = L[0]; r = B.get(chave(x, "cheio"))
-        if x.am in A.SEM_ALTURA or x.dura < 1e9 and (len(alt[k[0]]) <= 3 or r and r["larg"] >= 20 or min(math.hypot(custo(x, "cheio"), ar(x) ** .5), 20.) > BATIDA) or r and r["larg"] >= 10 and len(alt[k[0]]) <= 2: grava.add(k)
+        if x.am in A.SEM_ALTURA or x.am in FORCA or x.dura < 1e9 and (len(alt[k[0]]) <= 3 and not (CHIA and r and sujo(x) > 6 and math.hypot(custo(x, "cheio"), ar(x) ** .5) < 3) or r and r["larg"] >= 20 or min(math.hypot(custo(x, "cheio"), ar(x) ** .5), 20.) > BATIDA) or r and r["larg"] >= 10 and len(alt[k[0]]) <= 2 and not (CHIA and sujo(x) > 6 and custo(x, "cheio") < 3): grava.add(k)
     por_am = collections.defaultdict(list); [por_am[k[0]].append(k) for k in G]; pam = lambda ks: sum(x.w for k in ks for x in G[k])
     if MUDA:                              # gravado e por instrumento, nunca nota sim, nota nao
         for am, ks in por_am.items():
             g = [k for k in ks if k in grava]
             if g and len(g) < len(ks): grava = (grava | set(ks) if sum(TAM(k, G[k]) for k in ks) / 1024. <= limite_kb else grava) if pam(g) > .5 * pam(ks) else grava - set(ks)
+    if no_mar: grava = set(); limite_kb = 0; chiado = []
     def tenta(grava):
-        Y = [x for x in X if not x.ruido and som_de(x) not in grava]; pcm = bool(grava); psg = [("p0", "psg"), ("p1", "psg")] + ([] if chiado else [("p2", "psg")]); melhor = None
+        Y = [x for x in X if not x.ruido and som_de(x) not in grava and not (no_mar and mar(x))]; pcm = bool(grava) or no_mar; psg = [("p0", "psg"), ("p1", "psg")] + ([] if chiado or no_mar else [("p2", "psg")]); melhor = None
         for c3 in ([(2, "cheio")], [("3a", "meio_a"), ("3b", "meio_b")]):
             can = [(c, "cheio") for c in (0, 1, 3, 4)] + ([] if pcm else [(5, "cheio")]) + c3 + psg; R, c = arruma(Y, can)
             if MUDA:                      # o mesmo instrumento, na mesma voz do original, toca a musica inteira no mesmo tipo de canal: trocar de voz no meio da melodia se ouve
@@ -97,12 +118,12 @@ def reparte(X, limite_kb):
             if melhor is None or c < melhor[1]: melhor = (R, c, Y)
         return melhor[0], melhor[1] + sum(x.w * ar(x) for x in Y), Y
     kb = lambda g: sum(TAM(k, G[k]) for k in g) / 1024.; pg = lambda k: TAM(k, G[k]) / 1024. / max(1, PART.get(k, 1)); base = set(grava); r = tenta(grava)
-    vale = lambda r, g: r[1] + PRECO * peso * sum(map(pg, g)) + sum(x.w * (20. if x.eco and x.dura > 9 else 6.) for k in g - base for x in G[k])
+    vale = lambda r, g: r[1] + PRECO * peso * sum(map(pg, g)) + sum(x.w * (max(20., sujo(x)) if x.eco and x.dura > 9 else sujo(x)) for k in g - (base if not CHIA else set()) for x in G[k])
     melhor = (vale(r, grava), r, set(grava))
     for _ in range(8):                    # o que mais sofre no sintetizador, por KB, passa para som gravado; fica o melhor de todos os passos (o primeiro pode piorar: a gravacao toma um canal)
         R, c, Y = r; d = collections.Counter()
         for x in Y:
-            h = R[id(x)]; tipo = {"3a": "meio_a", "3b": "meio_b"}.get(h, "psg" if str(h)[0] == "p" else "cheio"); d[som_de(x)] += x.w * (FORA2 + ar(x) if h is None else min(400., custo(x, tipo) ** 2 + ar(x)) - (20. if x.eco and x.dura > 9 else 6.))
+            h = R[id(x)]; tipo = {"3a": "meio_a", "3b": "meio_b"}.get(h, "psg" if str(h)[0] == "p" else "cheio"); d[som_de(x)] += x.w * (FORA2 + ar(x) if h is None else min(400., custo(x, tipo) ** 2 + ar(x)) - (max(20., sujo(x)) if x.eco and x.dura > 9 else sujo(x)))
         cand = [k for k in sorted(d, key=lambda k: -d[k] / (pg(k) + 1.)) if d[k] > 0]; pega = set()
         if MUDA:                          # um instrumento inteiro por vez, o que mais ganha por KB
             am = collections.Counter()
@@ -118,9 +139,18 @@ def reparte(X, limite_kb):
         if v < melhor[0]: melhor = (v, r, set(grava))
     _, (R, c, Y), grava = melhor
     return R, grava, chiado, c / peso, G
+def volta_vento(s):
+    """quanto dura, em segundos, a volta do vento s no SNES; 0 = nao e um vento sozinho, ou a volta e comprida demais"""
+    if len(s) > 1 or s[0][0] not in A.VENTO: return 0
+    x, l = A.brr(s[0][0]); v = (len(x) - l) / 32000 / (2 ** ((s[0][1] / 8 + A.dados(s[0][0])[0]) / 12) / 4096); return v if .05 < v <= REPETE else 0
 def som_de(x):
     """a mesma gravacao serve a todas as notas com a mesma amostra, altura (1/8 de semitom) e envelope"""
     a1, a2 = (x.a1, x.a2) if x.ads is None else (x.a1, x.a2); return (x.am, round(x.tom * 8), ATAQUE[a1 & 15] >= .016 and a1 & 15 or 15, a2 & 31)
+def apara(y):
+    """tira a cauda que so balanca no ultimo degrau dos 8 bits (vira zumbido) e, se o que passa do ultimo bloco de 256 ja esta 30 dB abaixo do pico, tambem isso: o motor so le de 256 em 256"""
+    lim = .03 * abs(y).max(); k = np.nonzero(abs(y) > max(.6, min(1.5, lim)))[0]; n = int(k.max()) + 1 if len(k) else 256; r = n % 256
+    if n > 256 and r and abs(y[n - r:n]).max() <= lim: n -= r; y = y.copy(); y[n - 64:n] *= np.linspace(1, 0, 64)
+    return y[:n]
 def junta_curtos(H, K, tau):
     d = lambda h: min(h["dura"], h["solta"] * QUADRO, 3 * max(tau(c[2]) for c in h["comp"])); C = [dict(h, dura=min(h["dura"], h["solta"] * QUADRO)) for h in H if d(h) < .5]; return sorted(junta(C, K, tau) + [h for h in H if d(h) >= .5], key=lambda h: h["q"])
 def TAM(k, L): return 13317. * min(REPETE if L[0].dura > 1e8 and not k[3] else 4., max(min(x.dura, x.fim - x.t + .02, 3.6 * 256 * PERIODO[k[3]] / 32000 if k[3] else 9.) for x in L)) + 256
@@ -149,13 +179,16 @@ class Chip:
         for p, r, k in ([(ch // 3, 0xA0 + ch % 3, ch)] if ch != 2 else [(0, (0xA9, 0xAA, 0xA8, 0xA2)[o], (2, o)) for o in ops]):
             if s.cache.get(k) != f: s.cache[k] = f; s.ym(p, r + 4, f >> 8, True); s.ym(p, r, f & 255, True)
     def tecla(s, ch, ops): s.ym(0, 0x28, ops << 4 | (ch if ch < 3 else ch + 1), True)
+FORCA = eval(os.environ.get("FORCA", "()"))      # amostras que esta receita grava sempre (escolhas.json)
+BRISA = float(os.environ.get("BRISA", "0.7"))      # musicas do mar: a gravacao das ondas acaba em 6,6 kHz, e a do SNES vai ate 16; o canal de chiado do chip completa so o topo, com 1/10 da energia da onda
+PURA = eval(os.environ.get("PURA", "(18,)"))
 PMS = (0., 3.4, 6.7, 10., 14., 20., 40., 80.); VIBRA = float(os.environ.get("VIBRA", ".5"))
 def ondula(larg):
     """amostra de conjunto (cordas, coro, orgao) balanca sozinha: a largura das raias dela (eficaz, dai o 1,41 ate o pico), em centesimos, vira a ondulacao do proprio chip (0xB4), senao a nota longa e um apito reto"""
     d = VIBRA * larg; return 0 if d < 2.5 else min(range(1, 7), key=lambda i: abs(math.log(PMS[i] / d)))
 def timbre(x, modo):
     """os 4 operadores, com o ataque e a queda que a nota tem no SNES; as quedas foram achadas em r["hz"] e aqui viram registrador na altura da nota"""
-    r = B[chave(x, modo)]; hz = x.hz; tx = lambda q: float(TA.taxa(q, hz)); vale = lambda q: float(TA.taxa(q, r["hz"])); cai = x.cai; sobe = max(ATAQUE[x.a1 & 15], r["env"][0]); AR = 31 if sobe <= .008 else min(31, max(2, round(8 + 2 * math.log2(.64 / sobe)))); dt = r["dt"]; mod = dict(r["mod"]); port = dict(r["port"]); seg = x.fim - x.t
+    r = B[chave(x, modo)]; hz = x.hz * (2 ** (r["cents"] / 1200) if abs(r["cents"]) > 100 else 1); tx = lambda q: float(TA.taxa(q, hz)); vale = lambda q: float(TA.taxa(q, r["hz"])); cai = x.cai; sobe = max(ATAQUE[x.a1 & 15], r["env"][0]); AR = 31 if sobe <= .008 else min(31, max(2, round(8 + 2 * math.log2(.64 / sobe)))); dt = r["dt"]; mod = dict(r["mod"]); port = dict(r["port"]); seg = x.fim - x.t
     ops = [(1, 0, 127, 31, 0, 0, 0, 13)] * 4; D = {o: [vale(r["envs"][o][0]), r["envs"][o][1] * 3., vale(r["envs"][o][2])] for o in range(4)}; ps = [o for o in port if modo == "cheio" or o == 1]
     if x.dura > 1e8 and x.fim - x.t > SECA:            # amostra em laco nao some sozinha: a queda lenta do ajuste, que serve a nota curta, calaria a nota longa
         for o in range(4): D[o] = [D[o][0], D[o][1], 0.] if D[o][1] and D[o][0] else [0., 0., 0.]
@@ -220,7 +253,7 @@ def segue(T, s, hz):
         q1, q2, S = float(TA.taxa(d1, hz)), float(TA.taxa(d2, hz)), sl * 3.; t1 = S / q1 if q1 and S else 0. if not S else 1e9; e = min(q1 * s, S) + q2 * max(0., s - t1); ex[o] = min(127, round(e / .75)); falta = max(0, round((S - e) / 3)) if s < t1 else 0
         ops[o] = (mul, dt, min(127, tl + ex[o]), 31, d1 if falta else d2, d2, falta, rr)
     return dict(T, ops=ops, port=tuple((o, d + ex[o]) for o, d in T["port"]))
-def escreve(X, R, chiado, laco, fim, com_pcm, metades, aperto=0):
+def escreve(X, R, chiado, laco, fim, com_pcm, metades, aperto=0, brisa=0.):
     c = Chip(); ac = {}; por = collections.defaultdict(list)
     def em(q, f, pri=1):
         if q < fim: ac.setdefault(q, []).append((pri, f))
@@ -265,12 +298,12 @@ def escreve(X, R, chiado, laco, fim, com_pcm, metades, aperto=0):
         for x in chiado:
             m = min(fim, x.qf) - x.q
             if m <= 0: continue
-            t = (np.arange(m) + .5) * QUADRO; g = nivel(x, x.q + m, [1.], True) / x.h1 * np.minimum(1, t / max(ATAQUE[x.a1 & 15], .001)); j = slice(x.q, x.q + m); C_[j] = np.where(g > N_[j], x.ruido, C_[j]); N_[j] = np.sqrt(N_[j] ** 2 + g ** 2)
+            t = (np.arange(m) + .5) * QUADRO; g = nivel(x, x.q + m, [1.], True) / x.h1 * np.minimum(1, t / max(ATAQUE[x.a1 & 15], .001)); j = slice(x.q, x.q + m); C_[j] = np.where(g > N_[j], x.ruido, C_[j]); N_[j] = np.sqrt(N_[j] ** 2 + (g * (brisa or 1.)) ** 2)
         ant = pa = None; em(0, lambda: c.psg(0xE7), -1)
         for q in range(fim):
             z = max(0, min(15, round(20 * math.log10(3070 / max(18900 * N_[q], .01)) / 2))) if N_[q] > 0 else 15
             if C_[q]:
-                pe = max(1, min(1023, round(3579545 / 32 / (32000 / PERIODO[C_[q]]))))
+                pe = 4 if brisa else max(1, min(1023, round(3579545 / 32 / (32000 / PERIODO[C_[q]]))))      # brisa: o chiado mais rapido (28 kHz), quase todo agudo
                 if pe != pa or q == laco: em(q, lambda pe=pe: (c.psg(0xC0 | pe & 15), c.psg(pe >> 4))); pa = pe
             if z != ant or q == laco: em(q, lambda z=z: c.psg(0xF0 | z), 2); ant = z
     def inicio(presas=()):
@@ -282,6 +315,7 @@ def escreve(X, R, chiado, laco, fim, com_pcm, metades, aperto=0):
         for k in range(4): c.psg(0x9F | k << 5)
     em(0, inicio, -2)
     if laco > 0: em(laco, lambda: inicio(segura), -2)
+    if metades and laco > 0 and 2 not in segura: em(fim - 1, lambda: c.tecla(2, 0), 9)      # o canal 3 em metades solta a tecla um quadro antes da volta: a ferramenta joga fora a ordem que nao muda nada na 1a volta, e a nota que cai no ponto da repeticao nao batia de novo
     # a volta: as notas que ja vinham soando quando a repeticao comeca recomecam ali (senao faltariam na segunda passada)
     # o motor le ate 255 bytes por quadro: quando muitas notas comecam juntas, os retoques das outras esperam um quadro, e no aperto as notas mais fracas tambem
     if aperto:
@@ -295,8 +329,9 @@ def escreve(X, R, chiado, laco, fim, com_pcm, metades, aperto=0):
         c.q = q
         for _, f in sorted(ac[q], key=lambda a: a[0]): f()
     return c.saida
-def xgm(saida, laco, fim, pasta):
+def xgm(saida, laco, fim, pasta, justo=True):
     """VGM e depois a ferramenta do SGDK"""
+    fim -= justo                           # a ordem de voltar gasta um quadro do motor: sem isto cada repeticao durava 17 ms a mais que no SNES [CERTO: medido no sino, 29/12/2026]
     d = bytearray(b"\x67\x66\0" + struct.pack("<I", 256) + bytes([128]) * 256 + b"\x90\0\x02\0\x2A\x91\0\0\x01\0\x92\0" + struct.pack("<I", 13300)); pos = ant = 0
     for q in sorted(saida.keys() | {laco, fim}):
         e = (q - ant) * 735
@@ -319,25 +354,55 @@ def chaves(a):
     for x in X:
         if not x.ruido and x.t < f: x.a1, x.a2 = x.ads[0][1:]; r.add(som_de(x))
     return r
+def emenda(X, i, f, q0, q1):
+    """a nota que abre a repeticao cai uma fracao de quadro antes dela. Arredondada para o quadro anterior, so tocava na primeira volta (8 musicas perdiam o primeiro tempo inteiro); arredondada so de um lado, tocava duas vezes
+    seguidas. Aqui cada nota do comeco da repeticao toca uma vez por volta [CERTO: 29/12/2026]"""
+    fora = set()
+    for x in [x for x in X if abs(x.t - i) < 1.2 * QUADRO]:
+        y = min((y for y in X if y is not x and y.v == x.v and y.am == x.am and y.ruido == x.ruido and abs((y.t - f) - (x.t - i)) < QUADRO), key=lambda y: abs((y.t - f) - (x.t - i)), default=None)
+        if y is None or y.q >= q1:
+            if x.q < q0 and x.t > i - QUADRO: x.q = q0; x.qf = max(x.qf, q0 + 1)
+        elif x.q >= q0: fora.add(id(y))
+    return [x for x in X if id(x) not in fora]
 def poe(p): PART.update(p)
 def faz(a):
     n, P, NT, lim = a; X, i, f, tipo = pickle.load(open("%s/notas_%02d.pkl" % (NT, n), "rb")); X = [x for x in X if x.t < f]; [(setattr(x, "fim", min(x.fim, f + .5)), setattr(x, "qf", min(x.qf, round((f + .5) / QUADRO)))) for x in X]; prepara(X); q0, q1 = round(i / QUADRO), round(f / QUADRO)
-    X = [x for x in X if x.q < q1]; R, grava, chiado, c, G = reparte(X, lim); H = []; gr = [x for x in X if not x.ruido and som_de(x) in grava]
+    if tipo != "acaba" and q0 > 0 and n not in MAR: X = emenda(X, i, f, q0, q1)
+    X = [x for x in X if x.q < q1]; vt = [x for x in X if x.am in A.VENTO and not x.ruido]
+    if vt and sum(x.w for x in vt) < .005 * sum(x.w for x in X): X = [x for x in X if x.am not in A.VENTO or x.ruido]      # vento que mal se ouve atras da musica: gravado, ele tomaria um canal inteiro das notas
+    R, grava, chiado, c, G = reparte(X, lim, n in MAR); H = []; gr = [x for x in X if not x.ruido and som_de(x) in grava and not (n in MAR and mar(x))]
     so = os.environ.get("SO")               # conferencia: so estas vozes soam, com a mesma divisao de canais da musica inteira
     if so: so = {int(c) for c in so}; R = {id(x): R[id(x)] for x in X if id(x) in R and x.v in so}; gr = [x for x in gr if x.v in so]; chiado = [x for x in chiado if x.v in so]
     met = any(v in ("3a", "3b") for v in R.values()); D = "%s/m%02d" % (P, n); os.makedirs(D, exist_ok=True); 
-    for ap in range(5):
-        z = xgm(escreve([x for x in X if id(x) in R], R, chiado, q0, q1, bool(gr), met, ap), q0, q1, D)
+    if n in PURA:                         # musica inteira em ondas puras (aditiva.py): nada gravado
+        import aditiva; S_ = aditiva.escreve(X, Chip, q0, q1, CHEIO, BASE); z = xgm(S_, q0, q1, D); z = z if maior_quadro(z) <= 243 else xgm(S_, q0, q1, D, False); return n, z, [], q0, q1, 0., {"ondas puras": 100}, tipo
+    for ap, justo in ((a, b) for a in range(5) for b in (True, False)):      # justo = a volta no tempo certo; se o ultimo quadro (onde a ferramenta arruma o chip para a volta) nao couber, ela ganha um quadro so dela
+        z = xgm(escreve([x for x in X if id(x) in R], R, [x for x in X if x.ruido] if n in MAR else chiado, q0, q1, bool(gr) or n in MAR, met, ap, BRISA if n in MAR else 0.), q0, q1, D, justo)
         if maior_quadro(z) <= 243: break
+    cedo = lambda q: q if q == q0 else q - 1      # o som gravado leva um quadro para sair. So a batida que cai no ponto da repeticao fica nele: um quadro antes, so tocava na primeira volta [CERTO: medido na ROM em 29/12/2026]
     for x in gr:
-        g0 = float(x.vol[:4].max()); q_ = x.q
-        if len(x.vol) > 60 and g0 < .25 * x.vol.max():        # entra aos poucos (agua, vento): o som gravado nao muda de volume no meio; comeca quando ja se ouve, no nivel que mantem
-            g0 = float(np.percentile(x.vol, 70)); q_ = x.q + int(np.argmax(x.vol >= .35 * g0))
-        H.append(dict(q=max(0, q_ - 1), comp=[(lambda k: (k[0], k[1], k[3], 0, k[2]))(som_de(x))], sr=x.a2 & 31, solta=max(1, x.qf - q_) if x.fim - x.t < x.dura - .02 else 10 ** 6, dura=min(x.dura, 9.), voz=x.v, g=g0, E=x.E if x.eco and x.E["liga"] else None))
-    H += [dict(h, q=q0, solta=h["solta"] - (q0 - h["q"]) if h["solta"] < 10 ** 6 else 10 ** 6, dura=h["dura"] if h["dura"] > 8.9 else h["dura"] - (q0 - h["q"]) * QUADRO, E=None) for h in H if h["q"] < q0 - 2 and min(h["dura"] / QUADRO if h["dura"] < 8.9 else 1e9, h["solta"]) > q0 - h["q"] + 40]      # o som longo que cruza o comeco da repeticao toca de novo ali
+        base_ = dict(comp=[(lambda k: (k[0], k[1], k[3], 0, k[2]))(som_de(x))], sr=x.a2 & 31, voz=x.v); fim_ = x.fim - x.t < x.dura - .02; E_ = x.E if x.eco and x.E["liga"] else None
+        g0 = float(x.vol[:4].max()); q_ = x.q; v = x.vol
+        if x.am in A.VENTO and len(v) > 60 and v.max() > 1.4 * max(1e-9, float(np.percentile(v, 5))):      # vento que cresce e some: o som gravado nao muda de volume no meio, entao recomeca em cada degrau de 3 dB (e sopro, nao se ouve a emenda)
+            T_ = float(np.percentile(v, 97)); d = -20 * np.log10(np.maximum(v / T_, 1e-3)) / PASSO; niv = None; ini = 0; S_ = []
+            for i_, y_ in enumerate(d):
+                alvo_ = 9 if y_ > NIVEIS + .4 else int(min(NIVEIS - 1, max(0, round(y_))))
+                if niv is None: niv = alvo_
+                elif alvo_ != niv and i_ - ini >= 15 and (abs(y_ - niv) > .75 or alvo_ == 9): S_.append((ini, i_, niv)); ini, niv = i_, alvo_
+            S_.append((ini, len(v), niv))
+            for a_, b_, k_ in S_:
+                if k_ < 9: H.append(dict(base_, q=max(0, cedo(x.q + a_)), solta=max(1, b_ - a_) if b_ < len(v) or fim_ else 10 ** 6, dura=min(x.dura, 9.) if b_ == len(v) else 9., g=T_ * 10 ** (-k_ * PASSO / 20), E=E_ if b_ == len(v) else None))
+            continue
+        if len(v) > 60 and g0 < .25 * v.max():        # entra aos poucos (agua): comeca quando ja se ouve, no nivel que mantem
+            g0 = float(np.percentile(v, 70)); q_ = x.q + int(np.argmax(v >= .35 * g0))
+        H.append(dict(base_, q=max(0, cedo(q_)), solta=max(1, x.qf - q_) if fim_ else 10 ** 6, dura=min(x.dura, 9.), g=g0, E=E_))
+    if n in MAR:                          # o fundo anda solto das ondas: na repeticao ele fica de passo igual, para a volta emendar sem buraco nem recomeco
+        F_ = sorted(x.q for x in X if x.am == FUNDO and not x.ruido); a = max(q for q in F_ if q < q0); k = round((q1 - q0) / np.diff(F_).mean()); N_ = [(x.q, x.ruido, x.v) for x in X if x.ruido] + [(q, FUNDO, 5) for q in F_ if q <= a] + [(a + round((q1 - q0) * i / k), FUNDO, 5) for i in range(1, k + 1)]
+        H += [dict(q=max(0, q - 1), comp=[(1000 + c, 0, 0, 0, 15)], sr=0, solta=max(1, round(len(onda(c)) / 32000 / QUADRO)), dura=len(onda(c)) / 32000, voz=v, g=GANHO, E=None) for q, c, v in N_]
+    H += [dict(h, q=q0, solta=h["solta"] - (q0 - h["q"]) if h["solta"] < 10 ** 6 else 10 ** 6, dura=h["dura"] if h["dura"] > 8.9 else h["dura"] - (q0 - h["q"]) * QUADRO, E=None) for h in H if n not in MAR and h["q"] < q0 - 2 and min(h["dura"] / QUADRO if h["dura"] < 8.9 else 1e9, h["solta"]) > q0 - h["q"] + 40]      # o som longo que cruza o comeco da repeticao toca de novo ali
     H.sort(key=lambda h: h["q"])
     tot = sum(x.w for x in X) or 1; por = collections.Counter()
-    for x in X: por["gravado" if id(x) not in R and not x.ruido else "chiado" if x.ruido else {None: "PERDIDA"}.get(R.get(id(x)), "metade" if R[id(x)] in ("3a", "3b") else "quadrada" if str(R[id(x)])[0] == "p" else "cheio")] += x.w / tot
+    for x in X: por["gravado" if id(x) not in R and not x.ruido and not (n in MAR and mar(x)) else "ondas" if n in MAR and mar(x) else "chiado" if x.ruido else {None: "PERDIDA"}.get(R.get(id(x)), "metade" if R[id(x)] in ("3a", "3b") else "quadrada" if str(R[id(x)])[0] == "p" else "cheio")] += x.w / tot
     return n, z, H, q0, q1, c, {k: round(100 * v) for k, v in por.items()}, tipo
 def falta(a):
     n, NT = a; X, *_ = pickle.load(open("%s/notas_%02d.pkl" % (NT, n), "rb")); return {(x.am, ZONA(x.tom), m) for x in X if not x.ruido and x.am not in A.SEM_ALTURA for m in ("cheio", "meio_a", "meio_b")}
@@ -379,15 +444,21 @@ if __name__ == "__main__":
             meus = [(g, t) for g, t in us if min(15, round(20 * math.log10(gm / max(g, 1e-6)) / PASSO)) // NIVEIS == cop]
             if not meus: continue
             a0 = gm * 10 ** (-cop * NIVEIS * PASSO / 20); t = max(x[1] for x in meus); Y = []
-            rep_ = t > REPETE * 1.25 and all(not c[2] and A.brr(c[0])[1] for c in s); t = REPETE + .25 if rep_ else t
+            rep_ = t > REPETE * 1.25 and all(c[0] < 1000 and not c[2] and A.brr(c[0])[1] for c in s); t = REPETE + .25 if rep_ else t
+            v_ = volta_vento(s) if rep_ else 0      # vento (amostras.brr): se a volta do proprio SNES cabe, ela mesma, exata, sem emenda
+            if v_: t = 2 * v_ + .2
             for am, tom8, sr, db, ar in s:
+                if am >= 1000: Y.append(onda(am - 1000) * a0); continue
                 y = nota(am, 2 ** ((tom8 / 8 + A.dados(am)[0]) / 12) / 4096, 99, t, sr, a0 * 10 ** (-db / 20), 0, corta=False); Y.append(y * np.minimum(1, np.arange(len(y)) / 32000 / ATAQUE[ar]) if ar < 15 else y)
             y = np.zeros(max(map(len, Y)));
             for w in Y: y[:len(w)] += w
             if rep_:                      # tira o ataque (0,1 s) e emenda o fim no comeco
-                n1 = int(.1 * 32000); n2 = int(.15 * 32000); y = y[n1 - 0:]; n = len(y) - n2; w = np.linspace(0, np.pi / 2, n2); y = np.concatenate([y[:n2] * np.sin(w) + y[n:n + n2] * np.cos(w), y[n2:n]]); y3 = np.concatenate([y[-3200:], y, y[:3200]])
+                if v_: c = max(1, round(v_ * 13316.75 / 64)); k = round(c * 64 * 32000 / 13316.75); y = np.interp(np.arange(k) * v_ * 32000 / k + v_ * 32000, np.arange(len(y)), y)      # tamanho certo: multiplo de 64 pontos nossos
+                else: n1 = int(.1 * 32000); n2 = int(.15 * 32000); y = y[n1 - 0:]; n = len(y) - n2; w = np.linspace(0, np.pi / 2, n2); y = np.concatenate([y[:n2] * np.sin(w) + y[n:n + n2] * np.cos(w), y[n2:n]])
+                while v_ and len(y) < 3200: y = np.concatenate([y, y])
+                y3 = np.concatenate([y[-3200:], y, y[:3200]])
                 y = reduz(y3) * ESC; u = round(3200 * 13316.75 / 32000); y = y[u:u + int((len(y) - 2 * u) // 64) * 64]; b = bytes8(y, 1, alto=True); b = bytes((v + 128) & 255 for v in b); lugar[s, cop] = (len(banco), len(b), gm); banco += b; envo[s, cop] = 1; volta.add((s, cop)); continue
-            f = min(len(y), 64); y[-f:] *= np.linspace(1, 0, f); y = reduz(y) * ESC; k = np.nonzero(abs(y) > .6)[0]; y = y[:k.max() + 1 if len(k) else 256]; b = bytes8(y, 1, alto=True); b = bytes((v + 128) & 255 for v in b); lugar[s, cop] = (len(banco), len(b), gm); banco += b; envo[s, cop] = 1
+            f = min(len(y), 64); y[-f:] *= np.linspace(1, 0, f); y = reduz(y) * ESC; y = apara(y); b = bytes8(y, 1, alto=True); b = bytes((v + 128) & 255 for v in b); lugar[s, cop] = (len(banco), len(b), gm); banco += b; envo[s, cop] = 1
     pickle.dump(({k: v[1] for k, v in lugar.items()}, {n: collections.Counter(tuple(sorted(h["comp"], key=lambda c: c[3])) for q, k, h in rep[n][0] if h and "seco" not in h) for n in rep}), open(P + "/usobanco.pkl", "wb"))
     print("banco das %d musicas: %d sons, %d copias, %.0f KB" % (len(N), len(uso), len(lugar), len(banco) / 1024)); soma = 0
     for n, z, H, q0, q1, c, por, tipo in L:

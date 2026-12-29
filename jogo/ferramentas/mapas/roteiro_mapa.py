@@ -1,4 +1,5 @@
-"""Desmonta o roteiro de um mapa-mundi: python roteiro_mapa.py N -> texto. Seguindo os desvios; o que ninguem alcanca fica de fora."""
+"""Desmonta o roteiro de um mapa-mundi: python roteiro_mapa.py N -> texto. Seguindo os desvios; o que ninguem alcanca fica de fora.
+python roteiro_mapa.py sons -> os efeitos sonoros que os 8 roteiros pedem (som_gera.py usa)"""
 import sys,os; from onde import J,AQ; os.chdir(J)
 from mundo_rom import Mundo
 import re,pathlib
@@ -37,7 +38,9 @@ def desmonta(b,base=0x400,entradas=None):
             out[p]=(n,txt,L); fim=fim or n in("Halt","Halt2","End","Return"); p+=L
             if fim: break
     return out,alvo
-if __name__=="__main__":
+def sons(): return sorted({int(t[:2],16) for n in range(8) for c,t,_ in desmonta(Mundo(n).roteiro)[0].values() if c in("Cmd3B","Cmd3C")}-{255})      # C2:18C8 e C2:18D7: ordens 18 e 19 do som
+if __name__=="__main__" and sys.argv[1]=="sons": print(*sons())
+elif __name__=="__main__":
     n=int(sys.argv[1]); m=Mundo(n); b=m.roteiro; o,al=desmonta(b); print("mapa",n,"ficha",list(m.ficha),"roteiro",len(b),"bytes; lidos",sum(x[2] for x in o.values()),"comandos",len(o))
     ant=None
     for p in sorted(o):

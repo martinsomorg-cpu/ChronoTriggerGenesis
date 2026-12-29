@@ -5,7 +5,7 @@ import collections, json, os, pickle, shutil, subprocess, sys, time
 from pathlib import Path
 F = Path(__file__).resolve().parent; R = F.parent; M = F / "som"; sys.dont_write_bytecode = True; sys.path[:0] = [str(M), str(F)]
 O = Path(os.environ.get("CTMD_SOM", R / "out/som")); T = O / "parcial"; ESC = json.loads((M / "escolhas.json").read_text("utf8")); FIXO = dict(OPENBLAS_NUM_THREADS="1", OMP_NUM_THREADS="1", PYTHONDONTWRITEBYTECODE="1")
-ESTES = [k for k in os.environ if k in ("LIMITE_KB", "PRECO", "TROCA", "BATIDA", "DEGRAU", "MEIO", "USA_L", "SO", "SO_AMBIENTE", "AMBIENTES", "PRECO_EF", "SECA", "LONGA", "CAUDA", "GANHO", "MUSICA", "LACOS")]
+ESTES = [k for k in os.environ if k in ("LIMITE_KB", "PRECO", "TROCA", "BATIDA", "DEGRAU", "MEIO", "USA_L", "SO", "SO_AMBIENTE", "AMBIENTES", "PRECO_EF", "SECA", "LONGA", "CAUDA", "GANHO", "MUSICA", "LACOS", "MAR", "FUNDO", "CHIA", "SOPRO", "FORCA")]
 def roda(modulo, *a, **amb):
     e = {k: v for k, v in os.environ.items() if k not in ESTES} | FIXO | {k: str(v) for k, v in amb.items()}; r = subprocess.run([sys.executable, "-B", "-W", "ignore", str(M / f"{modulo}.py"), *map(str, a)], env=e, cwd=M, capture_output=True, text=True, encoding="utf8", errors="replace")
     if r.returncode: sys.exit(f"som_gera: {modulo} parou\n" + (r.stdout + r.stderr)[-1500:])
@@ -35,7 +35,7 @@ def junta_extras(A, B):                         # os arranjos a mais usam os son
             if u: h["dura"] = min(h["dura"], u[0]); h["g"] = min(h["g"], u[1]); h["solta"] = min(h["solta"], u[2])
     return A + B
 def musicas():
-    curtas(); m = ESC["receitas"]; L = {}; am = dict(AMBIENTES=T / "ambientes", SEMBUSCA=1, DEGRAU=ESC["DEGRAU"])
+    curtas(); m = ESC["receitas"]; L = {}; am = dict(AMBIENTES=T / "ambientes", SEMBUSCA=1, DEGRAU=ESC["DEGRAU"], MAR=tuple(ESC["mar"]["musicas"]), FUNDO=ESC["mar"]["fundo"], SO_AMBIENTE=tuple(int(n) for n in ESC["ambientes"]["musicas"]))
     for nome, r in m.items():
         p = T / f"m_{nome}"; roda("toca_md", p, O / "notas", *r["musicas"], SO_L=1, **am, **r["ajuste"]); L.update({l[0]: l for l in pickle.loads((p / "L.pkl").read_bytes())})
     x = set(ESC["extras"]); t = junta_extras([L[n] for n in sorted(L) if n not in x], [L[n] for n in sorted(L) if n in x]); (O / "musicas/L.pkl").write_bytes(pickle.dumps(t))
@@ -46,6 +46,7 @@ def usados():                                   # os efeitos que algum roteiro o
         try: L = Roteiro(Cena(c).roteiro).cmd.values()
         except Exception: continue
         U |= {i[1] for i in L if i[0] == 0xE8} | {i[2] for i in L if i[0] == 0xEC and i[1] in (0x18, 0x19)}
+    U |= {int(n) for n in subprocess.run([sys.executable, "-B", "roteiro_mapa.py", "sons"], cwd=F / "mapas", check=True, capture_output=True, text=True).stdout.split()}      # os dos roteiros dos 8 mapas-mundi (faltavam sete ate a 1.0.4)
     e = ESC["efeitos"]; return sorted({n for n in U if n != 255} | set(e["do_motor"]) | {n + 256 for n in luta | set(e["do_motor_na_luta"]) if n not in e["mudos"]})
 def efeitos():
     e = ESC["efeitos"]; p = O / "efeitos"; livro(p, e["degraus"]); N = usados(); roda("efeitos_md", p, *N, PRECO_EF=e["PRECO_EF"]); subprocess.run([sys.executable, "-B", "-c", f"import sys; sys.path[:0] = [{str(M)!r}, {str(F)!r}]; import efeitos_md; efeitos_md.escolhe({str(p)!r}, {e['preco_final']})"], check=True, capture_output=True, cwd=M)

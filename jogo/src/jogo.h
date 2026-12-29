@@ -226,7 +226,9 @@ u32 *fala_memoria(void);                    // as letras da caixa (8 KB): a bata
 
 // som.c
 void som_inicia(void);
-void toca_musica(u8 n);                     // numero da musica no original; 0 = para
+void toca_musica(u8 n);
+void toca_musica_roteiro(u8 n);             // a ordem EA: entra no volume que estiver valendo
+void volume_da_cena(void);
 void troca_musica(u8 n);                    // abaixa a que esta tocando e entra com a outra, como no original
 bool trocando(void);
 bool volume_andando(void);

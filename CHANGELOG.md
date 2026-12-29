@@ -2,6 +2,42 @@
 
 The version is in `jogo/src/versao.h`. The game shows it on the scene chooser (hold C while turning on) and on the error screen.
 
+## 1.0.5 (December 2026)
+
+**The names of the places are back on the world map.** On the SNES, when Crono stands at an entrance, the name of the place appears above him: "Crono's house", "Guardia Forest", "Zenan Bridge". Here nothing appeared, since version 1.0.
+
+- **What it was.** The rules of the map are translated from the game's own program, and the parts that draw are cut out, because the Mega Drive draws in its own way. One of these cuts was in the wrong place, and took with it the part that writes the name, one letter at a time. Now that part is translated too.
+- **A second mistake, hidden behind the first.** "Guardia Forest" came out as "Guardia Fores". The program that writes the letters thought that there was no more room, and there was. The names were also two dots too high. Both are right now.
+- **How we checked.** A robot stood at 201 entrances, in seven maps, and the right name appeared at all of them. It could not step on 12 others. We compared the width of 35 names with the SNES, and 34 are equal. The other one differs by one dot, because the saved game that we used on the SNES says "Krono".
+- **A scrambled map that you probably never saw.** If the game went to the world map while a dialogue box was open, the whole map came out scrambled. Only our test robot managed to do it, but it is fixed.
+
+**Crono's legs keep up with him in the crowd.** In the Fair, near many people, he still seemed to slide, even when walking.
+
+- **What it was.** Every step needs a new drawing of Crono, and it has to be sent to the video chip. Only a few drawings fit in each picture, so the people on screen took turns, and Crono waited in the same line as everybody else. His body moved on time, but his legs stayed in the old position. We measured it: he could wait up to 37 pictures, more than half a second.
+- **What changed.** Crono, and the two who follow him, now go first. In the same test, no wait was longer than 5 pictures. The other people gained too: a rule that made them wait made no sense in crowded places, and without it their average wait went from 10 pictures to 7.
+- **The cost.** Running around the Fair, the game now loses about 33 of every 660 pictures. It was 29 before.
+
+**The sound was looked at again, from the opening to the last song.** The camera flies over the sea to the Fair, before Crono's bedroom. In that scene you could hear a metallic whistle under the waves, a bell full of hiss, and fireworks that went "click". Each one led us to a mistake that was much bigger than the opening.
+
+- **The metallic whistle.** We copied the wind and the sea of the SNES in the wrong way. The original has four very short recordings for them, a few thousandths of a second each. When the chip of the SNES repeats a recording, it does not go back to the exact beginning: it goes on from where it is, and in these four each turn comes out different. That is what turns them into wind. We repeated one single turn, and a piece that short, repeated without a change, is a whistle. It had been like that since version 1.0, in 16 songs and 76 sound effects. All of them were made again.
+- **The bell.** It was a recording in 8 bits, and as the bell faded only the hiss was left. The notes of a bell are not like those of a flute or a piano, and our program for finding instruments did not know that. Now nothing in it is recorded: it is made only by the synthesizer, with 24 pure tones, on almost the same frequencies as the original, and it fades like the original. A faint buzz stays at the end of each ring: it comes from the chip of the first Mega Drive models.
+- **The first ring that got louder.** The new bell showed another mistake: its first ring grew when it should fade. The sound driver that we use, from the SGDK library, turned the music down in the wrong way, and some notes never faded while the volume was low. It could happen in any song playing below full volume. We changed one instruction. In 16 songs that we measured, half of the volume now lowers the sound by 6.3 decibels on average, and the right number is 6.
+- **More instruments closer to the original.** With what we learned from the bell, we looked for all the instruments again. Fourteen of them have new recipes, and each song was made in several ways, to keep the closest one.
+- **The beat that was missing.** In 35 songs, one or more notes fall exactly at the point where the song repeats. In most of them it is a drum or another recorded sound, and in eight it is also a note of the synthesizer. They played the first time, and never again. Now they play every time.
+- **The top of the sea.** The waves of the SNES are pure noise. The noise voice of the Mega Drive has too many low sounds, up to 18 decibels more, and that was the "radio" noise. Our recordings, on the other hand, have nothing above 6,600 Hz, and that sounded muffled. Now they work together: the recording makes the body of the wave, and the noise voice, very quiet, only the top.
+- **The fireworks.** The SNES game has two sets of sound effects, one for battles and one for the rest. Our recorded opening asked for the right number in the wrong set, so you heard a battle sound. The right one is a deep boom that uses an instrument of the song that is playing, and it was not even in the cartridge.
+  Now it is the right boom, a little quieter than on the SNES, because of the limit of the 8-bit sound of the Mega Drive.
+- **Nine sounds that were missing.** The fireworks made us look for other effects that the game asks for and that the cartridge did not have. There were nine: eight on the world maps and one in the menus. The game asked, and nothing played. Now all of them are there, and the build stops if one is ever missing again.
+- **How we checked.** A new program plays the 82 songs in the finished game and compares each one with the SNES. It has separate marks for "it whistles where the SNES blows" and "it hisses where the SNES sings", because an average hides both. On average, the difference to the SNES went from 5.76 to 5.50 (zero would be the same sound). That is a small step for the whole. It is a big one for some songs: 17 are clearly closer, and the best two went from 9.6 to 5.0 and from 10.9 to 7.3. Eight got a little worse.
+- **What is still a limit.** Drums, voices and some effects are still recordings in 8 bits at 13,300 samples per second, the same as in many games of the Mega Drive. They cannot be as clean as on the SNES. And four songs are still far from the original: they are in the [roadmap](ROADMAP.md).
+
+**Songs that should come in slowly now do.** In many scenes the game lowers the music, starts the next song in silence, and then raises the volume. Here every new song jumped straight to full volume, so these entrances were lost.
+
+- **What changed.** We asked the sound program of the SNES itself: a new song never changes the volume, and it is the arrival in a scene that brings it back to full. Now ours works in the same way.
+- **How we checked.** We visited 499 scenes with the old and the new version. No song went silent because of the change, and the six scenes where the volume is now lower are scenes where the game asks for it.
+
+We tested it in two emulators, Genesis Plus GX and BlastEm. We did not test it on a real console, and we did not play the whole story again.
+
 ## 1.0.4 (December 2026)
 
 **The game answers your buttons sooner.** Somebody who played v0.1 on video noticed a small delay between pressing a direction and seeing Crono walk, in his bedroom. We measured it beside the SNES, picture by picture, and there was one: on version 1.0.3 the movement appeared one TV picture later than on the SNES, 1/60 of a second.

@@ -75,7 +75,7 @@ It is a fair question: *"the SNES game has 4 MB. Why does yours have 15?"*
 
 **First, the SNES cartridge is packed very tightly.** It stores things small and *assembles* them while you play: the video chip mixes the layers, adds the light, turns the picture. The Mega Drive has no chip for that. Some of those results have to be stored already done, and that takes room.
 
-**Second, the sound alone passes 4 MB.** The SNES plays small recordings of instruments at any pitch, with echo, in a separate chip. For the Mega Drive we store the music as orders for its synthesizer, plus the recordings of drums and voices, plus the 346 sound effects. That is about 4.6 MB before the first drawing.
+**Second, the sound alone passes 4 MB.** The SNES plays small recordings of instruments at any pitch, with echo, in a separate chip. For the Mega Drive we store the music as orders for its synthesizer, plus the recordings of drums and voices, plus the 356 sound effects. That is about 4.6 MB before the first drawing.
 
 This is roughly where the 15 MB go:
 
@@ -270,20 +270,21 @@ The SNES plays *recordings* of instruments. The Mega Drive has an **FM synthesiz
 This is what happens to each of the 82 songs during the build:
 
 1. **We let the original play itself.** The sound program of the SNES game runs on your PC, in a simulation of its sound chip. While it plays, we write down everything: each note, when it starts and ends, pitch, volume, side and echo. Nothing is transcribed by ear.
-2. **We look for the instruments.** An FM voice has dozens of settings. For each instrument, at each pitch it plays, a program tries combinations and keeps the one whose sound is closest to the original recording.
+2. **We look for the instruments.** An FM voice has dozens of settings. For each instrument, at each pitch it plays, a program tries combinations and keeps the one whose sound is closest to the original recording. A bell is a special case: its tones follow no simple rule, so the one of the opening is built from 24 pure tones, one by one.
 3. **What FM does badly stays recorded.** Drums, voices and a few instruments are real recordings. Up to three play at the same time, each with its own volume.
 4. **We share out the voices.** The music has to fit in the voices of the console. A program tries the divisions and chooses the one that loses the least: cutting a loud note costs a lot, cutting the tail of a soft one costs little.
 5. **We imitate the echo.** The Mega Drive has none, so notes with echo die away more slowly, following the curve that the echo would have.
+6. **We listen to the result.** A program plays all the songs in the finished game, next to the SNES, and gives each one a mark. We made every song in five ways and kept the best one of each.
 
 On the console, a small program of ours runs on the sound processor (the Z80). It is a changed version of XGM2, the sound driver of SGDK, and it plays everything without slowing down the game.
 
 How good is it? We measured the 26 songs that v0.1 also had, inside the game, against the SNES: 17 are closer to the original now, 4 are the same and 5 are a little behind. It still sounds like a Mega Drive, and we like that.
 
-**In the files:** `jogo/ferramentas/som/spc.py` and `jogo/ferramentas/som/notas_rom.py` (play the original and write down the notes), `jogo/ferramentas/som/timbre_auto.py` (finds the instruments), `jogo/ferramentas/som/toca_md.py` (shares out the voices), `jogo/motor_som/` (the driver).
+**In the files:** `jogo/ferramentas/som/spc.py` and `jogo/ferramentas/som/notas_rom.py` (play the original and write down the notes), `jogo/ferramentas/som/timbre_auto.py` (finds the instruments), `jogo/ferramentas/som/senos.py` (looks for them again, by ear), `jogo/ferramentas/som/aditiva.py` (the bell), `jogo/ferramentas/som/toca_md.py` (shares out the voices), `jogo/motor_som/` (the driver).
 
 ## 15. Sound effects
 
-Swords, doors, cursors, thunder: there are 346, counting the ones that only exist in battle.
+Swords, doors, cursors, thunder: there are 356, counting the ones that only exist in battle.
 
 The exact sound of each effect is calculated from the ROM. Then the converter makes **several versions** of it: recorded in different ways, with or without the noise voice of the Mega Drive, or made only with simple tones. It compares each version with the original and keeps the closest one. Effects that never end, such as wind or an engine, have their repeating part found by the program, so that you do not hear the seam.
 

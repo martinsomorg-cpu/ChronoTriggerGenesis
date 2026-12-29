@@ -445,11 +445,18 @@ Arquivos: [`tela.c`](jogo/src/tela.c), [`rola.c`](jogo/src/rola.c), [`main.c`](j
 
 ## 5. Som
 
-Arquivos: [`spc.py`](jogo/ferramentas/som/spc.py), [`notas_rom.py`](jogo/ferramentas/som/notas_rom.py), [`timbre_auto.py`](jogo/ferramentas/som/timbre_auto.py), [`toca_md.py`](jogo/ferramentas/som/toca_md.py), [`efeitos_md.py`](jogo/ferramentas/som/efeitos_md.py), [`motor_som/`](jogo/motor_som/).
+Arquivos: [`spc.py`](jogo/ferramentas/som/spc.py), [`notas_rom.py`](jogo/ferramentas/som/notas_rom.py), [`timbre_auto.py`](jogo/ferramentas/som/timbre_auto.py), [`senos.py`](jogo/ferramentas/som/senos.py), [`aditiva.py`](jogo/ferramentas/som/aditiva.py), [`toca_md.py`](jogo/ferramentas/som/toca_md.py), [`efeitos_md.py`](jogo/ferramentas/som/efeitos_md.py), [`motor_som/`](jogo/motor_som/).
 
 **1. Deixar o original tocar.** O som do SNES é um programa para um processador próprio, o SPC700. O `spc.py` roda esse programa no PC e anota tudo o que ele manda ao chip de som: `(segundo, registrador, valor)`. Não é preciso entender como o jogo guarda as músicas. Dessa lista, o `notas_rom.py` monta cada nota: quando começa, quando é solta, que amostra, altura, volume de cada lado, envelope, eco.
 
+**Uma armadilha nas amostras.** A amostra do SNES vem comprimida em blocos, e cada bloco é aberto *a partir dos dois últimos valores do bloco anterior*. Quando a amostra chega ao fim e pula de volta para a repetição, o chip não recomeça: ele continua dos valores que tem. Em quase todas as amostras, a segunda volta sai igual à primeira. Em quatro deste jogo (104, 106, 107 e 108, o vento e o mar), cada volta sai diferente, e é isso que faz um sopro de vento com poucos milissegundos de dados. Abra uma vez só, repita aquele pedaço, e o que sai é um apito metálico. Esse foi o nosso erro até a versão 1.0.4. Agora o `dsp.py` e o `amostras.py` continuam abrindo até o estado se repetir. Se você fizer uma ferramenta de som do SNES, confira este ponto contra um emulador de verdade.
+
 **2. Procurar os instrumentos.** O YM2612 faz som com 4 osciladores que alteram uns aos outros, ligados de 8 jeitos. O `timbre_auto.py` pega uma amostra, toca na altura da nota e mede a força de cada harmônico até 9 kHz. Depois cria candidatos: 2.400 no começo, 45 gerações, ficando com os mais próximos, misturando e mudando um pouco. A distância é em decibéis, com o peso do ouvido, e conta metade do filtro do console: assim não fica estridente num emulador sem o filtro nem abafado no aparelho. A mesma amostra ganha um timbre diferente a cada 4 semitons, porque um piano não tem os mesmos harmônicos nas duas pontas.
+
+Dois tipos de instrumento escapam dessa busca, porque ela supõe que os tons de uma nota são 1, 2, 3... vezes a nota.
+
+- **`senos.py`** larga essa ideia. Ele parte da receita que já temos e de outra feita com quatro tons puros, muda as duas centenas de vezes e deixa o "ouvido" do item 7 decidir. Só fica com a nova quando ela é claramente mais parecida, no instrumento inteiro.
+- **`aditiva.py`** é para o sino da abertura. Os tons dele são cerca de 1,46, 2,17, 3,0, 3,95, 5,0 e 6,1 vezes a nota. A música tem só 4 notas e o chip tem 24 osciladores, então cada nota ganha 6 tons puros, cada um com o próprio volume e a própria queda. Os quatro osciladores de um canal só podem ficar em múltiplos inteiros de uma frequência, e por isso o programa procura o jeito de repartir os 24 tons que menos desafina: 1,4 centésimo de semitom, em média. Mais um detalhe, sobre o fim de cada batida. O conversor dos primeiros modelos do Mega Drive soma um pequeno degrau fixo a todo som que não é silêncio, então um canal muito baixinho sai mais alto do que se pediu, e com um zumbido. Medimos até 9 dB na cauda do sino. Por isso o programa calcula quanto o degrau vai somar e pede esse tanto a menos, e põe no mesmo canal os quatro tons que mais duram, para que os outros cinco possam calar cedo.
 
 **3. Os envelopes.** A velocidade com que uma nota morre no YM2612, em decibéis por segundo, para uma taxa `R` de 0 a 63, já com a altura:
 
@@ -461,11 +468,21 @@ Arquivos: [`spc.py`](jogo/ferramentas/som/spc.py), [`notas_rom.py`](jogo/ferrame
 
 **4. Quem toca o quê.** A música tem até 8 vozes e o chip tem 5 canais FM (o sexto cede o lugar ao som gravado), 3 ondas quadradas e um ruído. O `toca_md.py` percorre a música nota por nota, com os 40 melhores arranjos vivos. Cada coisa tem um preço: cortar uma nota que ainda soa, perder uma nota, trocar o instrumento de um canal, tocar num canal que a imita mal. O que mais sofre, por KB, vira gravação. A escolha é feita por instrumento, desde que caiba, para uma melodia não pular entre som gravado e sintetizado.
 
+O chiado dos dois consoles não é igual. O SNES manda para fora o registrador inteiro, de 15 bits, e isso tira os graves; o Mega Drive manda um bit só, que tem todos. Num prato de bateria ninguém nota. Nas duas músicas do mar, em que o chiado *é* a música, os graves saíam até 18 dB mais altos, e por isso ali cada onda é uma gravação (`MAR`, no `toca_md.py`). Uma gravação de 13.300 amostras por segundo acaba em 6.600 Hz, e o mar do SNES vai muito além disso; então o chiado do chip toca junto, bem baixinho e no ajuste mais agudo, só para completar o topo (`BRISA`).
+
+Um som gravado não consegue mudar de volume no meio. Um vento que cresce por 18 segundos entraria tarde e já alto, então ele recomeça a cada degrau de 3 dB. Num sopro de vento, ninguém ouve a emenda.
+
+**O ponto em que a música se repete** merece um teste próprio. O som gravado sai um quadro antes, para chegar na hora. Quando uma batida caía exatamente no ponto da repetição, ela ficava do lado errado e só tocava na primeira vez. O arredondamento faz o mesmo: a nota que começa uma fração de quadro antes desse ponto é da repetição, e, arredondada para o quadro anterior, ela se perde, em qualquer canal. Tínhamos os dois erros, em 35 músicas, e comparar os primeiros segundos de cada música nunca mostra. E a ordem de "voltar" custa um quadro: conte com ele, ou cada repetição fica 17 ms mais longa.
+
+**Se você usa o XGM2, olhe como ele baixa o volume do sintetizador.** O motor do SGDK 2.11 soma a atenuação ao nível total de cada oscilador, o que está certo, e também ao nível de sustentação, o que não está: no chip, esse nível é um ponto da curva da nota e não depende do volume. Com um instrumento que só começa a cair depois desse ponto, a nota tocada em volume baixo não cai nunca. Achamos isso porque a primeira batida do sino crescia quando devia sumir: com metade do volume ela saía 2,7 dB mais alta, e não 6 dB mais baixa. O conserto troca uma instrução e tem o mesmo tamanho e o mesmo tempo ([`motor_som.py`](jogo/ferramentas/motor_som.py), `updateSLRRFast`).
+
 **5. O eco.** O Mega Drive não tem. O volume da nota somado aos ecos dela é calculado para cada momento, e a nota no chip segue essa curva.
 
 **6. No console.** O motor é o XGM2, do SGDK, mudado por nós: 3 canais gravados a 13,3 kHz, agora cada um com o seu volume, por tabelas de 256 bytes. A mudança principal foi o relógio: uma amostra a cada 268,8 ciclos do Z80, com cada caminho do programa contado para levar o mesmo tempo. O original perdia de 31 a 40 amostras por segundo dentro do nosso jogo.
 
 **7. Os efeitos.** De cada um são feitas várias versões (três cortes da gravação, com e sem o ruído do chip, ondas quadradas) e comparadas com o som exato do SNES, em 40 faixas, a cada 10 milésimos de segundo. Fica a mais próxima. Nos efeitos sem fim, o programa procura o ponto em que o som melhor se repete.
+
+**8. Ouvir tudo de novo.** O [`juiz_ouvido.py`](jogo/testes/juiz_ouvido.py) toca as 82 músicas na ROM pronta e compara cada uma com o SNES. A média esconde justamente o que mais incomoda o ouvido, e por isso duas coisas têm número próprio: `tom` (o nosso apita onde o SNES sopra) e `chia` (o nosso chia onde o SNES canta). Com ele, os ajustes do conversor foram escolhidos num torneio: cada música foi feita de cinco jeitos, e ficou o mais parecido.
 
 ---
 

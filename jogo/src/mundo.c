@@ -545,7 +545,7 @@ static void desenha_um(const MrDesenho *d)
     if ((d->quadro >> 16) == 0x7E)          // o nome do lugar
     {
         u16 w = obra ? obra_larg : B_(0x234); u8 i;
-        for (i = 0; i < 3 && w; i++, x += 32, w = w > 32 ? w - 32 : 0) if (x > -32 && x < 256) CADEIA(0, x, y - 48, SPRITE_SIZE(4, 2), TILE_ATTR_FULL(PAL3, 1, 0, 0, T_NOME + (i << 3)))
+        for (i = 0; i < 3 && w; i++, x += 32, w = w > 32 ? w - 32 : 0) if (x > -32 && x < 256) CADEIA(0, x, y - 46, SPRITE_SIZE(4, 2), TILE_ATTR_FULL(PAL3, 1, 0, 0, T_NOME + (i << 3)))
         return;
     }
     if (rec_on == 3 && x < (s16)V->meio[0][y < 0 ? 0 : y > 223 ? 223 : y]) return;                 // quem o preto ja cobriu some

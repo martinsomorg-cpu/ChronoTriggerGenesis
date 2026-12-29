@@ -4,10 +4,11 @@ import sys, numpy as np; from functools import lru_cache
 PERIODO = [0, 2048, 1536, 1280, 1024, 768, 640, 512, 384, 320, 256, 192, 160, 128, 96, 80, 64, 48, 40, 32, 24, 20, 16, 12, 10, 8, 6, 5, 4, 3, 2, 1]; FS = 32000.
 u16 = lambda b, a: b[a] | b[a + 1] << 8; c8 = lambda v: v - 256 if v > 127 else v
 def brr(M, p, laco):
-    """(valores, comeco do laco ou None) da amostra que comeca em p na memoria M"""
-    out, a, b, fim, ini = [], 0, 0, False, p
-    while not fim and len(out) < 200000:
-        h = M[p]; desl, filtro, fim = h >> 4, h >> 2 & 3, h & 1
+    """(valores, comeco do laco ou None) da amostra que comeca em p na memoria M. O chip nao recomeca a conta na volta: ela segue dos dois ultimos valores. Quase sempre da a mesma onda, mas em quatro das
+    amostras fixas (4, 6, 7 e 8: vento, mar) cada volta sai diferente e o som e um sopro; repetir a primeira volta dava um apito metalico. Por isso segue ate a conta se repetir de verdade (ou 12 s)"""
+    out, a, b, visto = [], 0, 0, {}
+    while True:
+        h = M[p]; desl, filtro = h >> 4, h >> 2 & 3
         for d in M[p + 1:p + 9]:
             for x in (d >> 4, d & 15):
                 x = x - 16 if x > 7 else x; s = (x << desl) >> 1 if desl < 13 else (-2048 if x < 0 else 0)
@@ -16,7 +17,12 @@ def brr(M, p, laco):
                 elif filtro == 3: s += a * 2 + (-a * 13 >> 6) - b + (b * 3 >> 4)
                 s = max(-32768, min(32767, s)); s = (s * 2 + 32768 & 65535) - 32768; b, a = a, s >> 1; out.append(s / 2.)
         p += 9
-    return np.array(out), (laco - ini) // 9 * 16 if h & 2 else None
+        if not h & 1:
+            if len(out) > 200000: return np.array(out), None
+            continue
+        if not h & 2: return np.array(out), None
+        if (a, b) in visto or len(out) > 384000: return np.array(out), visto.get((a, b), 0)
+        visto[a, b] = len(out); p = laco
 def fonte(R, M, musica, srcn, _c={}):
     """a amostra do diretorio: 32 em diante = da musica (ROM); abaixo = as que ficam sempre na memoria"""
     k = (musica if srcn >= 32 else -1, srcn)

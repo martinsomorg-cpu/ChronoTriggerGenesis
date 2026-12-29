@@ -6,6 +6,7 @@
 #include "retoma.h"
 #include "som.h"
 
+static s16 la_agora = 255 << 7, la_quer = 255 << 7, la_passo;      // o volume que o SNES teria: o nosso (abaixo) tambem desce sozinho quando a musica para
 static s16 agora, quer, passo;              // volume * 128: atual, pedido e quanto muda por quadro
 void efeito_quadro(void);
 static void ef_quadro(void);
@@ -35,6 +36,7 @@ void som_inicia(void)
     SYS_setVBlankCallback(efeito_quadro);
 }
 
+static void cala_gravado(void);
 static void cala_chip(void)                 // solta todas as notas e faz cada uma morrer na hora: senao o resto delas volta a soar quando o volume sobe
 {
     u8 c, r;
@@ -78,7 +80,7 @@ void toca_musica(u8 n)                      // a mesma musica continua de uma ce
     {                                       // como no original, musica nova entra no volume cheio: uma descida que ainda corria nao passa para ela
         if (agora != 255 << 7 || quer != agora) volume_musica(0, 255);
         ef_solta();                         // musica nova cala o efeito que estiver soando (ordens 10, 11 e 14); a mesma musica e a ordem 0, nao [CERTO: medido no SNES com o efeito 136, 28/12/2026]
-        if (tocando || cauda) { XGM2_stop(); XGM2_stopPCM(SOUND_PCM_CH1); XGM2_stopPCM(SOUND_PCM_CH2); }      // parar a musica nao para o som gravado dela: o vento seguia por dentro da seguinte
+        if (tocando || cauda) { XGM2_stop(); cala_gravado(); }      // parar a musica nao para o som gravado dela: o vento seguia por dentro da seguinte
         cauda = FALSE; tocando = n; conta_idade = 0; vinheta_falta = musicas[n - 1].curta > SILENCIO_FIM ? musicas[n - 1].curta - SILENCIO_FIM : 0; arranjo_b = ramo = 0; volta_dela = n == guardada;
         espera_dados = n; espera_ate = vtimer + 14;
         for (j = 0; j < sizeof(demora) / 2; j++) if (demora[j][0] == n) espera_ate = vtimer + demora[j][1];
@@ -119,7 +121,7 @@ void toca_vinheta(u8 n)                     // a cena devolve a musica dela depo
 {
     if (n == tocando && !troca) return;
     guarda_musica(); troca = 0;
-    toca_musica(0); cauda = FALSE; XGM2_stop(); XGM2_stopPCM(SOUND_PCM_CH1); XGM2_stopPCM(SOUND_PCM_CH2);
+    toca_musica(0); cauda = FALSE; XGM2_stop(); cala_gravado();
     toca_musica(n);
 }
 
@@ -201,12 +203,31 @@ static u32 desce_ate;                       // quando a descida (ou subida) pedi
 bool volume_andando(void) { return desce_ate && (s32)(vtimer - desce_ate) < 0; }      // a porta 1 do motor deles: o comando ED espera
 void volume_musica(u8 tempo, u8 v)          // vai ate v (0 a 255); 2,2 quadros por degrau, medido no programa de som em todas as musicas
 {
+    la_quer = v << 7; la_passo = tempo ? (abs(la_quer - la_agora) / (tempo * 11 / 5 + 1)) + 1 : 0; if (!tempo) la_agora = la_quer;
     quer = v << 7;
     desce_ate = tempo && quer != agora ? vtimer + tempo * 11 / 5 : 0;
     passo = tempo ? (abs(quer - agora) / (tempo * 11 / 5 + 1)) + 1 : 0;
     if (!tempo) { agora = quer; aplica(v); }
 }
 
+
+// A ordem EA dos roteiros nao mexe no volume: a musica nova entra no que estiver valendo, e se ele vem subindo ela entra subindo. O jogo usa isso o tempo todo: baixa, toca a proxima em silencio e sobe
+// (EB 60 00, ED, EA 09, EB 80 FF). Ate a 1.0.4 toda musica entrava de uma vez no volume cheio [CERTO: medido no programa de som do SNES com a 18, 29/12/2026]
+void toca_musica_roteiro(u8 n)
+{
+    const s16 a = la_agora, q = la_quer, p = la_passo; const u32 d = desce_ate; const u8 antes = tocando;
+    toca_musica(n);
+    if (!n || (n == antes && !espera_dados)) return;
+    la_agora = agora = a; la_quer = quer = q; la_passo = passo = p; desce_ate = d;
+    if (a != 255 << 7) aplica(a >> 7);
+}
+
+// Ao entrar numa cena o SNES devolve o volume cheio, tenha ela musica propria ou nao (C0:1B5F) [CERTO]. O que ja vinha sumindo porque a musica parou segue sumindo
+void volume_da_cena(void)
+{
+    la_agora = la_quer = 255 << 7;
+    if (tocando && !cauda && !troca && (agora != 255 << 7 || quer != agora)) volume_musica(0, 255);
+}
 
 // Volume dos efeitos gravados: a tabela de degraus do motor dividida por 1, 2 ou 4, ou zerada (quadro_volume, la embaixo)
 static u8 ef_corta2;
@@ -260,6 +281,8 @@ static void ramo_quadro(void)
 static void som_passo(void)
 {
     static s16 dado; static u16 quando;     // ultimo volume mandado para o motor, e quando
+    if (la_agora < la_quer) { la_agora += la_passo; if (la_agora > la_quer || la_agora < 0) la_agora = la_quer; }
+    else if (la_agora > la_quer) { la_agora -= la_passo; if (la_agora < la_quer) la_agora = la_quer; }
     mistura_quadro();
     ef_quadro();                          // fora da interrupcao: o motor nao aceita duas ordens ao mesmo tempo
     if (vinheta_falta) vinheta_falta--;
@@ -279,7 +302,7 @@ static void som_passo(void)
             if (agora < 0) agora = 0;
             if (troca % 3 == 0) aplica(agora >> 7);        // mudar o volume toma 3 ms do motor: em todo quadro ele se atrasava e o som gravado estourava
         }
-        else if (troca == 60) { aplica(0); XGM2_stop(); XGM2_stopPCM(SOUND_PCM_CH1); XGM2_stopPCM(SOUND_PCM_CH2); }       // parar a musica nao para o som gravado dela
+        else if (troca == 60) { aplica(0); XGM2_stop(); cala_gravado(); }       // parar a musica nao para o som gravado dela
         else if (troca == 62) cala_chip();
         else if (troca == 63)
         {
@@ -292,7 +315,7 @@ static void som_passo(void)
     if (cauda)
     {
         agora -= (agora >> 4) + 1; quer = agora;
-        if (agora < 2 << 7) { agora = quer = 0; cauda = FALSE; aplica(0); XGM2_stop(); XGM2_stopPCM(SOUND_PCM_CH1); XGM2_stopPCM(SOUND_PCM_CH2); }
+        if (agora < 2 << 7) { agora = quer = 0; cauda = FALSE; aplica(0); XGM2_stop(); cala_gravado(); }
         else if ((agora >> 10) != (dado >> 10) && (u16)(vtimer - quando) >= 3) { aplica(agora >> 7); dado = agora; quando = vtimer; }
         return;
     }
@@ -399,6 +422,14 @@ static void pega(void)                      // o motor le os argumentos e zera o
 #define EF_DELE(alto) (((alto) & 0x7F) >= 0x38)      // endereco na vaga 7: e som de efeito, inteiro (bit 7 = 0) ou de meio tamanho (bit 7 = 1)
 #define EF_ESPERA(e) ((e)->meia >> 1 & 63)
 static void ef_pede(u32 onde, u16 tam, u8 modo, u8 marca) { vu8 *a = Z80RAM + 0x1DFC; const u16 d = onde >> 8; a[0] = d; a[1] = marca | d >> 8; a[2] = tam; a[3] = tam >> 8; Z80RAM[0x10B] = modo; Z80RAM[0x100] |= 4; }
+static void NO_INLINE cala_gravado(void)     // para os sons gravados da musica nos tres canais; o 3 so se nao estiver com um efeito. Ate a 1.0.4 o 3 ficava de fora, e um vento em volta nele seguia por baixo da musica seguinte
+{
+    vu8 *a = Z80RAM + 0x1DFC;
+    XGM2_stopPCM(SOUND_PCM_CH1); XGM2_stopPCM(SOUND_PCM_CH2);
+    pega();
+    if (!(Z80RAM[0x100] & 4) && Z80RAM[0x102] & 4 && !EF_DELE(Z80RAM[0x1F2])) { a[0] = a[1] = 0; Z80RAM[0x10B] = 0x1F; Z80RAM[0x100] |= 4; }
+    Z80_releaseBus();
+}
 static bool ef_cala(void)                   // so se o canal estiver com um efeito: o som da musica nao e com ele. TRUE = calou
 {
     vu8 *a = Z80RAM + 0x1DFC; bool r = FALSE;

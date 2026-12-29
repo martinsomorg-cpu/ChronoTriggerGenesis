@@ -11,6 +11,9 @@ def troca(nome,pares):
     p.write_text(s,encoding="latin-1",newline="\n"); return s
 # toda saida: vira o sinal na hora (XOR L, HL' = $4080)
 troca("drv_xgm2_pcm_mac.i80",[(r"(            LD      A, \(BC\)         ; read sample from buffer[^\n]*\n)",r"\1            XOR     L\n",7)])
+# com a musica abaixo do volume cheio o motor original baixava tambem o ponto em que a nota troca de queda (SL), e no chip esse ponto nao depende do volume: nota que so cai depois dele nao caia nunca, e crescia junto
+# com a subida do volume (o primeiro sino da abertura). CP tem o mesmo tamanho e o mesmo tempo do ADD, e nao mexe no valor
+troca("drv_xgm2_ym_mac.i80",[(r"            ADD     \(IY\+FM_STATE_OP_ATT\+off\)    ; A = SL \+ slot att\.    ","            CP      (IY+FM_STATE_OP_ATT+off)    ; SL sem o volume         ",1)])
 s=(D/"drv_xgm2.s80").read_text(encoding="latin-1"); i=s.index("; main loop is busy filling the PCM buffers"); j=s.index("; IDLE LOOP"); s=s[:i]+(A/"canal.i80").read_text(encoding="utf-8").replace("\nmain_loop  ","\n"+(A/"meio.i80").read_text(encoding="utf-8")+"\nmain_loop  ")+"\n"+s[j:]
 s=s.replace("PCM_VOL             EQU     VARS+$EF        ; projeto CTMD: 0 = som gravado no volume cheio","AVISO               EQU     $C4             ; projeto CTMD: diferente de 0 = ha um quadro da musica para fazer\nVOLUME_H            EQU     $16             ; projeto CTMD: tres tabelas de volume")
 for a,b in (("            LD      A, $80                  ; $80 = silent sample ($00-$FF = unsigned sample)","            XOR     A                       ; silencio (com sinal)"),("            LD      HL, YMPORT0             ; HL' point to YMPORT0","            LD      HL, YMPORT0+$80         ; HL' = espelho da porta: L = $80 vira o sinal")):

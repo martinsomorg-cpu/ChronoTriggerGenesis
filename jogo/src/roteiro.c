@@ -660,7 +660,7 @@ static u8 comando(Objeto *o)
 
         // som
         case 0xE8: efeito(a[0]); CEDE(2);
-        case 0xEA: luta_pede[1] = 0xFF; if (a[0] != 55 || cena->numero != 8) toca_musica(a[0]); CEDE(2);     // no Telepod da Feira o SNES segue com a 24 depois do EA 37 (gravado, 15/12); na 113 ele toca a 55 [CERTO: out/mt113_s.txt]
+        case 0xEA: luta_pede[1] = 0xFF; if (a[0] != 55 || cena->numero != 8) toca_musica_roteiro(a[0]); CEDE(2);     // no Telepod da Feira o SNES segue com a 24 depois do EA 37 (gravado, 15/12); na 113 ele toca a 55 [CERTO: out/mt113_s.txt]
         case 0xEB: volume_musica(a[0], a[1]); volume_efeitos(0, 255); CEDE(3);
         case 0xED: if (volume_andando()) return FALSE; CEDE(1);         // espera a descida do volume (C0:3CBC) [CERTO]
         case 0xEE: if (vinheta_tocando()) return FALSE; CEDE(1);         // espera a musica curta do EC 14 acabar (C0:3CC5) [CERTO]

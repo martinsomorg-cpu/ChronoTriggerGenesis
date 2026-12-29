@@ -1,6 +1,6 @@
 # Roadmap
 
-The whole game is ported. This page lists what still differs from the SNES game in version 1.0.4, and what could get better. Every item says what you see, where the code is, and which judge proves the fix. **small** = a good first change.
+The whole game is ported. This page lists what still differs from the SNES game in version 1.0.5, and what could get better. Every item says what you see, where the code is, and which judge proves the fix. **small** = a good first change.
 
 The whole list, scene by scene, is made from your ROM. Inside `jogo`, `python ferramentas\cobertura.py` writes `out\cobertura.txt`, and `python testes\judge.py` writes the score of the scenes you built. The paths in the tables start in `jogo` too.
 
@@ -44,7 +44,7 @@ The whole list, scene by scene, is made from your ROM. Inside `jogo`, `python fe
 | **The fog comes back 20 to 30 pictures early** after a spell. | the 14 scenes with fog and battles | `src/camada3.c` | `testes/juizes/juiz_golpes.py` |
 | **The night fair: floor and lamps.** The stones are slightly less blue than on the SNES, and a little under half of the lamps shine at half brightness. Lighting more of them needs more tiles than fit in video memory. | 80, 81 | `ferramentas/fino.py` (`mancha`, `acende`) | `testes/juizes/juiz_cenas.py` |
 | **Colors that turn another shade.** The orange floor turns brown, the pink sky turns purple, the green of the flowers in the mountains turns yellow, and the brown columns of the throne room turn gray. | 204, 301, 143, 206 | `ferramentas/refina.py` | `testes/juiz_imagem.py` |
-| **World maps.** Mode 7 rocks a little more yellow, blocks of 8 dots in some shadows, black squares where mountain meets sea in 600 A.D. | maps 1, 3 and 7 | `ferramentas/mapas/` | `testes/juizes/juiz_mapas.py` |
+| **World maps.** Mode 7 rocks a little more yellow, blocks of 8 dots in some shadows, black squares where mountain meets sea in 600 A.D. The names of the places are white and stay in front of the clouds; on the SNES they are light gray, and the clouds pass over them. | maps 1, 3 and 7 | `ferramentas/mapas/` | `testes/juizes/juiz_mapas.py` |
 
 ## Scenes to look at
 
@@ -66,6 +66,7 @@ What the judges accused when the whole game was measured, on version 1.0, by kin
 | **Black screen 0.7 to 1 second longer when entering** scenes 6, 8, 92 to 95 and 439. In 482 of the 496 scenes measured, the difference is at most 10 pictures. | `src/main.c` | `testes/mede_atraso.py` |
 | **In the heaviest scenes, the movement appears one picture (1/60 of a second) after the SNES.** The engine starts the next picture before the finished one is shown (`aperto`, in `main.c`): without that, these scenes stutter. The entrance of the Fair is one of them. | `src/main.c`, `src/tela.c` | none yet: compare the picture with and without the button, from the same saved state |
 | **The menu opens slower than on the SNES.** | `src/menu_tela.c` | `testes/juiz_menus.py` |
+| **Songs that are still far from the SNES**: 37, 50 and 55 (the judge gives them more than 10, and the average of the 82 songs is 5.5), and 53, a steady wind that plays about 12 decibels too quiet. In song 18, the bell of the opening, a faint buzz stays at the end of each ring. | `ferramentas/som/escolhas.json`, `toca_md.py` and `aditiva.py`, in the same folder | `testes/juiz_ouvido.py` |
 | **Pitch of a song changed by the script** (command `EC` 85, scene 178). Only the tempo changes. | `ferramentas/roteiros.py`, `src/som.c` | `ferramentas/cobertura.py` |
 | **Loading.** The SNES stays black longer, probably while it sends a song to its sound chip (scene 79, about 4 seconds). Here the song is already in the cartridge, so the next scene comes sooner. Not a defect. | | |
 

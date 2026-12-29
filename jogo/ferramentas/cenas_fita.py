@@ -26,14 +26,14 @@ TUNEL = [("tunel", 12720, 13600, [], [], dict(fonte="tunel", alto=1, obj=False))
 
 
 MUSICA, EFEITO, VOLUME = 1, 2, 3
-SONS = dict(                                        # ordens que o original manda ao chip de som, no mesmo quadro (as repetidas tambem); efeito + 256 = gravado la mesmo
+SONS = dict(                                        # ordens que o original manda ao chip de som, no mesmo quadro (as repetidas tambem); efeito + 256 = o do bloco da luta, que a demonstracao carrega. No voo o bloco e o comum: o 69 sao os fogos da Feira, com o instrumento 32 da musica 17
     demo=[(90, VOLUME, 255), (106, MUSICA, 48), (2144, VOLUME, 0x4000), (2166, MUSICA, 0), (2168, VOLUME, 255), (2170, MUSICA, 124)] + [(q, EFEITO, n) for q, n in (
         (2277, 186), (2747, 186), (2923, 255), (2939, 186), (3102, 135), (3144, 8), (3269, 255), (3948, 8), (4137, 333), (4295, 255), (4443, 186), (4644, 186),
         (5020, 154), (5454, 186), (5671, 186), (6546, 153), (6570, 154), (6703, 8), (6898, 341), (6919, 363), (6998, 364), (7094, 364), (7163, 364), (7304, 255),
         (7425, 186), (7663, 186), (7751, 140), (7777, 142), (7811, 10), (7819, 10), (7827, 10), (7851, 10), (7867, 140), (7875, 140), (7883, 10), (7891, 10),
         (7911, 140), (7931, 140), (7947, 140), (8278, 186), (8381, 186), (8717, 186), (8931, 255), (8957, 186), (9205, 186), (9237, 255), (9301, 186), (9541, 8),
         (9669, 370), (9804, 419), (9863, 373), (9896, 374), (10043, 255), (11024, 186), (11057, 255))] + [(11124, MUSICA, 0)],       # a musica acaba aqui; o que soa some como no original
-    voo=[(84, VOLUME, 255), (86, MUSICA, 17)] + [(q, EFEITO, 256 + 69) for q in (
+    voo=[(84, VOLUME, 255), (86, MUSICA, 17)] + [(q, EFEITO, 69) for q in (
         472, 495, 544, 560, 592, 600, 664, 688, 735, 752, 783, 791, 855, 880, 928, 944, 975, 984, 1047, 1072,
         1120, 1135, 1168, 1175, 1239, 1263, 1311, 1327, 1360, 1367, 1432, 1456, 1504, 1519, 1552, 1559, 1624)] + [(1600, VOLUME, 0x2000), (1640, MUSICA, 0)],
     tunel=[])

@@ -27,12 +27,13 @@ def envelope(n):
     return (0xFF, 0xE0) if n >= FIXA else (ROM[0x70C9C + 2 * n], ROM[0x70C9D + 2 * n])
 
 
-def brr(n):
-    """Amostra n da ROM (62 ao todo, e as fixas a partir de FIXA) -> (valores, comeco do laco; 0 = toca uma vez so)."""
+@lru_cache(None)
+def _brr(n):
     p = (ROM[0x70AEA + 3 * n] | ROM[0x70AEB + 3 * n] << 8 | (ROM[0x70AEC + 3 * n] - 0xC0) << 16) + 2 if n < FIXA else 0x740B6 + FIXAS[n - FIXA][0] - 0x4700
-    out, p1, p2, fim = [], 0, 0, False
-    while not fim:
-        h = ROM[p]; desl, filtro, fim = h >> 4, h >> 2 & 3, h & 1
+    ini, volta = p, p + (u16(0x70BA4 + 2 * n) if n < FIXA else FIXAS[n - FIXA][1] - FIXAS[n - FIXA][0]) // 9 * 9
+    out, p1, p2, visto = [], 0, 0, {}
+    while True:
+        h = ROM[p]; desl, filtro = h >> 4, h >> 2 & 3
         for b in ROM[p + 1:p + 9]:
             for x in (b >> 4, b & 15):
                 x = x - 16 if x > 7 else x
@@ -44,8 +45,20 @@ def brr(n):
                 p2, p1 = p1, s >> 1
                 out.append(s)
         p += 9
-    if n >= FIXA: return np.array(out, float), (FIXAS[n - FIXA][1] - FIXAS[n - FIXA][0]) // 9 * 16 if h & 2 else 0
-    return np.array(out, float), u16(0x70BA4 + 2 * n) // 9 * 16 if h & 2 else 0
+        if not h & 1: continue
+        if not h & 2: return np.array(out, float), 0
+        if not visto: fim, laco = len(out), (volta - ini) // 9 * 16
+        if (p1, p2) in visto or len(out) > 384000:
+            y = np.array(out, float); a, b = y[laco:fim], y[fim:2 * fim - laco]
+            return (y, visto.get((p1, p2), 0)) if len(b) == len(a) and np.abs(a - b).mean() > .2 * np.abs(a).mean() else (y[:fim], laco)      # volta que sai igual (quase todas): basta a primeira
+        visto[p1, p2] = len(out); p = volta
+
+
+def brr(n):
+    """Amostra n da ROM (62 ao todo, e as fixas a partir de FIXA) -> (valores, comeco do laco; 0 = toca uma vez so). O chip nao recomeca a conta na volta: segue dos dois ultimos valores. Em quatro das fixas
+    (104, 106, 107 e 108: vento, mar) cada volta sai diferente, e o som e um sopro; repetir so a primeira volta dava um apito metalico."""
+    x, laco = _brr(n)
+    return x.copy(), laco
 
 
 @lru_cache(None)

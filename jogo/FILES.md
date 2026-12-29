@@ -99,6 +99,7 @@ The data files next to the programs hold addresses, measures and choices made fo
 | `rom.py` | Leitor da ROM original do jogo de SNES (USA). So le a ROM; nao depende de nenhum arquivo extraido. |
 | `rom_confere.py` | Checks that jogo/dados_privados/rom.sfc is the ROM the tools expect: Chrono Trigger (SNES), USA, no copier header. |
 | `roteiros.py` | Traduz os roteiros da ROM para os comandos do jogo (src/roteiro.c). |
+| `som/aditiva.py` | Musica inteira em ondas puras (o sino da abertura): reparte os tons de verdade das notas pelos 24 osciladores do chip, cada um com o proprio volume e a propria queda. |
 | `som/amostra16.py` | Completa amostras.py: o instrumento 16 do programa de som (onda de pulso que ele mesmo desenha na memoria) e as amostras sem altura definida (batidas), que davam erro. |
 | `som/dsp.py` | O chip de som do SNES em conta: transforma a lista de registradores de spc.toca() no som de 32 kHz (amostras, envelope, chiado, modulacao, eco). Serve de fonte para os efeitos e de referencia para as |
 | `som/eco_snes.py` | Eco do SNES pela conta do proprio chip de som (registradores gravados na musica): quanto ele aumenta ou cancela cada nota, no tempo, e a cauda depois que ela acaba. |
@@ -110,6 +111,7 @@ The data files next to the programs hold addresses, measures and choices made fo
 | `som/musica_banco.py` | O banco unico de sons das musicas: junta, reparte, insere e reduz os sons gravados. |
 | `som/notas_rom.py` | Le uma musica (ou efeito) pelo programa de som do SNES e devolve as notas prontas: quando comeca, quando solta, amostra, altura, volume de cada lado, envelope, eco e chiado, tudo exato e sem tabela a |
 | `som/onde.py` | Onde estao a ROM do usuario e o conversor de partitura do SGDK. |
+| `som/senos.py` | Segunda busca de timbre, sem supor que os tons sao multiplos da nota: parte da receita atual e de quatro ondas puras, muda aos poucos e fica com a que o ouvido (efeitos_md.py) acha mais parecida. python senos.py PASTA_DAS_NOTAS -> atualiza timbres_auto.json |
 | `som/spc.py` | Roda o programa de som do proprio SNES (lido da ROM da pessoa) num SPC700 emulado e anota tudo o que ele manda ao chip de som. |
 | `som/timbre_auto.py` | Buscador de timbre do porter: para QUALQUER amostra do original, em cada altura em que ela toca, acha os 4 operadores do YM2612 que mais se parecem com ela. |
 | `som/toca_md.py` | Qualquer musica da ROM no chip de som do Mega Drive, sem tabela a mao: as notas exatas vem de notas_rom.py, os canais sao repartidos por conta, o timbre e o achado por timbre_auto.py e as batidas vao |
@@ -248,6 +250,7 @@ Some of them start from saved games made on the SNES (`referencia/saves`), which
 | `juiz_menus.py` | Menus e lojas: os mesmos botoes nos dois consoles, tela por tela, e a memoria do menu comparada no fim. |
 | `juiz_novo.py` | Jogo novo: modo de luta e nome do Crono, os mesmos botoes nos dois consoles. python testes/juiz_novo.py [s/m] -> out/juiz/novo.txt e novo.png (SNES / nosso) |
 | `juiz_oficina.py` | A oficina (C ao ligar escolhe a cena) e a tela de erro (versao, cena e endereco): python testes/juiz_oficina.py [rom.bin symbol.txt] [PASTA] -> duas fotos e o que passou |
+| `juiz_ouvido.py` | As 82 musicas da ROM contra o SNES, do jeito que se ouve, com nota propria para apito (tom) e chiado (chia): python testes/juiz_ouvido.py ROM.bin SIMB.txt PASTA segundos [musicas...] |
 | `juiz_pilha.py` | Ate onde a pilha do programa desce, em cada cena, nas lutas e no menu. Se passar do fim, o jogo trava mais tarde, em outro lugar. |
 | `juiz_pisca.py` | juiz_pisca.py PASTA : a area que pisca inteira no nosso e no SNES so brilha miudo (a cachoeira da 142: branca e cinza, a cada poucos quadros). |
 | `juiz_portas.py` | Juiz das portas que abrem sozinhas: em cada porta das cenas prontas, o lider chega por baixo nos dois consoles e o pedaco da porta e comparado. |

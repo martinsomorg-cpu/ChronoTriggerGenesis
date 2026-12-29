@@ -236,6 +236,7 @@ void liga_cortes(u8 liga)
     corte_fase = 9;
     VDP_setAutoInc(2);                      // a troca de cores no meio da tela conta com isso
     VDP_setHInterrupt(liga);
+    if (!liga && fundo_reg) { JANELA(FALSE); *(vu16 *)0xC00004 = 0x8400 | fundo_reg; }      // desligado com o feixe no meio da caixa de fala, o fundo e a janela ficavam nos enderecos dela: o mapa-mundi saia embaralhado
 }
 
 // ------------------------------------------------------------------ brilho (0 a 15, como no SNES)

@@ -73,7 +73,7 @@ static void entra(u8 luz)                   // luz 0 = fica no escuro
     entrada.dir = destino.dir;
     clareia(luz, 1);
     quadros_jogo = 0;
-    if (cena->musica != 255 && !mem[0x1ED]) toca_musica(cena->musica);     // 1ED: na demonstracao a cena nao troca a musica (C0:1B53)
+    if (!mem[0x1ED]) { volume_da_cena(); if (cena->musica != 255) toca_musica(cena->musica); }     // 1ED: na demonstracao a cena nao troca a musica (C0:1B53)
        // a musica do cabecalho da cena, na tela preta, antes dos roteiros (medido no SNES ao entrar na Feira) [CERTO]
     rola_limites();
     roteiros_inicia(); clareia(luz, 1);     // F0 na preparacao (205 e 206) nao vale: a luz da entrada vem depois dela [CERTO: SNES, 7E:0119 e 011B]

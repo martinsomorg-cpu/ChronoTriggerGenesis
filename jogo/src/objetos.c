@@ -741,10 +741,10 @@ void move_objetos(void)
 #define PRONTAS_MAX 640                     // palavras por tela dos quadros que ja vem prontos (a copia para o video para o processador)
 // Linhas de TV desde o comeco do quadro (de 262), medidas em 313 lugares: 698 atrasos na ROM de antes, com a gente pintada cena por cena; 709 assim
 #define PINTA_ATE 160                       // troca de cor que passaria daqui fica para o proximo quadro, ate ESPERA_Q vezes
-#define ESPERA_Q 4
+#define ESPERA_Q 4                          // na cena cheia (leve_modo) ninguem espera: o desenho ja tem mais de um quadro da TV, e a linha onde o feixe esta nao diz nada
 #define ANTES_FOLGA 170                     // pinta adiantado so se o quadro acabou antes disto
 #define ANTES_ATE 215                       // e so o que termina antes disto
-static u8 espera_q[8];
+static u8 espera_q[8]; extern u8 leve_modo;
 static u32 (*monta)[MONTA_TAM * 8];         // no pedaco livre do SGDK que so o Battle Mode e o mapa do mundo usam (eles o pedem de volta com objetos_solta)
 u8 ha_atras;                                // algum objeto desta cena ja ficou atras de tudo (8E 0x, roteiro.c): sem nenhum, nem procura
 void objetos_solta(void) { retoma_solta(); if (monta) MEM_free(monta); monta = NULL; }
@@ -1996,7 +1996,11 @@ pronta:
     { static u16 atr0; masc_feitos = atrasos != atr0 ? MASC_POR_QUADRO : 0; atr0 = atrasos; }     // o quadro anterior atrasou: so os recortes ja feitos
     if (++vez >= q) vez = 0;
     const bool luz = luz_ha(), direto = !luz && !circulo;
-    if (muda || !direto) for (i = 0, k = vez; i < q; i++, k = k + 1 < q ? k + 1 : 0)
+    // Quem o jogador leva (o lider e os dois que o seguem) troca de pose primeiro; os outros, em rodizio, no que sobra. Antes entravam todos no mesmo rodizio, e no meio de muita gente a perna do
+    // Crono esperava ate 37 imagens pela vez, com o corpo andando: parecia que ele deslizava [CERTO: medido na cena 5, 29/12/2026]
+    u8 grupo[3], n_grupo = 0;
+    if (muda && !em_batalha && !circulo) for (i = 0; i < q && n_grupo < 3; i++) { const u8 m = ordem[i]; if (m == lider) { grupo[n_grupo++] = grupo[0]; grupo[0] = i; } else if (m == seguidor[0] || m == seguidor[1]) grupo[n_grupo++] = i; }
+    if (muda || !direto) for (i = 0, k = n_grupo ? grupo[0] : vez; i < q + n_grupo; i++, k = i < n_grupo ? grupo[i] : i == n_grupo ? vez : k + 1 < q ? k + 1 : 0)
     {
         Objeto *o = (Objeto *)lo[k];
         const u16 *d;
@@ -2044,7 +2048,7 @@ pronta:
                 continue;
             }
             const Giro *const br = em_batalha ? giro_de(o) : NULL;       // o branco do alvo dura 3 quadros no SNES: espera um so
-            if (g > PINTA_ATE && espera_q[o->num & 7] < (br && E_MAT(br) ? 1 : ESPERA_Q)) { espera_q[o->num & 7]++; if (feitos || palavras) break; continue; }
+            if (g > PINTA_ATE && i >= n_grupo && !leve_modo && espera_q[o->num & 7] < (br && E_MAT(br) ? 1 : ESPERA_Q)) { espera_q[o->num & 7]++; if (feitos || palavras) break; continue; }
             espera_q[o->num & 7] = 0;
         }
         if (!o->troca)                      // quadro que ja vem pronto do cartucho

@@ -75,7 +75,7 @@ Então, para cada coisa que os chips do SNES fazem sozinhos, havia duas saídas:
 
 **Primeiro, o cartucho do SNES é muito bem compactado.** Ele guarda as coisas pequenas e *monta* enquanto você joga: o chip de vídeo mistura as camadas, soma a luz, gira a imagem. O Mega Drive não tem chip para isso. Parte desses resultados precisa ser guardada já pronta, e isso ocupa lugar.
 
-**Segundo, só o som já passa de 4 MB.** O SNES toca pequenas gravações de instrumentos em qualquer altura, com eco, num chip separado. Para o Mega Drive guardamos a música como ordens para o sintetizador dele, mais as gravações de bateria e vozes, mais os 346 efeitos sonoros. São uns 4,6 MB antes do primeiro desenho.
+**Segundo, só o som já passa de 4 MB.** O SNES toca pequenas gravações de instrumentos em qualquer altura, com eco, num chip separado. Para o Mega Drive guardamos a música como ordens para o sintetizador dele, mais as gravações de bateria e vozes, mais os 356 efeitos sonoros. São uns 4,6 MB antes do primeiro desenho.
 
 Mais ou menos para onde vão os 15 MB:
 
@@ -270,20 +270,21 @@ O SNES toca *gravações* de instrumentos. O Mega Drive tem um **sintetizador FM
 É isto que acontece com cada uma das 82 músicas durante a montagem:
 
 1. **Deixamos o original tocar sozinho.** O programa de som do jogo de SNES roda no seu PC, numa simulação do chip de som dele. Enquanto toca, anotamos tudo: cada nota, quando começa e termina, altura, volume, lado e eco. Nada é tirado de ouvido.
-2. **Procuramos os instrumentos.** Uma voz FM tem dezenas de ajustes. Para cada instrumento, em cada altura em que ele toca, um programa testa combinações e fica com a que soa mais perto da gravação original.
+2. **Procuramos os instrumentos.** Uma voz FM tem dezenas de ajustes. Para cada instrumento, em cada altura em que ele toca, um programa testa combinações e fica com a que soa mais perto da gravação original. O sino é um caso especial: os tons dele não seguem uma regra simples, e por isso o da abertura é montado com 24 tons puros, um por um.
 3. **O que o FM faz mal continua gravado.** Bateria, vozes e alguns instrumentos são gravações de verdade. Até três tocam ao mesmo tempo, cada uma com o próprio volume.
 4. **Repartimos as vozes.** A música tem de caber nas vozes do console. Um programa testa as divisões e escolhe a que perde menos: cortar uma nota forte custa caro, cortar o fim de uma nota fraca custa pouco.
 5. **Imitamos o eco.** O Mega Drive não tem, então as notas com eco somem mais devagar, seguindo a curva que o eco teria.
+6. **Ouvimos o resultado.** Um programa toca todas as músicas no jogo pronto, ao lado do SNES, e dá uma nota para cada uma. Fizemos cada música de cinco jeitos e ficamos com o melhor de cada.
 
 No console, um pequeno programa nosso roda no processador de som (o Z80). É uma versão modificada do XGM2, o motor de som do SGDK, e toca tudo sem deixar o jogo mais lento.
 
 Ficou bom? Medimos, dentro do jogo e contra o SNES, as 26 músicas que a v0.1 também tinha: 17 estão mais perto do original agora, 4 estão iguais e 5 ficaram um pouco atrás. Continua com cara de Mega Drive, e nós gostamos disso.
 
-**Nos arquivos:** `jogo/ferramentas/som/spc.py` e `jogo/ferramentas/som/notas_rom.py` (tocam o original e anotam as notas), `jogo/ferramentas/som/timbre_auto.py` (acha os instrumentos), `jogo/ferramentas/som/toca_md.py` (reparte as vozes), `jogo/motor_som/` (o motor de som).
+**Nos arquivos:** `jogo/ferramentas/som/spc.py` e `jogo/ferramentas/som/notas_rom.py` (tocam o original e anotam as notas), `jogo/ferramentas/som/timbre_auto.py` (acha os instrumentos), `jogo/ferramentas/som/senos.py` (procura de novo, pelo ouvido), `jogo/ferramentas/som/aditiva.py` (o sino), `jogo/ferramentas/som/toca_md.py` (reparte as vozes), `jogo/motor_som/` (o motor de som).
 
 ## 15. Efeitos sonoros
 
-Espadas, portas, cursores, trovões: são 346, contando os que só existem na batalha.
+Espadas, portas, cursores, trovões: são 356, contando os que só existem na batalha.
 
 O som exato de cada efeito é calculado a partir da ROM. Depois o conversor faz **várias versões** dele: gravado de jeitos diferentes, com ou sem a voz de chiado do Mega Drive, ou feito só com tons simples. Compara cada versão com o original e fica com a mais parecida. Nos efeitos que não acabam, como vento ou motor, o programa acha a parte que se repete, para você não ouvir a emenda.
 

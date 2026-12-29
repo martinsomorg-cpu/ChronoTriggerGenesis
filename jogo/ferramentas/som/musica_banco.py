@@ -239,6 +239,7 @@ def insere(xgm,ev,fim,laco):
         else:
             out.extend(d[p:p+n]); q+=f
         p+=n
+    poe()
     out.append(0xFF); out.extend((nova if nova is not None else 0xFFFFFF).to_bytes(3,"little")); falta=[z for z in porq if z not in feito and z<fim]
     out.extend(bytes(-len(out)%256)); cab=bytearray(x[:0x100]); cab[2:4]=b"\0\0"; cab[4:6]=(len(out)//256).to_bytes(2,"little"); cab[8:0x100]=b"\xff"*248
     return b"XGM2"+bytes(cab)+bytes(out)+psg,falta,q

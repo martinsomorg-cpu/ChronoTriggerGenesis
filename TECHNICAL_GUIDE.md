@@ -445,11 +445,18 @@ Files: [`tela.c`](jogo/src/tela.c), [`rola.c`](jogo/src/rola.c), [`main.c`](jogo
 
 ## 5. Sound
 
-Files: [`spc.py`](jogo/ferramentas/som/spc.py), [`notas_rom.py`](jogo/ferramentas/som/notas_rom.py), [`timbre_auto.py`](jogo/ferramentas/som/timbre_auto.py), [`toca_md.py`](jogo/ferramentas/som/toca_md.py), [`efeitos_md.py`](jogo/ferramentas/som/efeitos_md.py), [`motor_som/`](jogo/motor_som/).
+Files: [`spc.py`](jogo/ferramentas/som/spc.py), [`notas_rom.py`](jogo/ferramentas/som/notas_rom.py), [`timbre_auto.py`](jogo/ferramentas/som/timbre_auto.py), [`senos.py`](jogo/ferramentas/som/senos.py), [`aditiva.py`](jogo/ferramentas/som/aditiva.py), [`toca_md.py`](jogo/ferramentas/som/toca_md.py), [`efeitos_md.py`](jogo/ferramentas/som/efeitos_md.py), [`motor_som/`](jogo/motor_som/).
 
 **1. Let the original play.** The sound of the SNES is a program for its own processor, the SPC700. `spc.py` runs that program on the PC and writes down everything it sends to the sound chip: `(second, register, value)`. There is no need to understand how the game stores its music. From this list, `notas_rom.py` puts each note together: when it begins, when it is released, which sample, pitch, volume of each side, envelope, echo.
 
+**A trap in the samples.** A SNES sample is packed in blocks, and each block is unpacked *from the last two values of the previous one*. When a sample reaches its end and jumps back to the loop, the chip does not begin again: it goes on from the values it has. In almost every sample the second loop comes out equal to the first. In four of this game (104, 106, 107 and 108, the wind and the sea) every loop comes out different, and that is what makes a breath of wind out of a few milliseconds of data. Unpack them once, repeat that piece, and you get a metallic whistle. That was our mistake until version 1.0.4. Now `dsp.py` and `amostras.py` keep unpacking until the state repeats. If you write a SNES sound tool, check this one against a real emulator.
+
 **2. Look for the instruments.** The YM2612 makes sound with 4 oscillators that change one another, connected in 8 ways. `timbre_auto.py` takes a sample, plays it at the pitch of the note, and measures the strength of each harmonic up to 9 kHz. Then it breeds candidates: 2,400 at first, 45 generations, keeping the closest ones, mixing and changing them a little. The distance is in decibels, weighted by how the ear hears, and it counts half of the filter of the console: that way it does not sound shrill in an emulator without the filter, nor muffled on a console. The same sample gets a different sound every 4 semitones, because a piano does not have the same harmonics at both ends.
+
+Two kinds of instrument escape from that search, because it assumes that the tones of a note are 1, 2, 3... times the note.
+
+- **`senos.py`** drops that idea. It starts from the recipe we have and from another made of four pure tones, changes them hundreds of times, and lets the "ear" of item 7 decide. It keeps the new one only when it is clearly closer, in the whole instrument.
+- **`aditiva.py`** is for the bell of the opening. Its tones are about 1.46, 2.17, 3.0, 3.95, 5.0 and 6.1 times the note. The song has only 4 notes and the chip has 24 oscillators, so each note gets 6 pure tones, each with its own volume and its own fall. The four oscillators of a channel can only be at whole multiples of one frequency, so the program searches for the way to share the 24 tones that goes least out of tune: 1.4 hundredths of a semitone on average. One more detail, about the end of each ring. The converter of the first Mega Drive models adds a small fixed step to every sound that is not silent, so a very quiet channel comes out louder than asked, and with a buzz. We measured up to 9 dB in the tail of the bell. So the program calculates how much the step will add and asks for that much less, and it puts the four tones that last longest in the same channel, so that the other five can go silent early.
 
 **3. The envelopes.** The speed at which a note dies in the YM2612, in decibels per second, for a rate `R` from 0 to 63, already with the pitch:
 
@@ -461,11 +468,21 @@ Files: [`spc.py`](jogo/ferramentas/som/spc.py), [`notas_rom.py`](jogo/ferramenta
 
 **4. Who plays what.** The music has up to 8 voices and the chip has 5 FM channels (the sixth gives its place to the recorded sound), 3 square waves and a noise. `toca_md.py` goes through the song note by note, keeping the 40 best arrangements alive. Each thing has a price: cutting a note that is still sounding, losing a note, changing the instrument of a channel, playing in a channel that imitates it badly. What suffers most, per KB, becomes a recording. The choice is made by instrument, as long as it fits, so that a melody does not jump between a recorded and a synthesized sound.
 
+The noise of the two consoles is not the same. The SNES sends out the whole 15-bit register, and that takes away the low sounds; the Mega Drive sends one bit, which has all of them. In a cymbal nobody notices. In the two songs of the sea, where the noise *is* the song, the low sounds were up to 18 dB too loud, so there each wave is a recording (`MAR`, in `toca_md.py`). A recording at 13,300 samples per second ends at 6,600 Hz, and the sea of the SNES goes far above that, so the noise of the chip plays along, very quiet and at its highest setting, only to fill the top (`BRISA`).
+
+A recorded sound cannot change its volume in the middle. A wind that grows for 18 seconds would come in late and already loud, so it starts again at each step of 3 dB. In a breath of wind, nobody hears the seam.
+
+**The point where the song repeats** deserves a test of its own. A recorded sound leaves one picture early, to arrive on time. When a beat was exactly at the point of the repetition, it stayed on the wrong side of it, and played only the first time. Rounding does the same: a note that begins a fraction of a picture before that point belongs to the repetition, and if it is rounded to the picture before, it is lost, on any channel. We had both mistakes, in 35 songs, and a comparison of the first seconds of each song never sees them. And the command "go back" costs one picture: count it, or each repetition gets 17 ms longer.
+
+**If you use XGM2, look at how it lowers the volume of the synthesizer.** The driver of SGDK 2.11 adds the attenuation to the total level of each oscillator, which is right, and also to its sustain level, which is not: in the chip, the sustain level is a point of the envelope and does not depend on the volume. With an instrument that only starts to fall after that point, a note played at low volume never falls. We found it because the first ring of the bell got louder when it should fade: at half volume it came out 2.7 dB louder, and not 6 dB lower. The fix changes one instruction and has the same size and the same time ([`motor_som.py`](jogo/ferramentas/motor_som.py), `updateSLRRFast`).
+
 **5. The echo.** The Mega Drive has none. The volume of the note plus its echoes is calculated for each moment, and the note on the chip follows that curve.
 
 **6. On the console.** The driver is XGM2, from SGDK, changed by us: 3 recorded channels at 13.3 kHz, now with a volume each, through tables of 256 bytes. The main change was the clock: one sample every 268.8 cycles of the Z80, with each path of the program counted to take the same time. The original lost 31 to 40 samples per second inside our game.
 
 **7. Effects.** For each one, several versions are made (three cuts of the recording, with and without the noise of the chip, square waves) and compared with the exact sound of the SNES, in 40 bands, every 10 thousandths of a second. The closest one stays. For effects without an end, the program looks for the point where the sound repeats itself best.
+
+**8. Listen to everything again.** [`juiz_ouvido.py`](jogo/testes/juiz_ouvido.py) plays the 82 songs in the finished ROM and compares each one with the SNES. An average hides exactly what bothers the ear most, so two things have their own number: `tom` (we whistle where the SNES blows) and `chia` (we hiss where the SNES sings). With it, the converter's settings were chosen by a tournament: every song was made in five ways, and the closest one stayed.
 
 ---
 
