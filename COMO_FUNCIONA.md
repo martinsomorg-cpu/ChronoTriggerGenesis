@@ -394,7 +394,7 @@ O [CONTINUING.md](CONTINUING.md) (em inglês) vai mais fundo, e o [`jogo/FILES.m
 
 **O jogo inteiro está aí?** Todas as cenas, batalhas, mapas, músicas e roteiros da ROM foram convertidos. Ninguém jogou a história inteira, do começo ao fim, de uma vez só ainda. Então você pode achar algo que nós não vimos.
 
-**Foi feito com IA?** Sim, com o Claude Code, um agente de programação com IA, dirigido e testado por uma pessoa. O README também diz isso.
+**Foi feito com IA?** O jogo, não: a história, os desenhos e as músicas são os originais, lidos da sua ROM e traduzidos. O programa que traduz, sim: o motor e as ferramentas foram escritos com o Claude Code, um agente de programação com IA, dirigido e testado por uma pessoa. Na hora de montar a ROM, nenhuma IA roda: são programas comuns, que seguem regras fixas. O README tem [uma tabela com a origem de cada parte](README.md#is-this-an-ai-game), em inglês.
 
 ## 22. Portas abertas: o que isto ensina para outros ports
 

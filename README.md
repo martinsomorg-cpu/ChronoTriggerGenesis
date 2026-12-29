@@ -27,6 +27,20 @@ It is **not an emulator**: it is a program made for the Mega Drive. The tools he
 
 ▶️ **[Watch version 1.0 side by side with the SNES on YouTube](https://youtu.be/_79x4oW19zw)**
 
+## Is this an "AI game"?
+
+No. The game is the original *Chrono Trigger*, made by people in 1995. What was built here is the program that translates it to the Mega Drive.
+
+| Part | Where it comes from |
+| --- | --- |
+| Story, texts, maps, characters and drawings | your own SNES ROM, converted to what the Mega Drive can show |
+| Songs | the original notes, played by the sound chips of the Mega Drive, with instruments chosen by a program to sound close to the original ones. Drums, voices and a few instruments are recordings of the original sounds |
+| Rules of the battles, the menus, the world maps and the bike race | the original machine code, translated by program |
+| The engine, the translator and the other tools | code written for this project with Claude Code, an AI programming tool, directed and tested by a person |
+| What runs when you build the ROM | ordinary programs that follow fixed rules. No AI runs on your computer |
+
+So AI was used here as a programming tool. It did not draw the art, compose the music or write the story. All the code is open, and [HOW_IT_WORKS.md](HOW_IT_WORKS.md) tells what each part does.
+
 ## Why does this exist?
 
 Out of pure curiosity.

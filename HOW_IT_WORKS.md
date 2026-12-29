@@ -394,7 +394,7 @@ The names of the files and the comments are in Portuguese, the language of the a
 
 **Is the whole game there?** Every scene, battle, map, song and script of the ROM was converted. Nobody has played the whole story from start to end in one go yet, so you may find something that we did not see.
 
-**Was it made with AI?** Yes, with Claude Code, an AI coding agent, directed and tested by a person. The README says so too.
+**Was it made with AI?** The game, no: the story, the drawings and the songs are the original ones, read from your ROM and translated. The program that translates them, yes: the engine and the tools were written with Claude Code, an AI coding agent, directed and tested by a person. When you build the ROM, no AI runs: they are ordinary programs that follow fixed rules. The README has [a table with where each part comes from](README.md#is-this-an-ai-game).
 
 ## 22. Opening doors: what this teaches for other ports
 
