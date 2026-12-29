@@ -8,7 +8,19 @@ It is **not an emulator**: it is a program made for the Mega Drive. The tools he
 
 ▶️ **[Watch version 1.0 side by side with the SNES on YouTube](https://youtu.be/_79x4oW19zw)**
 
-**Where do you want to go?**
+## Why does this exist?
+
+Out of pure curiosity.
+
+The SNES version of *Chrono Trigger* is perfect. It never needed a Mega Drive version, and this one is not here to replace it or to beat it. If you want the game at its best, play the original.
+
+But I have been a fan of *Chrono Trigger* and of the Mega Drive since I was a kid, and one question never left my head: **"what would Chrono be like on the Mega Drive?"** The console never got the game, so I decided to find out.
+
+And yes, it is the "wrong" direction, which is what makes it fun: taking a game built around everything the SNES does best to an older console, with fewer colors, no transparency, no Mode 7 and a completely different sound chip. The Mega Drive has the faster processor, and here it has to do by itself a lot of what the SNES leaves to its special chips. Some things look and sound different, and some are simply not as good as the original. Seeing how close it could get was the whole point, and [HOW_IT_WORKS.md](HOW_IT_WORKS.md) tells how each part was done.
+
+If you ever asked yourself the same question, this is for you. Have fun!
+
+## Where do you want to go?
 
 | I want to... | Go to |
 | --- | --- |
@@ -157,4 +169,4 @@ The source code is MIT-licensed. It does not cover the game, the ROM or anything
 
 ---
 
-Em português: port nativo do *Chrono Trigger* (SNES) para o Mega Drive, o jogo inteiro, com o conversor, o motor e os conferidores que montam a ROM no seu PC a partir da sua própria cópia. O motor e as ferramentas não trazem nada do jogo. Para jogar, comece por [COMO_USAR.md](COMO_USAR.md). Para entender como cada coisa foi feita, em linguagem simples, leia [COMO_FUNCIONA.md](COMO_FUNCIONA.md).
+Em português: a versão de SNES é perfeita e não precisava de outra. Isto nasceu da curiosidade de um fã de *Chrono Trigger* e de Mega Drive desde pequeno: "como seria o Chrono no Mega?". É um port nativo, o jogo inteiro, com o conversor, o motor e os conferidores que montam a ROM no seu PC a partir da sua própria cópia. O motor e as ferramentas não trazem nada do jogo. Para jogar, comece por [COMO_USAR.md](COMO_USAR.md). Para entender como cada coisa foi feita, em linguagem simples, leia [COMO_FUNCIONA.md](COMO_FUNCIONA.md).
