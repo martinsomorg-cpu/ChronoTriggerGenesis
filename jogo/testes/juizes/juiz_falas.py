@@ -3,7 +3,7 @@ python juiz_falas.py PASTA rom.bin symbol.txt [cenas]    (precisa de historia.bi
 Injeta o mesmo comando de fala nos dois; texto = pontos claros da caixa; tempo = quadros ate a ultima letra de cada pagina."""
 import os, sys, json, subprocess, time, re, ctypes as C
 from pathlib import Path
-J = Path(os.environ.setdefault("CTMD_J", str(Path(sys.argv[2]).resolve().parent.parent) if len(sys.argv) > 2 and sys.argv[2].endswith(".bin") and (Path(sys.argv[2]).resolve().parent.parent / "testes").is_dir() else str(__import__('pathlib').Path(__file__).resolve().parents[2])));      # a pasta da ROM medida: a lista de cenas tem de ser a dela (26/12/2026: vinha sempre da auditoria e acusava cenas que a ROM nao tem)
+J = Path(os.environ.setdefault("CTMD_J", str(Path(sys.argv[2]).resolve().parent.parent) if len(sys.argv) > 2 and sys.argv[2].endswith(".bin") and (Path(sys.argv[2]).resolve().parent.parent / "testes").is_dir() else str(__import__('pathlib').Path(__file__).resolve().parents[2])));      # a pasta da ROM medida: a lista de cenas tem de ser a dela
 sys.dont_write_bytecode = True; sys.path[:0] = [str(J / "ferramentas"), str(J / "testes")]
 HEROIS = ["Crono", "Marle", "Lucca", "Robo", "Frog", "Ayla", "Magus"]; letra = lambda c: ord(c) - 65 + 0xA0 if c < "a" else ord(c) - 97 + 0xBA
 def usadas(n):

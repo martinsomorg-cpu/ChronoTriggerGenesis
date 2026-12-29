@@ -4,7 +4,7 @@ Entra direto na cena nos dois, com a mesma memoria da historia, espera, tira 6 f
 cor = celulas com cor media longe do SNES (mais de 40 de 255); desenho = celulas com detalhe que nao bate; gente = cor nas celulas cobertas por personagens."""
 import os, sys, subprocess, json, time
 from pathlib import Path
-J = Path(os.environ.setdefault("CTMD_J", str(Path(sys.argv[2]).resolve().parent.parent) if len(sys.argv) > 2 and sys.argv[2].endswith(".bin") and (Path(sys.argv[2]).resolve().parent.parent / "testes").is_dir() else str(__import__('pathlib').Path(__file__).resolve().parents[2])));      # a pasta da ROM medida: a lista de cenas tem de ser a dela (26/12/2026: vinha sempre da auditoria e acusava cenas que a ROM nao tem)
+J = Path(os.environ.setdefault("CTMD_J", str(Path(sys.argv[2]).resolve().parent.parent) if len(sys.argv) > 2 and sys.argv[2].endswith(".bin") and (Path(sys.argv[2]).resolve().parent.parent / "testes").is_dir() else str(__import__('pathlib').Path(__file__).resolve().parents[2])));      # a pasta da ROM medida: a lista de cenas tem de ser a dela
 sys.dont_write_bytecode = True; sys.path.insert(0, str(J / "ferramentas"))
 PONTOS = 5; ESPERA = 150; FOTOS = 6; PASSO = 16
 if sys.argv[1] == "s":
@@ -74,7 +74,7 @@ if __name__ == "__main__":
     from cenas_feitas import GRUPOS
     from rom import ROM, CENAS, Cena
     T = []; ENT = {}
-    if os.environ.get("ENTRADAS"):          # ENTRADAS=1 (Auditoria, 27/12): primeiro os lugares por onde o jogo entra na cena de verdade (portas do mapa e comandos DC a E1 dos roteiros), do mais usado ao menos usado; depois os do chao
+    if os.environ.get("ENTRADAS"):          # ENTRADAS=1: primeiro os lugares por onde o jogo entra na cena de verdade (portas do mapa e comandos DC a E1 dos roteiros), do mais usado ao menos usado; depois os do chao
         from rom import Roteiro, SAIDAS
         from collections import Counter
         w = lambda a: ROM[a] | ROM[a + 1] << 8; E = {}

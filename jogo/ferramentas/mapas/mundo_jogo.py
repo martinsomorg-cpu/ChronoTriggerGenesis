@@ -1,7 +1,7 @@
 """Tudo que o mapa-mundi do jogo precisa -> JOGO/out/mundo/*.bin, JOGO/src/mundo_dados.s e .h, JOGO/src/mundo_rom.s (saem da ROM do jogo: nao publicar)
 uso: python mundo_jogo.py [pasta do jogo]"""
 import pickle, os,sys
-JG=os.path.abspath(sys.argv[1] if len(sys.argv)>1 else os.path.dirname(__file__)+"/../../jogo_mundo").replace("\\","/"); os.makedirs(JG+"/out/mundo",exist_ok=True)
+JG=os.path.abspath(sys.argv[1] if len(sys.argv)>1 else os.path.dirname(__file__)+"/../..").replace("\\","/"); os.makedirs(JG+"/out/mundo",exist_ok=True)
 import mundo_dados as MD_; from mundo_img import *; import re,mundo_img,sprites9 as SP; from cores import CLARO,SOMBRA,lab; from cores8 import tinge1; from pathlib import Path; import itertools
 MD_.D=Path(JG)/"out/mundo"; S=[]; H=[]; NOVO="banco_fisico" in (Path(JG)/"src/bancos.c").read_text("utf8"); BC,BI,BD=(61,(62,66),60) if NOVO else (9,(6,10),8); uso={}      # so nomes: na ROM o cartucho.py arruma sem buraco
 def nevoa_snes():

@@ -1,7 +1,7 @@
 """Converte os efeitos sonoros gravados do SNES (gravar_efeitos.py) para o Mega Drive, no mesmo nivel das musicas. Dois jeitos:
 som gravado (13,3 kHz, 8 bits) com o agudo acima de 6,5 kHz no ruido do chip; e, para os apitos puros (TONS), os canais de onda quadrada, quadro a quadro:
 gravado, apito acima de 1 kHz sai com chiado. Entram os efeitos que os roteiros das cenas em CENAS pedem (comandos E8 e EC 18/19) e os fixos do menu.
-Gera res/efeitos.res e src/lista_efeitos.h. MODO=tons ou MODO=gravado forca um jeito so, para comparar (comparar_efeitos.py)."""
+Gera res/efeitos.res e src/lista_efeitos.h. MODO=tons ou MODO=gravado forca um jeito so, para comparar."""
 import os, re, sys, wave
 import numpy as np
 from amostras import TAXA, realce, reduz as _reduz
@@ -18,7 +18,7 @@ from rom import Cena, Roteiro, baus_bloco
 FIXOS = {0: "cursor", 1: "confirma", 2: "pega item", 64: "START e cortina", 8: "demonstracao", **{n: "batalha (batalha.c)" for n in (16, 66, 71, 79, 149)}, 135: "demonstracao", 186: "demonstracao",
          **{n: "demonstracao" for n in (10, 140, 142, 153, 154)},
          **{n + 256: "demonstracao e voo, com os instrumentos de la (so_efeitos.py)" for n in (69, 77, 85, 107, 108, 114, 117, 118, 163)}}
-TONS = {3, 85, 151}                                 # escolhidos pela distancia ate o SNES (comparar_efeitos.py): os outros ficam melhores gravados. O 78 (golpe do Frog) em 3 apitos soava como um miado, e o 11 ia junto
+TONS = {3, 85, 151}                                 # escolhidos pela distancia ate o SNES: os outros ficam melhores gravados. O 78 (golpe do Frog) em 3 apitos soava como um miado, e o 11 ia junto
 CHIADOS = {86, 142, 148, 186}                       # ganham o ruido do chip: o agudo deles e chiado; nos outros e apito, e o ruido piora
 NIVEL = 2 * ESCALA                                  # o mesmo das gaivotas, que sao gravadas do mesmo jeito: 1,45 vez o numero do SNES, como as musicas
 TETO = 122                                          # 8 bits vao ate 127

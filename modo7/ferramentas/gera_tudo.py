@@ -1,6 +1,6 @@
 """Refaz todos os dados do modo 7 so com a ROM do SNES (e os saves de teste) e compila.  python gera_tudo.py [--sem-rom] [--de PASSO]
 Cada linha de PASSOS roda depois da anterior; os da mesma linha rodam juntos (no maximo 4).  No fim diz que arquivos de fora foram lidos (tem de ser so a ROM original) em out/gera_tudo.txt.
-As duas musicas e o efeito 64 sao do conversor de som do jogo: musica_27 e som_064 vem prontas de jogo/res; musica_44 sai de som/jogo (python ferramentas/receita.py 44 200)."""
+As duas musicas e o efeito 64 sao do conversor de som do jogo: musica_27 e som_064 vem prontas de jogo/res; musica_44 sai de som/jogo."""
 import os, shutil, subprocess, sys, time
 from pathlib import Path
 M7 = Path(__file__).resolve().parent.parent; F = M7/"ferramentas"; D = M7/"dados"; D.mkdir(exist_ok=True); (M7/"out").mkdir(exist_ok=True)

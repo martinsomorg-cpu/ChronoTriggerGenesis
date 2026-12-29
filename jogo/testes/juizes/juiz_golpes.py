@@ -3,7 +3,7 @@ python juiz_golpes.py PASTA rom.bin symbol.txt [golpes]   -> golpes.txt, golpe_N
 Mede: quando o golpe acaba, quando cada um perde ou ganha vida, e a imagem a cada 2 quadros (celulas de 8 x 8 longe do SNES, alem do que ja muda parado)."""
 import os, sys, json, subprocess, time
 from pathlib import Path
-J = Path(os.environ.setdefault("CTMD_J", str(Path(sys.argv[2]).resolve().parent.parent) if len(sys.argv) > 2 and sys.argv[2].endswith(".bin") and (Path(sys.argv[2]).resolve().parent.parent / "testes").is_dir() else str(__import__('pathlib').Path(__file__).resolve().parents[2])));      # a pasta da ROM medida: a lista de cenas tem de ser a dela (26/12/2026: vinha sempre da auditoria e acusava cenas que a ROM nao tem)
+J = Path(os.environ.setdefault("CTMD_J", str(Path(sys.argv[2]).resolve().parent.parent) if len(sys.argv) > 2 and sys.argv[2].endswith(".bin") and (Path(sys.argv[2]).resolve().parent.parent / "testes").is_dir() else str(__import__('pathlib').Path(__file__).resolve().parents[2])));      # a pasta da ROM medida: a lista de cenas tem de ser a dela
 sys.dont_write_bytecode = True; sys.path[:0] = [str(J / "ferramentas"), str(J / "testes")]
 D_, CENA, POS, QUANTOS = "DOWN", 132, (8, 61), 520      # 440 cortava o golpe seguinte do inimigo, que cai no quadro 439 do SNES
 # nome: (grupo, vaga de quem usa, linha do menu 0 Att 1 Tech 2 Item, posicao na lista, vagas prontas junto)

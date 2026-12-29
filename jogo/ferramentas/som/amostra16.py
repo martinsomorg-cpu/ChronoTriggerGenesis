@@ -1,4 +1,4 @@
-"""Completa amostras.py da auditoria: o instrumento 16 do programa de som (onda de pulso que ele mesmo desenha na memoria) e as amostras sem altura definida (batidas), que davam erro."""
+"""Completa amostras.py: o instrumento 16 do programa de som (onda de pulso que ele mesmo desenha na memoria) e as amostras sem altura definida (batidas), que davam erro."""
 import os
 import sys, numpy as np; sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); import amostras as A
 if not hasattr(A, "SEM_ALTURA"):

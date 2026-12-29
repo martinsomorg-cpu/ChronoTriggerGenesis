@@ -1,5 +1,4 @@
-"""[copia do conferidor da sessao Correcoes com dois acertos: o roteiro de teste da loja passa para a ROM (o menu usa a memoria onde ele ficava) e, com o menu aberto, a memoria comparada e a do menu]
-Menus e lojas: os mesmos botoes nos dois consoles, com o mesmo grupo, itens, fichas e ouro, tela por tela.  25/12/2026
+"""Menus e lojas: os mesmos botoes nos dois consoles, com o mesmo grupo, itens, fichas e ouro, tela por tela.  25/12/2026
 python juiz_menus.py PASTA rom.bin symbol.txt [so estas,sequencias]   -> PASTA/menus.txt, menus_N.png (SNES | nosso, celulas diferentes em vermelho)
 Compara a tela (celula de 8 x 8) e a memoria (itens, quantidades, ouro, fichas, grupo) depois de cada botao."""
 import os, sys, json, subprocess, time

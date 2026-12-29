@@ -3,7 +3,7 @@ python juiz_menus.py PASTA rom.bin symbol.txt [so estas,sequencias]   -> PASTA/m
 Compara a tela (celula de 8 x 8) e a memoria (itens, quantidades, ouro, fichas, grupo) depois de cada botao."""
 import os, sys, json, subprocess, time
 from pathlib import Path
-J = Path(os.environ.setdefault("CTMD_J", str(Path(sys.argv[2]).resolve().parent.parent) if len(sys.argv) > 2 and sys.argv[2].endswith(".bin") and (Path(sys.argv[2]).resolve().parent.parent / "testes").is_dir() else str(__import__('pathlib').Path(__file__).resolve().parents[2])));      # a pasta da ROM medida: a lista de cenas tem de ser a dela (26/12/2026: vinha sempre da auditoria e acusava cenas que a ROM nao tem)
+J = Path(os.environ.setdefault("CTMD_J", str(Path(sys.argv[2]).resolve().parent.parent) if len(sys.argv) > 2 and sys.argv[2].endswith(".bin") and (Path(sys.argv[2]).resolve().parent.parent / "testes").is_dir() else str(__import__('pathlib').Path(__file__).resolve().parents[2])));      # a pasta da ROM medida: a lista de cenas tem de ser a dela
 sys.dont_write_bytecode = True; sys.path[:0] = [str(J / "ferramentas"), str(J / "testes")]
 D_, U, L, R = "DOWN", "UP", "LEFT", "RIGHT"
 SEQ = {"barra": [R] * 6, "status": ["A", D_, D_, U, "B"], "equipa": ["A", "A", D_, D_, D_, U, U, "A", D_, "A", "B", "B"], "troca_arma": ["A", "A", "A", D_, "A", "B", "B"],

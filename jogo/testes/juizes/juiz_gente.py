@@ -2,7 +2,7 @@
 Uso: python juiz_gente.py PASTA rom.bin symbol.txt [cenas]     ->  PASTA/gente.txt.   PASTA tem de ter o historia.bin do juiz_cenas.py"""
 import os, sys, json, subprocess, time
 from pathlib import Path
-J = Path(os.environ.setdefault("CTMD_J", str(Path(sys.argv[2]).resolve().parent.parent) if len(sys.argv) > 2 and sys.argv[2].endswith(".bin") and (Path(sys.argv[2]).resolve().parent.parent / "testes").is_dir() else str(__import__('pathlib').Path(__file__).resolve().parents[2])));      # a pasta da ROM medida: a lista de cenas tem de ser a dela (26/12/2026: vinha sempre da auditoria e acusava cenas que a ROM nao tem)
+J = Path(os.environ.setdefault("CTMD_J", str(Path(sys.argv[2]).resolve().parent.parent) if len(sys.argv) > 2 and sys.argv[2].endswith(".bin") and (Path(sys.argv[2]).resolve().parent.parent / "testes").is_dir() else str(__import__('pathlib').Path(__file__).resolve().parents[2])));      # a pasta da ROM medida: a lista de cenas tem de ser a dela
 sys.dont_write_bytecode = True; sys.path.insert(0, str(J / "ferramentas"))
 N, PASSO, ESP = 40, 10, 100
 def historia(o): return bytes(o.mem(i) for i in range(0x200))

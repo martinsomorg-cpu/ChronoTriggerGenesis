@@ -3,7 +3,7 @@ python juiz_musica.py PASTA rom.bin symbol.txt [cenas]      (PASTA com o histori
 SNES: o pedido que o jogo deixa em 7E:1E00 (comando, numero, volume, lado), lido a cada quadro; o mesmo efeito pedido duas vezes seguidas conta uma. Nosso: 'tocando' e o ultimo efeito pedido (som.c)."""
 import os, sys, json, subprocess, time, ctypes as C
 from pathlib import Path
-J = Path(os.environ.setdefault("CTMD_J", str(Path(sys.argv[2]).resolve().parent.parent) if len(sys.argv) > 2 and sys.argv[2].endswith(".bin") and (Path(sys.argv[2]).resolve().parent.parent / "testes").is_dir() else str(__import__('pathlib').Path(__file__).resolve().parents[2])));      # a pasta da ROM medida: a lista de cenas tem de ser a dela (26/12/2026: vinha sempre da auditoria e acusava cenas que a ROM nao tem)
+J = Path(os.environ.setdefault("CTMD_J", str(Path(sys.argv[2]).resolve().parent.parent) if len(sys.argv) > 2 and sys.argv[2].endswith(".bin") and (Path(sys.argv[2]).resolve().parent.parent / "testes").is_dir() else str(__import__('pathlib').Path(__file__).resolve().parents[2])));      # a pasta da ROM medida: a lista de cenas tem de ser a dela
 sys.dont_write_bytecode = True; sys.path[:0] = [str(J / "ferramentas"), str(J / "testes")]
 LIM, CADA = int(os.environ.get("LIM", 900)), 1
 botao = lambda q: ["A"] if q % 24 < 2 and q > 40 else []

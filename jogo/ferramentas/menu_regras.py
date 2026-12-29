@@ -217,7 +217,7 @@ FRACO = 1.1
 def cores_janela(s):            # as 15 cores da linha das janelas no estilo s, e as tabelas [claridade][luz 0 a 15][linha par ou impar][indice] -> (ponto da esquerda, da direita)
     """O Mega tem 8 tons por cor e o SNES 32: cada cor do SNES vira uma mistura de ate tres do Mega em blocos de 4 pontos (A B / D A). A paleta e a que da o menor erro visto pelo olho no conjunto da tela:
     a media da luz tem de bater em claridade e em matiz, e os pontos da mistura tem de ser parecidos entre si (sem isso o papel bege virava pontos cinza e laranja, e a janela azulada, cinza com pontos azuis).
-    PESO (claridade, matiz) diz quanto a trama incomoda: na janela, que e escura e lisa, pontos claros e escuros aparecem muito e pontos de outro matiz quase nada; no papel claro e o contrario (testes/trama.py)."""
+    PESO (claridade, matiz) diz quanto a trama incomoda: na janela, que e escura e lisa, pontos claros e escuros aparecem muito e pontos de outro matiz quase nada; no papel claro e o contrario."""
     import numpy as np
     from collections import defaultdict
     ps, p7 = [cor5(0xFFB210 + 16 * s + 2 * k) for k in range(8)], [cor5(0xFFCBC4 + 2 * k) for k in range(16)]; graus = [8 - k for k in range(9)] + [-k for k in range(1, 8)]

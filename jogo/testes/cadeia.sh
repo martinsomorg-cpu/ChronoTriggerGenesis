@@ -6,4 +6,3 @@ python testes/t15.py full > out/cadeia_t15.log 2>&1 || exit 1
 P=$(cat testes/rota112.txt); python testes/rota.py m 112 out/md_112.sta out/md_fim112.sta $P > out/cadeia_112.log 2>&1
 python testes/md_mapa600.py > out/cadeia_mapa.log 2>&1
 python testes/mapa_vai.py m out/md_mapa600.sta 119 out/md_119.sta > out/cadeia_119.log 2>&1
-python testes/onde_sta.py out/md_119.sta 2>/dev/null | tail -1

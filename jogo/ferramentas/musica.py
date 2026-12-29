@@ -34,7 +34,7 @@ EQUILIBRIO = {1: {(0, 0x21): .71, (4, 0x21): .71, (1, 0x21): .73, (5, 0x21): .73
               24: {(0, 0x20): 1.55, (0, 0x21): 1.14, (1, 0x22): .97, (2, 0x21): 1.25, (3, 0x21): 1.34, (6, 0x21): 1.04, (7, 0x23): 1.2, (4, 0x25): .95, (5, 0x24): .92},
               48: {(0, 0x21): 1.6, (1, 0x25): .66, (2, 0x25): .58, (1, 0x22): 1.3, (2, 0x22): 1.05, (3, 0x22): 1.08, (5, 0x20): .55, (7, 0x20): .55, (5, 0x23): .8, (6, 0x23): .8, (7, 0x23): .8, (7, 0x24): .92},
               6: {(0, 0x29): 1.14, (0, 0x21): .86, (0, 0x20): .77, (1, 0x23): 1.43, (1, 0x22): 1.4, (2, 0x22): 1.38, (2, 0x21): .9, (3, 0x22): 1.38, (3, 0x21): .68,
-                  (4, 0x22): 1.31, (4, 0x21): .6, (5, 0x22): 1.09, (5, 0x21): .9, (5, 0x27): 1.4, (6, 0x22): .8, (7, 0x26): 1.25}}     # (voz, instrumento): acerto de volume, medido por comparar_vozes.py
+                  (4, 0x22): 1.31, (4, 0x21): .6, (5, 0x22): 1.09, (5, 0x21): .9, (5, 0x27): 1.4, (6, 0x22): .8, (7, 0x26): 1.25}}     # (voz, instrumento): acerto de volume, medido voz por voz contra o SNES
 AFINA = {1: {(3, 0x20): -15},
          24: {(0, 0x21): -10, (0, 0x20): 2, (1, 0x22): 7, (2, 0x21): -7, (3, 0x21): -9, (6, 0x21): -10},
          48: {(5, 0x20): -12, (7, 0x20): -12},
@@ -775,14 +775,14 @@ def abertura():
 
 
 def gravada(n):
-    """Musica que vai inteira como gravacao do SNES (out/snes_NN.wav, de gravar_original.py), com o filtro dos efeitos: entrada ate o laco e o laco.
+    """Musica que vai inteira como gravacao do SNES (out/snes_NN.wav), com o filtro dos efeitos: entrada ate o laco e o laco.
     Para as que so usam instrumentos dos efeitos (vento, tunel) e para as que a receita nao reproduz bem (69, batalha: notas 0,43 na receita).
     O laco e o mais longo entre as vozes; onde as vozes repetem em tempos diferentes a emenda cai numa nota sustentada [SUPOSICAO: nao se ouve]."""
     m, c = Musica(n), Chip(); ritmo = next(e[3][0] for e in m.vozes[0] if e[1] == "cmd" and e[2] == 0xF0); s0 = tique(n, ritmo)
     V = [v for v in m.volta if v]; ini = max(a for a, b in V); per = max(b - a for a, b in V)
     if n == 55: ini, per = 192, 960                 # vozes de 192 e 240 tiques: o laco certo tem 960
     arq = RAIZ / ("out/snes_%02d.wav" % n)
-    if not arq.exists(): subprocess.run([sys.executable, str(RAIZ / "ferramentas/gravar_original.py"), str(n), str(int((ini + per) * s0) + 3)], check=True, cwd=RAIZ)
+    if not arq.exists(): sys.exit(f"falta {arq}: a musica {n} tocada pelo SNES, gravada por {int((ini + per) * s0) + 3} segundos")
     w = wave.open(str(arq)); r = w.getframerate(); x = np.frombuffer(w.readframes(w.getnframes()), np.int16).reshape(-1, 2).astype(float)
     t0 = int(np.argmax(np.abs(x).max(1) > 40)); aj = AJUSTE.get(n, {}); x = x[t0:].mean(1) * 2 * aj.get("ganho", 1)
     if aj.get("agudo"):                             # o som gravado perde agudo: sobe o que fica acima de 2,5 kHz

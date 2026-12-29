@@ -36,7 +36,7 @@ def main():
     R, S = J / "out/rom.bin", J / "out/symbol.txt"; todas = [n for g in GRUPOS for n in g if n < 496]; C = sys.argv[1] if len(sys.argv) > 1 else ",".join(map(str, todas))
     if not R.exists(): print("jogo/out/rom.bin does not exist: run python build.py first"); return 1
     pedidas = [int(x) for x in C.split(",")]; fora = [n for n in pedidas if n not in todas]
-    if fora: print("not in this ROM (not converted, so not ready):", *fora)
+    if fora: print("not in this ROM:", *fora)
     C = ",".join(str(n) for n in pedidas if n in todas)
     if not C: return 1
     if not (J.parent / "referencia/gabarito").is_dir(): print("the pictures of the original are not here yet: run build.cmd first (step 2 makes them)"); return 1

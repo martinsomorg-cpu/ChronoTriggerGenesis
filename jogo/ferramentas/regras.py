@@ -1,7 +1,7 @@
 """Regras da luta tiradas da ROM: o laco inteiro da batalha (tempo, decisoes dos inimigos, golpes, dano, estados, premios e niveis) vira C.
 Quem traduz e traduz_regras.py; aqui ficam as entradas, os cortes (o que e desenho, som e menu: fica nosso), a memoria e as tabelas.
 Gera src/regras_rom.c, no banco BANCO_REGRAS. O arquivo gerado e codigo do jogo: nunca vai para o GitHub.
-uso: python ferramentas/regras.py          juiz: bash testes/regras_luta.sh"""
+uso: python ferramentas/regras.py          juizes: ferramentas/regras/confere_luta.js e confere_rotinas.js"""
 import json, os, re, subprocess, sys
 from pathlib import Path
 import golpe_motor as GM

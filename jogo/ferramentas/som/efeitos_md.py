@@ -1,6 +1,6 @@
 """Os efeitos sonoros no Mega Drive pela regra, sem numero posto a mao: python efeitos_md.py PASTA [n...]
 Fonte: o som exato do chip do SNES (efeito_exato.py). De cada efeito fazem-se versoes (gravado com 3 cortes, com e sem o ruido do chip; ondas quadradas para apito) e fica a mais perto do SNES,
-pela mesma medida da auditoria (comparar_efeitos.py: 40 faixas, de 10 em 10 ms, em dB). Efeito sem fim: comeco e laco, achados pela propria repeticao do som.
+pela mesma medida de sempre (40 faixas, de 10 em 10 ms, em dB). Efeito sem fim: comeco e laco, achados pela propria repeticao do som.
 Sai PASTA/efeitos.pkl {n: dict(b=bytes, a=blocos ate o laco, chip=linhas ou None, dist=, vol=, modo=)} e PASTA/efeitos.txt"""
 import sys, os, math, json, pickle, time, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); from efeito_exato import efeito, chiado

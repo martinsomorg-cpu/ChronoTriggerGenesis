@@ -380,7 +380,7 @@ static void atualiza_mat(void)
         if (!mat[r].vel || ++mat[r].conta < mat[r].vel) continue;
         mat[r].conta = 0; d = (s16)mat[r].alvo - mat[r].k;
         if (d <= mat_degrau && d >= -(s16)mat_degrau) { mat[r].vel = 0; if (!d) continue; }     // o ultimo passo cai no alvo (FD:E5A4)
-        mat_conta_tab(mat[r].modo, mat[r].k);       // a tabela do passo de antes (Auditoria, cena 79)
+        mat_conta_tab(mat[r].modo, mat[r].k);       // a tabela do passo de antes (cena 79)
         mat[r].k = mat[r].vel ? mat[r].k + (d > 0 ? mat_degrau : -mat_degrau) : mat[r].alvo;
         if (mat_conta_tab(mat[r].modo, mat[r].k) || (cena_na_sombra && em_batalha) || luz_cheia || clarao()) mudou = TRUE;       // com 8 tons por canal muito passo nao muda nada
     }
@@ -590,7 +590,7 @@ void clareia(u8 para, u8 passo)
     if (passo) return;
     brilho = para; aplica_brilho();
     // preto na hora: vai direto a memoria de cor. A copia do fim do quadro pode so vir depois de a tela ser desligada, montada e religada, e a cena nova
-    // aparecia 1 ou 2 quadros com o resto das cores da velha (59 das 77 cenas do prologo; testes/juiz_entrada.py)
+    // aparecia 1 ou 2 quadros com o resto das cores da velha (medido em 77 cenas: acontecia em 59)
     if (!para) { SYS_disableInts(); PAL_setColors(0, palette_black, 64, CPU); SYS_enableInts(); }
 }
 

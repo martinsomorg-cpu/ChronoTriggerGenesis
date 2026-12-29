@@ -17,7 +17,7 @@ for k, v in sorted(G.items(), key=lambda x: -x[1]): print(f"{k:16} {v/1024:7.1f}
 print("fim dos dados", L[-1][0] / 1024, "KB")
 for d, n, t in sorted(R, reverse=True):
     if d >= mi * 1024: print(f"{d/1024:7.1f} {t} {n}")
-# o numero da entrega: o que o jogo ainda nao tem, simbolo por simbolo (os simbolos de mesmo nome ja estao la; musica 27 e som 064 tambem, com outro nome)
+# o que o jogo nao tem e a bancada tem, simbolo por simbolo (os simbolos de mesmo nome ja estao la; musica 27 e som 064 tambem, com outro nome)
 def simbolos(p):
     q = sorted({(int(m[1], 16), m[3]) for m in re.finditer(r"^([0-9a-fA-F]+) (\w) (\S+)", Path(p).read_text(errors="replace"), re.M) if int(m[1], 16) < 0x400000}); return [(b[0] - a[0], a[1]) for a, b in zip(q, q[1:])]
 raiz = Path(__file__).parent.parent; A = simbolos(raiz/"out/symbol.txt"); J = {n for _, n in simbolos(raiz.parent/"jogo/out/symbol.txt")} | {n for _, n in A if re.match("musica_27|som_064", n)}

@@ -3,7 +3,7 @@ python juiz_fim.py PASTA rom.bin symbol.txt [cenas]      (PASTA com o historia.b
 Guarda a cada 2 quadros: lugar, direcao, animacao e se aparece, de cada personagem; e quando cada fala abre. Compara com o tempo acertado pelas falas."""
 import os, sys, json, subprocess, time, ctypes as C
 from pathlib import Path
-J = Path(os.environ.setdefault("CTMD_J", str(Path(sys.argv[2]).resolve().parent.parent) if len(sys.argv) > 2 and sys.argv[2].endswith(".bin") and (Path(sys.argv[2]).resolve().parent.parent / "testes").is_dir() else str(__import__('pathlib').Path(__file__).resolve().parents[2])));      # a pasta da ROM medida: a lista de cenas tem de ser a dela (26/12/2026: vinha sempre da auditoria e acusava cenas que a ROM nao tem)
+J = Path(os.environ.setdefault("CTMD_J", str(Path(sys.argv[2]).resolve().parent.parent) if len(sys.argv) > 2 and sys.argv[2].endswith(".bin") and (Path(sys.argv[2]).resolve().parent.parent / "testes").is_dir() else str(__import__('pathlib').Path(__file__).resolve().parents[2])));      # a pasta da ROM medida: a lista de cenas tem de ser a dela
 sys.dont_write_bytecode = True; sys.path[:0] = [str(J / "ferramentas"), str(J / "testes")]
 LIM, CADA = int(os.environ.get("LIM", 1800)), 2
 FILME = int(os.environ.get("FILME", 0))            # a cada quantos quadros guardar a tela (juiz_filme.py compara): 0 = so lugares e falas

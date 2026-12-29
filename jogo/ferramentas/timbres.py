@@ -46,7 +46,7 @@ CHIP = {
     25: dict(cheio=((0, 1, 44, 1), (0, 1, 17, 1), 0, 28, 1.0), sobe=.005),
     27: dict(cheio=((6, 2, 41, 1), (0, 2, 32, 4), 0, 20, 1.22), a=((6, 1, 20, 1), 1.12), b=((0, 2, 38, 1), 1.0), sobe=.005, cai=32, degrau=9, inicio=1.4),
 }
-# Ajustes proprios de uma musica, (musica, amostra): harmonicos da gravacao do SNES, e nao da amostra (ajusta_real.py); forca acertada por comparar_vozes.py
+# Ajustes proprios de uma musica, (musica, amostra): harmonicos da gravacao do SNES, e nao da amostra (ajusta_real.py); forca acertada voz por voz contra o SNES
 # tres = (algoritmo, (realimentacao, multiplo, TL) do modulador, multiplos das 3 portadoras, quanto cada uma fica abaixo, forca): senoides nos primeiros harmonicos e um modulador so
 # para os de cima. Realimentacao 5 ou 6 em nota aguda deixa um zumbido parado do 6o harmonico em diante (som de metal, reprovado em 14/12/2026)
 CHIP.update({

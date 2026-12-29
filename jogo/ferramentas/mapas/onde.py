@@ -2,7 +2,7 @@
 import os,sys
 from pathlib import Path
 AQ=Path(__file__).resolve().parent
-J=Path(os.environ["JOGO"]) if "JOGO" in os.environ else AQ.parent.parent if AQ.parent.name=="ferramentas" else AQ.parent.parent/"jogo_auditoria"
+J=Path(os.environ["JOGO"]) if "JOGO" in os.environ else AQ.parent.parent
 AQ,J=AQ.as_posix(),J.resolve().as_posix(); sys.dont_write_bytecode=True
 for p in (J+"/ferramentas",AQ):
     if p in sys.path: sys.path.remove(p)

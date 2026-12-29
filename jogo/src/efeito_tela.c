@@ -153,7 +153,7 @@ static u8 comando(FxCanal *c)               // TRUE enquanto o passo segue. As e
         case 0xE5: V_(a % 48)++; break;
         case 0xF0: F.val[a & 7] = V_(0x0F); break;
         case 0xF6: if (!F.giro) c->pc = p - a + 1; F.giro = 0; break;
-        // Estes existem nos roteiros e nao mudam nada aqui (lista da Auditoria, comandos_golpe_pulados.md):
+        // Estes existem nos roteiros e nao mudam nada aqui:
         case 0x87: case 0xB7: break;        // onde os desenhos da camada 3 vao na memoria do SNES: a nossa escolhe o lugar (camada3.c)
         case 0xA0: case 0xB0: break;        // que camadas a janela tira da tela de baixo, e o modo do video do SNES: a conta das janelas (fx_dupla) e a da camada 3 ja saem prontas para o Mega
         case 0xC1: case 0xDE: case 0xE0: case 0xE2: break;        // espera por uma linha da TV e tarefas do apagamento do SNES

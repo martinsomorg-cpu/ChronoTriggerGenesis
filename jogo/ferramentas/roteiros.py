@@ -1,6 +1,6 @@
 """Traduz os roteiros da ROM para os comandos do jogo (src/roteiro.c).
 Os numeros dos comandos continuam os do original; o que muda: desvios viram posicao absoluta, objetos viram indice,
-falas e personagens viram indice das nossas tabelas, e comando que ainda nao fazemos vira 'nada' (contado no PLACAR.md)."""
+falas e personagens viram indice das nossas tabelas, e comando que o jogo nao conhecesse viraria 'nada' (nas 512 cenas nao ha nenhum)."""
 from collections import Counter
 import creditos
 from rom import DESVIO, LUZ_APAGA, Roteiro, abertura, escritas_da_abertura
@@ -14,7 +14,7 @@ FAZ = set(bytes.fromhex("00 02 03 04 05 06 07 08 09 0A 0B 0C 0D 0E 0F 10 11 12 1
                         "29 2A 2B 2C 2F 32 FE 23 28 2D 30 31 50 52 76 8F 99 9A A1 A7 C7 D0 D5 D6 D7 E6 F4"))
 HEROI = {0x57: 0, 0x5C: 1, 0x62: 2, 0x6A: 3, 0x68: 4, 0x6C: 5, 0x6D: 6}
 OBJETO = {0x02, 0x03, 0x04, 0x0A, 0x0B, 0x0C, 0x1E, 0x1F, 0x21, 0x25, 0x26, 0x27, 0x7C, 0x7D, 0x94, 0x98, 0x9E, 0xA8, 0xB5, 0x23, 0x28}    # 1o operando e objeto*2
-PASSA_A_VEZ = {0xD8}                                  # os que ainda nao fazemos e que no original encerram a vez do objeto
+PASSA_A_VEZ = {0xD8}                                  # comando que, no original, encerra a vez do objeto
 EC_FEITOS = {0x14, 0x82, 0x83, 0x85, 0x86, 0x88, 0xF0, 0xF2}      # ordens de som prontas (88: a musica escolhe outro trecho, som.c ramo_musica)
 FEITO = {0x47: [0x01], 0x7E: [0x7E], 0x33: [0x01]}        # 33 (C0:36F1, 3 cenas): so diz em qual das 8 paletas do SNES as cores do proprio personagem ficam; aqui cada um ja leva as suas. Os outros: nada a fazer no Mega Drive: redesenho pedido (o nosso ja aparece na hora), limite de linha do SNES
 CARREGA, NADA, CEDE = 0x82, 0x01, 0xB1

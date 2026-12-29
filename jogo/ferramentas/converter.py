@@ -28,7 +28,7 @@ cab = ["#ifndef DADOS_H", "#define DADOS_H", "#include <genesis.h>"]
 
 
 MENU = 330 * 1024                                          # o programa e os desenhos do menu moram no banco 12
-BANCO_EF, EFEITOS_TEC = 13, 468 * 1024     # banco das lutas: efeitos das tecnicas (efeitos_tec.py, 137 KB no prologo) e os sons de qualquer luta (260 KB); se passar, a montagem para em "banco13 cheio"
+BANCO_EF, EFEITOS_TEC = 13, 468 * 1024     # banco das lutas: efeitos das tecnicas (efeitos_tec.py) e os sons de qualquer luta (260 KB); se passar, a montagem para em "banco13 cheio"
 BANCO_REGRAS, REGRAS = 11, 316 * 1024                # as regras da luta traduzidas da ROM (regras.py: 184 KB) e a parte nossa que conversa com elas (regras.c, batalha.c). Durante a luta a vaga 3 e trocada por ele a cada quadro
 
 
@@ -456,7 +456,7 @@ def herois_de(n):
 def pessoas(nums):
     """Quem aparece nas cenas, com o peso de cada cor."""
     ps = {}
-    for n in nums:                                          # os herois que podem estar no grupo ali: AUSENTES e COM_FROG nas cenas do prologo; nas outras, os que o roteiro carrega
+    for n in nums:                                          # os herois que podem estar no grupo ali: AUSENTES e COM_FROG nas primeiras cenas da historia; nas outras, os que o roteiro carrega
         for h in herois_de(n): ps[0, h] = PESO_HEROI.get(h, 1.)
     for n in nums:
         for i in Roteiro(Cena(n).roteiro).cmd.values():
@@ -1093,7 +1093,7 @@ def solta_da_cena(c, d):
 
 
 PESO = {}                                                   # grupo -> bytes de cada parte do cenario
-PENDENTE = []                                               # (cena, o que ainda nao sai como no SNES): ver confere_tudo
+PENDENTE = []                                               # (cena, o que nao saiu como no SNES): ver confere_tudo
 for d in feitas:
     for n, (r0, r1, r2, cabem) in d.aperto.items():
         print(f"cena {n}: {r0} desenhos ao mesmo tempo, cabem {cabem}; juntei {r1} (erro medio {r2})"); PENDENTE.append((n, f"{r0} desenhos ao mesmo tempo na tela, cabem {cabem}: juntou {r1} parecidos, erro {r2}"))
@@ -1268,7 +1268,7 @@ def cena_completa(nome, numero, cena, cam, estados, n_tiles, so_herois=False, co
                 cores, pal = [0] + [int(v) + 1 for v in distancias(p.cor[:13])[1:, pal_gente].argmin(1)], 2
         cores = tuple(list(cores) + [0] * (16 - len(cores)))
         if f is None:
-            if tipo == 0 and (n > 2 and not (n == 4 and numero in COM_FROG) or n in AUSENTES.get(numero, ())):      # ainda nao entram no grupo: so o lugar deles na lista (o Frog entra na 129)
+            if tipo == 0 and (n > 2 and not (n == 4 and numero in COM_FROG) or n in AUSENTES.get(numero, ())):      # ali ainda nao entraram no grupo: so o lugar deles na lista (o Frog entra na 129)
                 linhas.append(f"{{&{ficha(None, 'cobertor')},0,2}}")
             elif (tipo, n) in gira:                         # comando 88: o jogo troca as cores na copia, por este mapa
                 if cores not in tabelas_cor:
@@ -1574,18 +1574,3 @@ for n, linhas in bancos.linhas.items():
     (RAIZ / (f"src/dados_{n}.c" if n else "src/dados.c")).write_text("\n".join(linhas) + "\n", "utf8")
 import luz_presa; luz_presa.grava(LUZ)
 (RAIZ / "src/dados.h").write_text("\n".join(cab) + "\n", "utf8")
-
-# ---------------------------------------------------------------- placar
-from musica import ESPECIAIS, VOZES
-todos = [len(Roteiro(n).cmd) for n in {Cena(c).roteiro for c in (1, 2)}]
-(RAIZ / "PLACAR.md").write_text(f"""# Placar (gerado pelo conversor)
-
-| Item | No jogo | Total |
-|---|---|---|
-| Cenas | {len(cenas)} | 512 |
-| Roteiros | {len(todos)} | 497 |
-| Falas | {n_falas + 1} | 4.341 |
-| Conjuntos de personagens | {len(fichas) - 1} | 264 |
-| Comandos dos roteiros dessas cenas que o jogo executa | {comandos[0] - comandos[1]} | {comandos[0]} |
-| Musicas | {len(VOZES) + len(ESPECIAIS)} | 83 |
-""", "utf8")

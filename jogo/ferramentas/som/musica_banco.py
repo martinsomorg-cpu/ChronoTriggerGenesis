@@ -1,4 +1,6 @@
-"""Refaz uma musica com o banco unico de sons: o FM fica igual; os sons gravados saem do banco, com volume, em ate 3 canais. Le o conversor da auditoria sem mudar nada la.
+"""O banco unico de sons das musicas. A montagem usa daqui junta, reparte, insere e reduz (quem converte cada musica e toca_md.py).
+O programa em si e o jeito antigo, guardado como referencia: pede medidas (andamentos_snes.json e ecos_snes.json) que nao estao no projeto.
+Refaz uma musica com o banco unico de sons: o FM fica igual; os sons gravados saem do banco, com volume, em ate 3 canais. Le o conversor de musicas (musica.py) sem mudar nada nele.
 Uso: python musica_banco.py PASTA_SAIDA canais n...   -> por musica: m.bin (partitura), t.bin (tabela), b.bin (so os sons dela); e o tamanho do banco de todas juntas"""
 import os,sys,types,math,struct,collections,pickle,json; sys.dont_write_bytecode=True
 import numpy as np
@@ -35,7 +37,7 @@ FORCA_AGUDO=float(os.environ.get("AGUDO","0")); HARM=os.environ.get("HARM","1")=
 import harmonicos
 _env={}
 def reduz(y, corte=None, larg=None):
-    """32000 -> 13317 Hz. Compensa o filtro do aparelho e os degraus do conversor (cada amostra fica parada 75 us: -2,3 dB em 5 kHz, -3,2 em 6 kHz; o reduz da auditoria esquece isso)."""
+    """32000 -> 13317 Hz. Compensa o filtro do aparelho e os degraus do conversor (cada amostra fica parada 75 us: -2,3 dB em 5 kHz, -3,2 em 6 kHz; o reduz de musica.py esquece isso)."""
     corte=float(os.environ.get("CORTE_G","6620")); larg=float(os.environ.get("LARG_G","420")); R=13317.
     n=1<<int(np.ceil(np.log2(len(y)+2000))); F,f=np.fft.rfft(y,n),np.fft.rfftfreq(n,1/32000); g=np.minimum(f,6300)
     F*=(1+(g/3390)**2)**(.25*float(os.environ.get("REFORCO","0")))*np.clip((corte-f)/larg,0,1)

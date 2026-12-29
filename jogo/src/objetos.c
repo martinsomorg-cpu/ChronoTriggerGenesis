@@ -729,7 +729,7 @@ void move_objetos(void)
 #define FILA_MAX 2400                       // palavras de copia por quadro contando o que o texto e o cenario ja puseram na fila: acima disso a copia entra na imagem e
                                             // a caixa de fala sai torta por um quadro (o intervalo leva 34 linhas de 80; sobra para a lista de sprites e a rolagem)
 #define PRONTAS_MAX 640                     // palavras por tela dos quadros que ja vem prontos (a copia para o video para o processador)
-// Linhas de TV desde o comeco do quadro (de 262), medidas nos 313 lugares do prologo: 698 atrasos na ROM de antes, com a gente pintada cena por cena; 709 assim
+// Linhas de TV desde o comeco do quadro (de 262), medidas em 313 lugares: 698 atrasos na ROM de antes, com a gente pintada cena por cena; 709 assim
 #define PINTA_ATE 160                       // troca de cor que passaria daqui fica para o proximo quadro, ate ESPERA_Q vezes
 #define ESPERA_Q 4
 #define ANTES_FOLGA 170                     // pinta adiantado so se o quadro acabou antes disto

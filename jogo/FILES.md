@@ -97,7 +97,7 @@ One line for each file, mostly taken from its first line, so it is in the langua
 | `rom.py` | Leitor da ROM original do jogo de SNES (USA). So le a ROM; nao depende de nenhum arquivo extraido. |
 | `rom_confere.py` | Checks that jogo/dados_privados/rom.sfc is the ROM the tools expect: Chrono Trigger (SNES), USA, no copier header. |
 | `roteiros.py` | Traduz os roteiros da ROM para os comandos do jogo (src/roteiro.c). |
-| `som/amostra16.py` | Completa amostras.py da auditoria: o instrumento 16 do programa de som (onda de pulso que ele mesmo desenha na memoria) e as amostras sem altura definida (batidas), que davam erro. |
+| `som/amostra16.py` | Completa amostras.py: o instrumento 16 do programa de som (onda de pulso que ele mesmo desenha na memoria) e as amostras sem altura definida (batidas), que davam erro. |
 | `som/dsp.py` | O chip de som do SNES em conta: transforma a lista de registradores de spc.toca() no som de 32 kHz (amostras, envelope, chiado, modulacao, eco). Serve de fonte para os efeitos e de referencia para as |
 | `som/eco_snes.py` | Eco do SNES pela conta do proprio chip de som (registradores gravados na musica): quanto ele aumenta ou cancela cada nota, no tempo, e a cauda depois que ela acaba. |
 | `som/efeito_exato.py` | Os efeitos sonoros direto da ROM: roda o programa de som do SNES com a ordem do efeito e calcula o som exato. python efeitos_rom.py PASTA [n...] -> PASTA/NNN.wav (32 kHz, 8 s ou ate acabar) |
@@ -105,7 +105,7 @@ One line for each file, mostly taken from its first line, so it is in the langua
 | `som/empacota2.py` | Empacota as partituras de todas as musicas juntas: os timbres vao para uma tabela so (cada um uma vez no cartucho) e o corte dos pedacos e o de menor tamanho. |
 | `som/harmonicos.py` | Quanto cada harmonico tem de verdade na amostra do original, na altura em que a nota toca, contra o que a receita do sintetizador poe. excesso(amostra, semitom, hz, mult, atenuacao, atenuacao da base) |
 | `som/meio.py` | Som gravado em metade do espaco: cada byte e um par de diferencas de um livro de 256 pares (2 paginas no Z80). O codificador procura o melhor caminho (feixe) |
-| `som/musica_banco.py` | Refaz uma musica com o banco unico de sons: o FM fica igual; os sons gravados saem do banco, com volume, em ate 3 canais. Le o conversor da auditoria sem mudar nada la. |
+| `som/musica_banco.py` | O banco unico de sons das musicas: junta, reparte, insere e reduz os sons gravados. |
 | `som/notas_rom.py` | Le uma musica (ou efeito) pelo programa de som do SNES e devolve as notas prontas: quando comeca, quando solta, amostra, altura, volume de cada lado, envelope, eco e chiado, tudo exato e sem tabela a |
 | `som/onde.py` | Onde estao a ROM do usuario e o conversor de partitura do SGDK. |
 | `som/spc.py` | Roda o programa de som do proprio SNES (lido da ROM da pessoa) num SPC700 emulado e anota tudo o que ele manda ao chip de som. |
@@ -121,7 +121,6 @@ One line for each file, mostly taken from its first line, so it is in the langua
 | `trava.py` | A trava: a ROM so sai como pronta se nada nela estiver reprovado, sem comparar ou sem conversao. |
 | `ver_cena.py` | Entra direto em qualquer cena, no original e na nossa ROM, e poe as duas telas lado a lado. Serve para uma cena nova, antes de haver caminho jogado ate ela. |
 | `ver_roteiro.py` | Lista o roteiro de uma cena, com as falas. Uso: python ferramentas/ver_roteiro.py <cena> [-r para numero de roteiro] > out/rot.txt |
-| `vozes.sh` | uso: vozes.sh S musica segundos [vozes] (na musica 1 as vozes vao aos pares: "04 15 26 3"; o arquivo leva o nome da primeira) |
 
 ## jogo/src
 
@@ -192,9 +191,10 @@ The other `.h` files go with the `.c` file of the same name, or are small tables
 
 ## jogo/testes
 
+Some of them start from saved games made on the SNES (`referencia/saves`), which are not in this repository because they come from the game.
+
 | File | What it does |
 | --- | --- |
-| `alcance.py` | Inventario do que se alcanca a pe: chao dos mapas-mundi (ROM) + saidas e trocas de cena dos roteiros. python -B testes/alcance.py [saida.md] |
 | `anda.py` | SNES (s) ou nosso (m): anda pelos pontos, vence as batalhas no caminho (A de 12 em 12) e para quando a cena muda: |
 | `anda_todas.py` | Juiz da caminhada em todas as cenas que ja estao no jogo, entrando por cada porta que leva a elas na ROM: python testes/anda_todas.py [QUADROS] [PROCESSOS] [CENA...] |
 | `cadeia.sh` | refaz os estados do nosso jogo depois que a memoria muda: 113 -> 112 -> mapa -> 119 (floresta) |

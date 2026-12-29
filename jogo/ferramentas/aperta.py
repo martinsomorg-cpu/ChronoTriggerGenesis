@@ -1,5 +1,5 @@
 """Cena com mais desenhos ao mesmo tempo na tela do que cabem na memoria de video (624 lugares): junta os mais parecidos, so nas janelas que passam.
-Mexe so no mapa da cena (c.mapa); as cores e as outras cenas do grupo ficam como estavam. Nenhuma cena do prologo precisa disto."""
+Mexe so no mapa da cena (c.mapa); as cores e as outras cenas do grupo ficam como estavam."""
 from types import SimpleNamespace
 import numpy as np
 import cena_grande as cg

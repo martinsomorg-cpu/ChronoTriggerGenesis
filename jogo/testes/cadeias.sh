@@ -9,4 +9,3 @@ bash testes/cadeia198.sh
 bash testes/cadeia_volta.sh
 bash testes/cadeia_sai.sh
 bash testes/cadeia_600.sh
-python testes/heap_estados.py out/md_*.sta 2>/dev/null | tail -8

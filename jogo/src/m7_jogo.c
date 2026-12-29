@@ -1,7 +1,7 @@
 // tamanho:
 #pragma GCC optimize ("Os", "no-tree-loop-distribute-patterns")
 // As cenas de Mode 7 dentro do jogo: o comando FF n do roteiro (n < 0x90, C0:3FAF; e 9B) escurece, toca a cena e abre a cena que o DD marcou (ou a mesma, sem DD).
-// O modulo esta em src/m7 (veio de modo7/, ficha em modo7/MODULO.md); aqui fica so o que ele pede ao jogo: memoria, bancos, som e a volta da tela.
+// O modulo esta em src/m7 (veio de modo7/); aqui fica so o que ele pede ao jogo: memoria, bancos, som e a volta da tela.
 #include "jogo.h"
 #include "menu_mapa.h"
 extern u32 menu_texto[];

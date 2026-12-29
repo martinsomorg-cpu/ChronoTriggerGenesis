@@ -3,7 +3,7 @@ python juiz_mapas.py PASTA rom.bin symbol.txt   -> mapas.txt, mapas.png (SNES | 
 Entra pela mesma saida nos dois; compara celula por celula (como juiz_cenas.py); depois anda 48 quadros para cada lado e compara a posicao; grava 128 quadros seguidos e compara o que muda."""
 import os, sys, json, subprocess, time
 from pathlib import Path
-J = Path(os.environ.setdefault("CTMD_J", str(Path(sys.argv[2]).resolve().parent.parent) if len(sys.argv) > 2 and sys.argv[2].endswith(".bin") and (Path(sys.argv[2]).resolve().parent.parent / "testes").is_dir() else str(__import__('pathlib').Path(__file__).resolve().parents[2])));      # a pasta da ROM medida: a lista de cenas tem de ser a dela (26/12/2026: vinha sempre da auditoria e acusava cenas que a ROM nao tem)
+J = Path(os.environ.setdefault("CTMD_J", str(Path(sys.argv[2]).resolve().parent.parent) if len(sys.argv) > 2 and sys.argv[2].endswith(".bin") and (Path(sys.argv[2]).resolve().parent.parent / "testes").is_dir() else str(__import__('pathlib').Path(__file__).resolve().parents[2])));      # a pasta da ROM medida: a lista de cenas tem de ser a dela
 sys.dont_write_bytecode = True; sys.path[:0] = [str(J / "ferramentas"), str(J / "testes"), str(Path(__file__).parent)]
 LADOS = ("DOWN", "LEFT", "UP", "RIGHT")
 def pontos(n):

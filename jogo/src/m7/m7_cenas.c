@@ -1,4 +1,4 @@
-// Porta de entrada das cenas de Mode 7: comando FF do roteiro -> cena. Este arquivo e tudo o que o jogo precisa chamar (ficha em MODULO.md).
+// Porta de entrada das cenas de Mode 7: comando FF do roteiro -> cena. Este arquivo e tudo o que o jogo precisa chamar.
 #include "bancada.h"
 const u8 *gate_grupo;                          // FF 9B: quem esta no grupo, na ordem (NULL = Crono, Frog e Lucca)
 const VDPSprite bancada_vazia[1] = { { 0, 0, 0, 0 } };
