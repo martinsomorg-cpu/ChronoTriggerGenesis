@@ -149,7 +149,7 @@ The source code is MIT-licensed. It does not cover the game, the ROM or anything
 - [SGDK](https://github.com/Stephane-D/SGDK) by Stephane Dallongeville, including the XGM2 sound driver (MIT). `jogo/motor_som/` is a modified copy of that driver and `jogo/src/boot/` comes from SGDK's project template: see [THIRD_PARTY.md](THIRD_PARTY.md).
 - The [libretro](https://www.libretro.com) cores [snes9x](https://github.com/libretro/snes9x) and [Genesis Plus GX](https://github.com/libretro/Genesis-Plus-GX), used headless by the converters and the checkers.
 - [BlastEm](https://www.retrodev.com/blastem/) by Michael Pavone, for playing and testing.
-- [ChronoRET](https://github.com/Akill/ChronoRET) by Akill (MIT): the commented disassembly of the original used as the map of the game's code. None of its text is in this repository.
+- [ChronoRET](https://github.com/ThisIsAkill/ChronoRET) by ThisIsAkill (MIT): the commented disassembly of the original used as the map of the game's code. None of its text is in this repository.
 - [NumPy](https://numpy.org) and [Pillow](https://python-pillow.org).
 - Developed with [Claude Code](https://claude.com/claude-code).
 
