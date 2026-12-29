@@ -41,7 +41,7 @@ To answer that question, I needed a way to make these two consoles understand ea
 
 - a **translator** that reads SNES machine code and writes the same program for the Mega Drive. It did the battles, the menus, the world maps and the bike race: about 65,000 lines of C that nobody typed;
 - a **listener** that runs the SNES sound program on your PC, writes down every note, and looks for the closest sound on the Mega Drive synthesizer;
-- **Mode 7 with no special chip**, only with the processor;
+- **Mode 7 with no special chip**, only with the processor. [How it was built, step by step](TECHNICAL_GUIDE.md#1-mode-7-without-mode-7), and [an example to use in your own project](examples/turning_floor/);
 - **judges** that play both games with the same buttons and point at each difference.
 
 A taste of what you find when you cross the two machines: they store numbers in opposite orders. The SNES keeps the small half of a number first, the Mega Drive keeps the big half first. Swapping the halves at every access would cost time all through the game. So the port keeps the SNES memory **backwards**, from the last byte to the first, and most numbers are read the right way round with no swap at all.
@@ -56,6 +56,8 @@ If you ever asked yourself the same question, this is for you. Have fun!
 | --- | --- |
 | play it | [Download](#download), or the full guide in [HOW_TO_USE.md](HOW_TO_USE.md) (em português: [COMO_USAR.md](COMO_USAR.md)) |
 | understand how it was done, with no need to be a programmer | **[HOW_IT_WORKS.md](HOW_IT_WORKS.md)** (em português: [COMO_FUNCIONA.md](COMO_FUNCIONA.md)) |
+| **see exactly how each piece was built**, with formulas, code and numbers: Mode 7, translator, colors, sound, cartridge | **[TECHNICAL_GUIDE.md](TECHNICAL_GUIDE.md)** (em português: [GUIA_TECNICO.md](GUIA_TECNICO.md)) |
+| put a Mode 7 floor in my own Mega Drive project | [`examples/turning_floor`](examples/turning_floor/), a small program that you build and drive |
 | port another game, or see how the two consoles compare inside | [Opening doors](HOW_IT_WORKS.md#22-opening-doors-what-this-teaches-for-other-ports) (em português: [Portas abertas](COMO_FUNCIONA.md#22-portas-abertas-o-que-isto-ensina-para-outros-ports)) |
 | know if it runs on my console | [Does it run on a real Mega Drive?](#does-it-run-on-a-real-mega-drive) |
 | know what is still different from the SNES | [ROADMAP.md](ROADMAP.md) |
@@ -167,10 +169,10 @@ The idea in one sentence: **the game is translated, not imitated.** Nobody decid
 - **Story:** the engine carries out the original scripts, all 155,800 orders of them.
 - **Maps and colors:** three pictures on top of each other become two, and up to 256 colors become 64. A program looks for the closest result, scene by scene.
 - **Fog, light, snow:** the console has no transparency, so each effect has its own solution.
-- **Mode 7:** the processor turns and stretches the picture by itself, with no helper chip.
+- **Mode 7:** the processor turns and stretches the picture by itself, with no helper chip ([the details](TECHNICAL_GUIDE.md#1-mode-7-without-mode-7)).
 - **Music and effects:** the original sound program plays on your PC, every note is written down, and a program looks for the closest sound on the Mega Drive synthesizer.
 
-**The full story, part by part and in plain language: [HOW_IT_WORKS.md](HOW_IT_WORKS.md).**
+**The full story, part by part and in plain language: [HOW_IT_WORKS.md](HOW_IT_WORKS.md). The formulas, the code and the numbers: [TECHNICAL_GUIDE.md](TECHNICAL_GUIDE.md).**
 
 Where each kind of work is, in the files:
 

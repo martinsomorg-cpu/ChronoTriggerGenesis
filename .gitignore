@@ -6,6 +6,9 @@
 *.srm
 *.wav
 *.png
+!/examples/turning_floor/formula.png
+!/examples/turning_floor/turning_floor.png
+/examples/*/out/
 *.npy
 *.npz
 *.pkl

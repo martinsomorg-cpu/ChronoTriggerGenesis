@@ -4,7 +4,7 @@ Em português: [COMO_FUNCIONA.md](COMO_FUNCIONA.md).
 
 Hi, and welcome! This page tells how a Super Nintendo game ended up running on a Mega Drive (the Sega Genesis, in North America): the idea, the tricks, and what we did for each part, from the music to the bike race.
 
-You do not need to be a programmer to read it. When a technical word shows up, it is explained right there or in the [small dictionary](#small-dictionary) at the end. If you *are* a programmer, each part ends with the files where the work is done.
+You do not need to be a programmer to read it. When a technical word shows up, it is explained right there or in the [small dictionary](#small-dictionary) at the end. If you *are* a programmer, each part ends with the files where the work is done, and the **[technical guide](TECHNICAL_GUIDE.md)** has the formulas, the code and the numbers, with enough detail to do the same in your own project.
 
 **On this page**
 
@@ -244,8 +244,22 @@ Mode 7 is the most famous trick of the SNES: the video chip takes a flat picture
 There is no single trick for everything. Each scene uses the cheapest one that works:
 
 - **The road of the bike race.** While the road goes straight ahead, each line of the TV is moved separately, and that gives the depth. It runs at 60 pictures per second. The rules of the race (speed, boost, bumps, who wins) are the original program, translated.
-- **The turning views** (start and finish of the race, the clock, the endings). Here the processor calculates the picture dot by dot, in small blocks, going through the original drawing at an angle. It makes 14 to 20 new pictures per second, while the sky, the bikes and the letters keep moving at 60.
+- **The turning views** (start and finish of the race, the endings). Here the processor calculates the picture dot by dot, in small blocks, going through the original drawing at an angle. It makes 14 to 20 new pictures per second, while the sky, the bikes and the letters keep moving at 60.
+- **The clock.** Its background waves, and it has its own drawing, at 18.7 new pictures per second. The hands and the letters move at 60.
 - **The time tunnels.** The console draws the color bands once and then only moves each line. They run at 60 pictures per second.
+
+**How can a processor turn a whole floor?** This is the hardest one, and the idea fits in four steps:
+
+1. **Each line of the floor is a straight walk over the original picture.** Near the horizon the steps are long, near your feet they are short. All the lines walk in the same direction: the one of the camera.
+2. **So the way is calculated only once per picture.** The engine writes down where it would be after each small step.
+3. **Then it writes a small program for itself**, in which each instruction already carries the place of its dot: "copy the dot that is 12 places from here, the one that is 525 places from here...". There is no calculation left when it draws. That is more than twice as fast as calculating each dot.
+4. **It draws less than it shows.** 64 rows of 128 dots become 168 lines of 256, because the video chip can be told to repeat a line, and each dot is two dots wide.
+
+On the left, what the formula gives. On the right, the same view on the Mega Drive:
+
+![The formula and the Mega Drive](examples/turning_floor/formula.png)
+
+**Want to do it yourself?** The [technical guide](TECHNICAL_GUIDE.md#1-mode-7-without-mode-7) explains each engine with its formulas, code, time budget and mistakes. And [`examples/turning_floor`](examples/turning_floor/) is a small floor with nothing of the game inside: build it, drive on it, and put your own picture in it.
 
 **In the files:** `jogo/src/m7/` (`m7_giro.c` turns, `cena_corrida.c` is the race, `cena_tunel.c` the tunnels), `jogo/ferramentas/corrida_regras.py` (race rules), `modo7/` (converters of the drawings).
 
@@ -411,7 +425,7 @@ The translator writes the same program twice: in **C**, for the Mega Drive, and 
 | `jogo/ferramentas/som/spc.py` | Runs the SNES sound program and writes down everything it sends to the sound chip | How to ask for a song is different in each game |
 | `jogo/ferramentas/som/timbre_auto.py` | Given a recording, finds the settings of the FM synthesizer that sound closest to it | Almost nothing: it works from the sound itself |
 | `jogo/ferramentas/cores.py` | Chooses the Mega Drive colors closest to the original ones | The idea serves any picture. What feeds it knows the scenes of this game |
-| `jogo/src/m7/m7_giro.c` | Turns and stretches a flat picture by software | The scenes are separate files. The drawings must be prepared in its format |
+| `jogo/src/m7/m7_giro.c` | Turns and stretches a flat picture by software | It works alone: [`examples/turning_floor`](examples/turning_floor/) uses it outside the game, and the [technical guide](TECHNICAL_GUIDE.md#110-use-it-in-your-own-project) shows how |
 | `jogo/ferramentas/cartucho.py`, `jogo/src/bancos.c` | Games of more than 4 MB, by switching banks | How the 8 windows are shared was decided for this game |
 
 ### If you want to try another game

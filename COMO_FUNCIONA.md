@@ -4,7 +4,7 @@ In English: [HOW_IT_WORKS.md](HOW_IT_WORKS.md).
 
 Oi, e seja bem-vindo! Esta página conta como um jogo de Super Nintendo foi parar no Mega Drive: a ideia, os truques e o que fizemos em cada parte, da música à corrida de motos.
 
-Você não precisa ser programador para ler. Quando aparece uma palavra técnica, ela é explicada ali mesmo ou no [pequeno dicionário](#pequeno-dicionário), no fim. Se você *é* programador, cada parte termina com os arquivos onde o trabalho é feito.
+Você não precisa ser programador para ler. Quando aparece uma palavra técnica, ela é explicada ali mesmo ou no [pequeno dicionário](#pequeno-dicionário), no fim. Se você *é* programador, cada parte termina com os arquivos onde o trabalho é feito, e o **[guia técnico](GUIA_TECNICO.md)** tem as fórmulas, o código e os números, com detalhe suficiente para você fazer o mesmo no seu próprio projeto.
 
 **Nesta página**
 
@@ -244,8 +244,22 @@ O Mode 7 é o truque mais famoso do SNES: o chip de vídeo pega uma imagem plana
 Não existe um truque único para tudo. Cada cena usa o mais barato que funciona:
 
 - **A pista da corrida de motos.** Enquanto a pista segue em frente, cada linha da TV é deslocada separadamente, e é isso que dá a profundidade. Roda a 60 imagens por segundo. As regras da corrida (velocidade, turbo, batidas, quem ganha) são o programa original, traduzido.
-- **As vistas que giram** (largada e chegada da corrida, o relógio, os finais). Aqui o processador calcula a imagem ponto a ponto, em blocos pequenos, percorrendo o desenho original na diagonal. Faz de 14 a 20 imagens novas por segundo, enquanto o céu, as motos e as letras continuam a 60.
+- **As vistas que giram** (largada e chegada da corrida, os finais). Aqui o processador calcula a imagem ponto a ponto, em blocos pequenos, percorrendo o desenho original na diagonal. Faz de 14 a 20 imagens novas por segundo, enquanto o céu, as motos e as letras continuam a 60.
+- **O relógio.** O fundo dele ondula, e tem um desenho próprio, a 18,7 imagens novas por segundo. Os ponteiros e as letras andam a 60.
 - **Os túneis do tempo.** O console desenha as faixas de cor uma vez e depois só desloca cada linha. Rodam a 60 imagens por segundo.
+
+**Como um processador consegue girar um chão inteiro?** Esta é a parte mais difícil, e a ideia cabe em quatro passos:
+
+1. **Cada linha do chão é uma caminhada reta sobre a imagem original.** Perto do horizonte os passos são compridos, perto dos pés são curtos. Todas as linhas andam na mesma direção: a da câmera.
+2. **Então o caminho é calculado uma vez só por imagem.** O motor anota onde estaria depois de cada passinho.
+3. **Depois ele escreve um pequeno programa para si mesmo**, em que cada instrução já leva o lugar do seu ponto: "copie o ponto que está 12 casas adiante, o que está 525 casas adiante...". Na hora de desenhar não sobra conta nenhuma. Isso é mais de duas vezes mais rápido do que calcular ponto por ponto.
+4. **Ele desenha menos do que mostra.** 64 fileiras de 128 pontos viram 168 linhas de 256, porque dá para mandar o chip de vídeo repetir uma linha, e cada ponto tem dois de largura.
+
+À esquerda, o que a fórmula dá. À direita, a mesma vista no Mega Drive:
+
+![A fórmula e o Mega Drive](examples/turning_floor/formula.png)
+
+**Quer fazer você mesmo?** O [guia técnico](GUIA_TECNICO.md#1-mode-7-sem-mode-7) explica cada motor com as fórmulas, o código, o orçamento de tempo e os erros. E o [`examples/turning_floor`](examples/turning_floor/) é um chão pequeno, sem nada do jogo dentro: monte, dirija e ponha a sua própria imagem nele.
 
 **Nos arquivos:** `jogo/src/m7/` (`m7_giro.c` gira, `cena_corrida.c` é a corrida, `cena_tunel.c` os túneis), `jogo/ferramentas/corrida_regras.py` (regras da corrida), `modo7/` (conversores dos desenhos).
 
@@ -411,7 +425,7 @@ O tradutor escreve o mesmo programa duas vezes: em **C**, para o Mega Drive, e e
 | `jogo/ferramentas/som/spc.py` | Roda o programa de som do SNES e anota tudo o que ele manda ao chip de som | O jeito de pedir uma música muda de jogo para jogo |
 | `jogo/ferramentas/som/timbre_auto.py` | Recebe uma gravação e acha os ajustes do sintetizador FM que soam mais perto dela | Quase nada: ele trabalha a partir do próprio som |
 | `jogo/ferramentas/cores.py` | Escolhe as cores do Mega Drive mais próximas das originais | A ideia serve para qualquer imagem. O que a alimenta conhece as cenas deste jogo |
-| `jogo/src/m7/m7_giro.c` | Gira e estica uma imagem plana por programa | As cenas são arquivos separados. Os desenhos precisam ser preparados no formato dele |
+| `jogo/src/m7/m7_giro.c` | Gira e estica uma imagem plana por programa | Funciona sozinho: o [`examples/turning_floor`](examples/turning_floor/) o usa fora do jogo, e o [guia técnico](GUIA_TECNICO.md#110-use-no-seu-projeto) mostra como |
 | `jogo/ferramentas/cartucho.py`, `jogo/src/bancos.c` | Jogos de mais de 4 MB, com troca de bancos | A divisão das 8 janelas foi decidida para este jogo |
 
 ### Se você quiser tentar outro jogo
