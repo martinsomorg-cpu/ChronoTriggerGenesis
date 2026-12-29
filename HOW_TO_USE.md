@@ -8,7 +8,7 @@ You need a Windows 10 or 11 PC (64-bit), about 6 GB free, an internet connection
 
 ## 1. Get the files
 
-Download the ZIP of this repository (**Code → Download ZIP**) and extract it to a short path with no spaces or accents, for example `C:\ctg`. The compiler does not accept other paths.
+Download **[ChronoTriggerGenesis.zip](https://github.com/martinsomorg-cpu/ChronoTriggerGenesis/releases/latest/download/ChronoTriggerGenesis.zip)**, the only file you need from this project, and extract it to a short path with no spaces or accents, for example `C:\ctg`. The compiler does not accept other paths.
 
 ## 2. Install everything
 

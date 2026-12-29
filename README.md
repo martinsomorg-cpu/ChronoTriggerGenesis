@@ -2,6 +2,23 @@
 
 **The whole of *Chrono Trigger* (SNES) running on the Sega Genesis / Mega Drive, built on your computer from your own copy of the game.**
 
+## Download
+
+[![Download ChronoTriggerGenesis.zip](https://img.shields.io/badge/DOWNLOAD-ChronoTriggerGenesis.zip-2ea44f?style=for-the-badge)](https://github.com/martinsomorg-cpu/ChronoTriggerGenesis/releases/latest/download/ChronoTriggerGenesis.zip)
+
+**This is the file you need.** The list of files above is the source code: to play, you do not have to open any of it.
+
+On a PC with Windows 10 or 11:
+
+1. Extract the ZIP to a short folder, such as `C:\ctg`.
+2. Install [Python](https://www.python.org/downloads/windows/) and tick **Add python.exe to PATH**.
+3. Drop your own *Chrono Trigger* SNES ROM (North American version) on **`install.cmd`** and wait. It does everything by itself. The first time takes 60 to 90 minutes on a fast PC.
+4. Double-click **`play.cmd`** and have fun!
+
+The ZIP does not bring the game. It brings the program that builds the Mega Drive version from your own copy. Any trouble? The step by step is in [HOW_TO_USE.md](HOW_TO_USE.md) (em português: [COMO_USAR.md](COMO_USAR.md)).
+
+## What is this?
+
 Hi, and welcome! This project takes the SNES game that you already have and turns it into a real Mega Drive game: maps, story, battles, music, the bike race, everything.
 
 It is **not an emulator**: it is a program made for the Mega Drive. The tools here read your SNES ROM, translate the rules of the game to the Mega Drive processor, convert the drawings, the texts and the songs, and put it all together with an engine written for this console. You drop your ROM on one file, wait, and play.
@@ -24,7 +41,7 @@ If you ever asked yourself the same question, this is for you. Have fun!
 
 | I want to... | Go to |
 | --- | --- |
-| play it | [Building](#building), or the full guide in [HOW_TO_USE.md](HOW_TO_USE.md) (em português: [COMO_USAR.md](COMO_USAR.md)) |
+| play it | [Download](#download), or the full guide in [HOW_TO_USE.md](HOW_TO_USE.md) (em português: [COMO_USAR.md](COMO_USAR.md)) |
 | understand how it was done, with no need to be a programmer | **[HOW_IT_WORKS.md](HOW_IT_WORKS.md)** (em português: [COMO_FUNCIONA.md](COMO_FUNCIONA.md)) |
 | know if it runs on my console | [Does it run on a real Mega Drive?](#does-it-run-on-a-real-mega-drive) |
 | know what is still different from the SNES | [ROADMAP.md](ROADMAP.md) |
@@ -104,7 +121,7 @@ The way out is called **bank switching**. The game is split into 30 slices of 51
 You do not need to know how to program. On a PC with Windows 10 or 11, 64-bit, and about 6 GB free:
 
 1. Install [Python 3.12 or newer, 64-bit](https://www.python.org/downloads/windows/), with **Add python.exe to PATH** ticked.
-2. Download this repository (green **Code** button, **Download ZIP**) and extract it to a short path without spaces or accents, for example `C:\ctg`.
+2. [Download the ZIP](https://github.com/martinsomorg-cpu/ChronoTriggerGenesis/releases/latest/download/ChronoTriggerGenesis.zip) and extract it to a short path without spaces or accents, for example `C:\ctg`.
 3. Drop your SNES ROM file on **`install.cmd`**. It downloads and checks the tools, checks the ROM and builds the game: 60 to 90 minutes on Intel Core i7-14700KF, 20 cores, 64 GB of memory, longer with fewer cores.
 4. Double-click **`play.cmd`** and have fun!
 
