@@ -227,7 +227,7 @@ Cada byte da imagem é um par de cores, e quem escolhe é o PC. Com 15 cores há
 
 A tabela de rolagem também desloca as linhas ímpares em um ponto. Assim os pares não viram listras em pé: viram um xadrez bem fino.
 
-Na corrida, o chão usa o **modo de sombra**, e isso tem uma história. Nós misturávamos duas cores distantes em xadrez para imitar as que faltavam. O nosso juiz de imagem comparava médias de quadrados e aprovava tudo. Uma pessoa olhou uma vez e detestou. O modo de sombra dá o dobro de tons escuros, pontos vizinhos podem ter quase a mesma cor, e o xadrez caiu de 8,3% dos quadradinhos da imagem para 0,27%. O preço: na sombra não existe branco. A solução é uma regra do chip de vídeo: no modo de sombra, a cor 14 de um sprite (nas paletas 0 a 2) aparece sempre com o brilho normal. O branco da imagem é a cor 14. Em volta de cada mancha branca, o motor põe sprites que são **cópias do próprio chão**: tudo continua igual, menos o branco, que acende.
+Na corrida, o chão usa o **modo de sombra**, e isso tem uma história. Nós misturávamos duas cores distantes em xadrez para imitar as que faltavam. O nosso juiz de imagem comparava médias de quadrados e aprovava tudo. Uma pessoa olhou uma vez e detestou. O modo de sombra dá o dobro de tons escuros, pontos vizinhos podem ter quase a mesma cor, e o xadrez caiu de 8,3% dos quadradinhos de 8 × 8 da imagem para 0,27%. O preço: na sombra não existe branco. A solução é uma regra do chip de vídeo: no modo de sombra, a cor 14 de um sprite (nas paletas 0 a 2) aparece sempre com o brilho normal. O branco da imagem é a cor 14. Em volta de cada mancha branca, o motor põe sprites que são **cópias do próprio chão**: tudo continua igual, menos o branco, que acende.
 
 #### A conta
 
@@ -288,7 +288,7 @@ Arquivos: [`cena_tunel.c`](jogo/src/m7/cena_tunel.c), [`tunel.py`](modo7/ferrame
 O túnel parece o efeito mais caro do jogo e é o mais barato. No SNES, cada linha mostra um degradê que se repete, com escala **fixa**, e só a posição dele anda em ondas. Se a escala de uma linha nunca muda, ela só precisa ser desenhada uma vez.
 
 - **Escala de cada linha:** `149479 / (|linha − 111,5| + 9,9)`, com 256 = um para um. Achamos essa fórmula medindo a matriz do SNES em cada linha.
-- **Quando a cena abre**, o console desenha as 224 linhas, cada uma na sua escala, com 7 degraus de cor e uma trama de 4 × 4 que os mistura. Só metade da tela: a outra metade é o mesmo desenho espelhado, pelo mapa.
+- **Quando a cena abre**, o console desenha as 224 linhas, cada uma na sua escala, com 7 degraus de cor e uma trama de 4 × 4 que os mistura. Ele desenha só metade da onda, do escuro ao claro, com 256 pontos de largura. A outra metade é o mesmo desenho espelhado, pelo mapa.
 - **Em cada imagem**, só mudam os 224 valores da rolagem horizontal: `pico − passo · seno[((altura + tempo) >> 3) & 63]`.
 - **As cores** vão do verde ao magenta e voltam em 256 imagens, trocando a paleta.
 - **A estrela do meio** fica no outro plano, parada, e também só troca de cores: 15 cores que andam pelos raios.
@@ -302,7 +302,7 @@ Arquivo: [`persp.c`](jogo/src/persp.c).
 
 É a cena que mostra onde fica cada lugar no mapa de 1000 d.C. Usa o laço de 38 ciclos mostrado acima, com uma imagem de 256 bytes de largura: o byte alto do índice é U e o baixo é V. São 128 × 112 pontos de 2 × 2, e uma interrupção de linha repete cada fileira.
 
-É mais lenta que o motor A, e tudo bem. A câmera fica parada a maior parte do tempo, então há duas qualidades: enquanto ela anda, só metade das fileiras é calculada e cada uma aparece duas vezes; quando para, a imagem é refeita inteira. O pedaço de cada fileira que cai fora do mapa é cortado antes de começar, com uma divisão, e não é desenhado.
+É mais lenta que o motor A, e tudo bem. A câmera também fica parada, e aí sobra tempo. Por isso há duas qualidades: enquanto ela anda, só metade das fileiras é calculada e cada uma aparece duas vezes; quando para, a imagem é refeita inteira. O pedaço de cada fileira que cai fora do mapa é cortado antes de começar, com uma divisão, e não é desenhado.
 
 ### 1.9 De onde vem a câmera
 
@@ -374,7 +374,7 @@ As regras de um jogo (dano, decisões dos inimigos, experiência) estão no cód
 
 **2. Achar as fronteiras.** Uma lista de endereços que são código separa código de dados. A nossa veio do [ChronoRET](https://github.com/ThisIsAkill/ChronoRET), uma desmontagem comentada feita por Akill. Para um jogo que não tenha uma, serviria um emulador que anote cada endereço que executa. Tabelas de saltos são lidas até onde a seguinte começa. Depois dizemos onde **cortar**: chamadas que desenham, tocam som ou leem o controle viram chamadas ao nosso próprio C.
 
-**3. Descobrir o que é usado de verdade.** Quase toda instrução do 65816 deixa anotações (Z, N, C, V). Escrever todas em C triplicaria o tamanho. O tradutor percorre cada função de trás para a frente e guarda, em cada ponto, só o que alguém ainda vai ler. O mesmo vale para os registradores.
+**3. Descobrir o que é usado de verdade.** Quase toda instrução do 65816 deixa anotações (Z, N, C, V). Escrever todas em C deixaria o código muito maior e mais lento. O tradutor percorre cada função de trás para a frente e guarda, em cada ponto, só o que alguém ainda vai ler. O mesmo vale para os registradores.
 
 **4. Escrever.** Um exemplo inventado, no estilo do que sai:
 
@@ -401,7 +401,7 @@ O byte `a+1`, a metade grande, fica em `M−a−1`, logo antes do byte `a`. `M` 
 
 **7. Código menor.** Num programa de SNES, uma rotina cai dentro de outra ou entra no meio dela. Cada entrada vira uma função, e a parte comum sai repetida. O [`junta_regras.py`](jogo/ferramentas/junta_regras.py) acha funções com o mesmo final e as une, com um número que diz por onde entrar. Ele também transforma o que o SNES põe e tira da pilha em variáveis comuns.
 
-**8. Provar.** A mesma tradução também sai em **JavaScript**. No PC, ela roda lado a lado com o `cpu.js`, que executa os bytes originais, a partir da mesma memória. Se um byte estiver diferente no fim, o teste diz qual. Foi assim que comparamos 4.500 ataques, sem diferença, antes de ver qualquer um deles num Mega Drive.
+**8. Provar.** A mesma tradução também sai em **JavaScript**. No PC, ela roda lado a lado com o `cpu.js`, que executa os bytes originais, a partir da mesma memória. Se um byte estiver diferente no fim, o teste diz qual. Foi assim que comparamos 4.500 ataques, sem diferença.
 
 ---
 
@@ -419,13 +419,13 @@ Arquivos: [`cena_grande.py`](jogo/ferramentas/cena_grande.py), [`refina.py`](jog
 
 As cores normais usam um sim, um não (0, 49, 87, 119...). **O modo de sombra usa a primeira metade da lista, um por um**: quase o dobro de tons escuros. É por isso que ele vale tanto em salas escuras.
 
-**Escolher as paletas.** Cada célula de 8 × 8 da tela pode usar uma de 4 paletas na frente, uma de 4 atrás, e estar na sombra ou não: 32 escolhas por célula. O `refina.py` vai trocando uma cor de uma paleta, calcula a melhor das 32 para cada célula, e fica com a troca se o total baixar. O custo tem três partes:
+**Escolher as paletas.** Cada célula de 8 × 8 da tela pode usar uma de 4 paletas na frente, uma de 4 atrás, e estar na sombra ou não: 32 escolhas por célula. Duas das paletas são livres para o cenário. As outras duas são das pessoas e do Crono, e o cenário também pode usar as cores delas, mas não mudá-las. O `refina.py` vai trocando uma cor de uma paleta livre, calcula a melhor das 32 para cada célula, e fica com a troca se o total baixar. O custo tem três partes:
 
 - o erro de cada ponto;
 - o erro da **média** da célula, com peso 3. Sem ele, a mesma grama sai de um tom em cada célula e você vê quadrados em volta das coisas;
 - o erro no **contraste entre pontos vizinhos**, para a textura não virar uma mancha lisa.
 
-**Cores que se mexem** (água, fogo) não são uma cor, são uma sequência. Cada uma é escolhida inteira, com um custo para a mudança entre um estado e o seguinte. Arredondadas uma a uma, o mar piscava.
+**Cores que se mexem** (água, fogo) não são uma cor, são uma sequência. Cada uma é escolhida inteira, com um custo para a mudança entre um estado e o seguinte. Quando escolhíamos só pelo primeiro estado, pontos que deviam ficar parados piscavam.
 
 **A memória de vídeo como um mapa a pintar.** Um mapa grande tem mais desenhos diferentes do que cabem. Dois desenhos que nunca podem estar na tela ao mesmo tempo podem dividir um lugar. É o velho problema de pintar um mapa sem que vizinhos tenham a mesma cor: os desenhos são os países, "podem aparecer juntos" é a fronteira, e o lugar na memória é a cor. O PC resolve uma vez, para todas as posições da câmera. No jogo, o lugar de cada desenho é uma tabela, e não há nada para administrar.
 
@@ -435,7 +435,7 @@ As cores normais usam um sim, um não (0, 49, 87, 119...). **O modo de sombra us
 
 Arquivos: [`tela.c`](jogo/src/tela.c), [`rola.c`](jogo/src/rola.c), [`main.c`](jogo/src/main.c).
 
-- **Não deixe trabalho para a última hora.** Quando você anda, uma coluna nova do mapa aparece a cada 8 pontos. Montá-la de uma vez custava de 65 a 150 linhas numa imagem só. Como a Feira do Milênio já usa umas 200 das 262, aquela imagem se perdia: o Crono parava e pulava. Agora as fileiras e colunas em volta da tela são preparadas antes, um pedaço de cada vez. O plano tem 64 × 32 células e a tela só 32 × 28: há espaço para isso. O PC garante que os desenhos da beira não dividem lugar com os da tela.
+- **Não deixe trabalho para a última hora.** Quando você anda, uma coluna nova do mapa aparece a cada 8 pontos. Montá-la de uma vez custava de 65 a 150 linhas numa imagem só. Como a Feira do Milênio já usa umas 200 das 262, aquela imagem se perdia: o Crono parava e pulava. Agora as fileiras e colunas em volta da tela são preparadas antes, um pedaço de cada vez. O plano tem 64 × 32 células e a tela só 32 × 28: há espaço para isso. O PC dá aos desenhos da beira lugares que nada na tela usa (só as cenas mais cheias ficam sem essa folga).
 - **Prepare a cópia, não só os dados.** Pedir uma cópia ao SGDK levava uns 1.300 ciclos, e uma fileira nova podia pedir 24. Agora as ordens para o chip de vídeo são escritas prontas numa lista nossa: uns 80 ciclos cada.
 - **Não espere parado.** Quando uma imagem fica pronta antes de a TV acabar a atual, as contas da seguinte já começam. O que sobra numa imagem leve paga uma pesada. Só se perde uma imagem quando a *média* não cabe.
 - **A imagem leve.** Com 30 pessoas na cena, desenhar todo mundo de novo leva mais do que uma imagem da TV. Então, no meio, o jogo mostra a imagem anterior **levada de lugar**: o cenário rola, os sprites vão junto, e o Crono e os amigos andam o que andaram de verdade. É só uma soma por sprite. O olho segue o movimento muito mais do que segue a troca de uma pose.
@@ -459,7 +459,7 @@ Arquivos: [`spc.py`](jogo/ferramentas/som/spc.py), [`notas_rom.py`](jogo/ferrame
 
 (`R/4` sem a fração; conferida num emulador, com erro de até 3%). Do lado do SNES, a queda é uma curva até 1/8 do volume, e dali uma reta até o silêncio. Usar só a curva deixava notas que nunca morriam.
 
-**4. Quem toca o quê.** A música tem até 8 vozes e o chip tem 5 canais FM (o sexto cede o lugar ao som gravado), 3 ondas quadradas e um ruído. O `toca_md.py` percorre a música nota por nota, com os 40 melhores arranjos vivos. Cada coisa tem um preço: cortar uma nota que ainda soa, perder uma nota, trocar o instrumento de um canal, tocar num canal que a imita mal. O que mais sofre, por KB, vira gravação. Uma melodia nunca fica metade gravada e metade sintetizada.
+**4. Quem toca o quê.** A música tem até 8 vozes e o chip tem 5 canais FM (o sexto cede o lugar ao som gravado), 3 ondas quadradas e um ruído. O `toca_md.py` percorre a música nota por nota, com os 40 melhores arranjos vivos. Cada coisa tem um preço: cortar uma nota que ainda soa, perder uma nota, trocar o instrumento de um canal, tocar num canal que a imita mal. O que mais sofre, por KB, vira gravação. A escolha é feita por instrumento, desde que caiba, para uma melodia não pular entre som gravado e sintetizado.
 
 **5. O eco.** O Mega Drive não tem. O volume da nota somado aos ecos dela é calculado para cada momento, e a nota no chip segue essa curva.
 

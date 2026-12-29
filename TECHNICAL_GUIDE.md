@@ -227,7 +227,7 @@ Each byte of the picture is a pair of colors, and it is the PC that chooses it. 
 
 The scroll table also moves the odd lines by one dot. So the pairs do not become vertical stripes: they become a very fine checkerboard.
 
-In the race, the floor uses **shadow mode**, and that has a story. We mixed two distant colors in a checkerboard to imitate the missing ones. Our judge of pictures compared averages of squares and approved everything. A person looked at it once and hated it. Shadow mode gives twice as many dark tones, neighboring dots can have almost the same color, and the checkerboard went from 8.3% of the squares of the picture to 0.27%. The price: in shadow, white does not exist. The solution is a rule of the video chip: in shadow mode, the color 14 of a sprite (in palettes 0 to 2) is always shown at its normal brightness. The white of the picture is color 14. Around each white patch, the engine places sprites that are **copies of the floor itself**: everything stays the same, except the white, which lights up.
+In the race, the floor uses **shadow mode**, and that has a story. We mixed two distant colors in a checkerboard to imitate the missing ones. Our judge of pictures compared averages of squares and approved everything. A person looked at it once and hated it. Shadow mode gives twice as many dark tones, neighboring dots can have almost the same color, and the checkerboard went from 8.3% of the 8 × 8 squares of the picture to 0.27%. The price: in shadow, white does not exist. The solution is a rule of the video chip: in shadow mode, the color 14 of a sprite (in palettes 0 to 2) is always shown at its normal brightness. The white of the picture is color 14. Around each white patch, the engine places sprites that are **copies of the floor itself**: everything stays the same, except the white, which lights up.
 
 #### The bill
 
@@ -288,7 +288,7 @@ Files: [`cena_tunel.c`](jogo/src/m7/cena_tunel.c), [`tunel.py`](modo7/ferramenta
 The tunnel looks like the most expensive effect of the game and is the cheapest one. On the SNES, each line shows a gradient that repeats, with a **fixed** scale, and only its position moves in waves. If the scale of a line never changes, it needs to be drawn only once.
 
 - **Scale of each line:** `149479 / (|line − 111.5| + 9.9)`, with 256 = one to one. We found this formula by measuring the matrix of the SNES on each line.
-- **When the scene opens**, the console draws the 224 lines, each one at its scale, with 7 steps of color and a 4 × 4 pattern that mixes them. Only half of the screen: the other half is the same drawing mirrored, by the map.
+- **When the scene opens**, the console draws the 224 lines, each one at its scale, with 7 steps of color and a 4 × 4 pattern that mixes them. It draws only half of the wave, from dark to light, 256 dots wide. The other half is the same drawing mirrored, by the map.
 - **In each picture**, only the 224 values of horizontal scroll change: `peak − step · sine[((height + time) >> 3) & 63]`.
 - **The colors** go from green to magenta and back in 256 pictures, by changing the palette.
 - **The star in the middle** is on the other plane, stands still, and also only changes colors: 15 colors that walk along its rays.
@@ -302,7 +302,7 @@ File: [`persp.c`](jogo/src/persp.c).
 
 It is the scene that shows where each place is on the map of 1000 A.D. It uses the 38-cycle loop shown above, with a picture 256 bytes wide: the high byte of the index is U and the low one is V. There are 128 × 112 dots of 2 × 2, and a line interrupt repeats each row.
 
-It is slower than engine A, and that is fine. The camera stops most of the time, so it has two qualities: while it moves, only half of the rows are calculated and each one is shown twice; when it stops, the picture is redone in full. The part of each row that falls outside the map is cut before it starts, with a division, and is not drawn.
+It is slower than engine A, and that is fine. The camera also stands still, and then there is time to spare. So it has two qualities: while it moves, only half of the rows are calculated and each one is shown twice; when it stops, the picture is redone in full. The part of each row that falls outside the map is cut before it starts, with a division, and is not drawn.
 
 ### 1.9 Where the camera comes from
 
@@ -374,7 +374,7 @@ The rules of a game (damage, decisions of the enemies, experience) are in its ma
 
 **2. Find the borders.** A list of addresses that are code separates code from data. Ours came from [ChronoRET](https://github.com/ThisIsAkill/ChronoRET), a commented disassembly by Akill. For a game without one, an emulator that writes down each address it executes would do. Tables of jumps are read up to where the next one begins. Then we say where to **cut**: calls that draw, play a sound or read the controller are replaced by calls to our own C.
 
-**3. Find out what is really used.** Almost every instruction of the 65816 leaves notes behind (Z, N, C, V). Writing all of them in C would triple the size. The translator goes through each function backwards and keeps, at each point, only what somebody will still read. The same goes for the registers.
+**3. Find out what is really used.** Almost every instruction of the 65816 leaves notes behind (Z, N, C, V). Writing all of them in C would make the code much larger and slower. The translator goes through each function backwards and keeps, at each point, only what somebody will still read. The same goes for the registers.
 
 **4. Write it.** An invented example, in the style of the output:
 
@@ -401,7 +401,7 @@ The byte `a+1`, the big half, is at `M−a−1`, right before the byte `a`. `M` 
 
 **7. Smaller code.** In a SNES program, one routine falls into another or enters it halfway. Each entrance becomes a function, and the common part is repeated. [`junta_regras.py`](jogo/ferramentas/junta_regras.py) finds functions with the same ending and joins them, with a number that says where to enter. It also turns pushes and pulls of the SNES stack into ordinary variables.
 
-**8. Prove it.** The same translation also comes out in **JavaScript**. On the PC, it runs side by side with `cpu.js`, which executes the original bytes, from the same memory. If one byte is different at the end, the test says which. It is how we compared 4,500 attacks, with no difference, before seeing any of them on a Mega Drive.
+**8. Prove it.** The same translation also comes out in **JavaScript**. On the PC, it runs side by side with `cpu.js`, which executes the original bytes, from the same memory. If one byte is different at the end, the test says which. It is how we compared 4,500 attacks, with no difference.
 
 ---
 
@@ -419,13 +419,13 @@ Files: [`cena_grande.py`](jogo/ferramentas/cena_grande.py), [`refina.py`](jogo/f
 
 Normal colors use every other one (0, 49, 87, 119...). **Shadow mode uses the first half of the list, one by one**: almost twice as many dark tones. That is why it is worth so much in dark rooms.
 
-**Choosing the palettes.** Each 8 × 8 cell of the screen can use one of 4 palettes in front, one of 4 behind, and be in shadow or not: 32 choices per cell. `refina.py` keeps changing one color of one palette, calculates the best of the 32 for every cell, and keeps the change if the total goes down. The cost has three parts:
+**Choosing the palettes.** Each 8 × 8 cell of the screen can use one of 4 palettes in front, one of 4 behind, and be in shadow or not: 32 choices per cell. Two of the palettes are free for the scenery. The other two belong to the people and to Crono, and the scenery can use their colors too, but not change them. `refina.py` keeps changing one color of a free palette, calculates the best of the 32 for every cell, and keeps the change if the total goes down. The cost has three parts:
 
 - the error of each dot;
 - the error of the **average** of the cell, with weight 3. Without it, the same grass comes out in one tone in each cell and you see squares around things;
 - the error in the **contrast between neighboring dots**, so that the texture does not become a flat patch.
 
-**Colors that move** (water, fire) are not one color, they are a sequence. Each one is chosen as a whole, with a cost for the change between one state and the next. Rounded one by one, the sea blinked.
+**Colors that move** (water, fire) are not one color, they are a sequence. Each one is chosen as a whole, with a cost for the change between one state and the next. When we chose by the first state only, dots that should stand still blinked.
 
 **Video memory as a map to be painted.** A big map has more different tiles than fit. Two tiles that can never be on the screen at the same time can share a place. That is the old problem of painting a map so that neighbors have different colors: the tiles are the countries, "can appear together" is the border, and the place in the memory is the color. The PC solves it once, for every position of the camera. In the game, the place of each tile is a table, and there is nothing to manage.
 
@@ -435,7 +435,7 @@ Normal colors use every other one (0, 49, 87, 119...). **Shadow mode uses the fi
 
 Files: [`tela.c`](jogo/src/tela.c), [`rola.c`](jogo/src/rola.c), [`main.c`](jogo/src/main.c).
 
-- **Do not leave work for the last moment.** When you walk, a new column of the map appears every 8 dots. Building it at once cost 65 to 150 lines in a single picture. Since the Millennial Fair already uses some 200 of the 262, that picture was lost: Crono stopped and jumped. Now the rows and columns around the screen are prepared before, a piece at a time. The plane has 64 × 32 cells and the screen only 32 × 28: there is room for that. The PC guarantees that the tiles of the border do not share a place with the ones on the screen.
+- **Do not leave work for the last moment.** When you walk, a new column of the map appears every 8 dots. Building it at once cost 65 to 150 lines in a single picture. Since the Millennial Fair already uses some 200 of the 262, that picture was lost: Crono stopped and jumped. Now the rows and columns around the screen are prepared before, a piece at a time. The plane has 64 × 32 cells and the screen only 32 × 28: there is room for that. The PC gives the tiles of the border places that nothing on the screen uses (only the fullest scenes go without this slack).
 - **Prepare the copy, not only the data.** Asking SGDK for one copy took about 1,300 cycles, and a new row could ask for 24. Now the commands for the video chip are written ready in a list of our own: about 80 cycles each.
 - **Do not wait standing still.** When a picture is ready before the TV finishes the current one, the calculations of the next one begin. What is left over in a light picture pays for a heavy one. A picture is only lost when the *average* does not fit.
 - **The light picture.** With 30 people in the scene, drawing everybody again takes longer than one TV picture. So, in between, the game shows the previous picture **moved**: the scenery scrolls, the sprites go along with it, and Crono and his friends walk what they really walked. It is only an addition for each sprite. The eye follows movement much more than it follows the change of a pose.
@@ -459,7 +459,7 @@ Files: [`spc.py`](jogo/ferramentas/som/spc.py), [`notas_rom.py`](jogo/ferramenta
 
 (`R/4` without the fraction; checked in an emulator, with an error of up to 3%). On the SNES side, the fall is a curve down to 1/8 of the volume, and from there a straight line to silence. Using only the curve left notes that never died.
 
-**4. Who plays what.** The music has up to 8 voices and the chip has 5 FM channels (the sixth gives its place to the recorded sound), 3 square waves and a noise. `toca_md.py` goes through the song note by note, keeping the 40 best arrangements alive. Each thing has a price: cutting a note that is still sounding, losing a note, changing the instrument of a channel, playing in a channel that imitates it badly. What suffers most, per KB, becomes a recording. A melody is never half recorded and half synthesized.
+**4. Who plays what.** The music has up to 8 voices and the chip has 5 FM channels (the sixth gives its place to the recorded sound), 3 square waves and a noise. `toca_md.py` goes through the song note by note, keeping the 40 best arrangements alive. Each thing has a price: cutting a note that is still sounding, losing a note, changing the instrument of a channel, playing in a channel that imitates it badly. What suffers most, per KB, becomes a recording. The choice is made by instrument, as long as it fits, so that a melody does not jump between a recorded and a synthesized sound.
 
 **5. The echo.** The Mega Drive has none. The volume of the note plus its echoes is calculated for each moment, and the note on the chip follows that curve.
 
