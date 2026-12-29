@@ -1,6 +1,6 @@
 """Regras da luta tiradas da ROM: o laco inteiro da batalha (tempo, decisoes dos inimigos, golpes, dano, estados, premios e niveis) vira C.
 Quem traduz e traduz_regras.py; aqui ficam as entradas, os cortes (o que e desenho, som e menu: fica nosso), a memoria e as tabelas.
-Gera src/regras_rom.c, no banco BANCO_REGRAS. O arquivo gerado e codigo do jogo: nunca vai para o GitHub.
+Gera out/regras/regras_rom.c e, ja compilado, src/regras_rom.s, no banco BANCO_REGRAS. O arquivo gerado e codigo do jogo: nunca vai para o GitHub.
 uso: python ferramentas/regras.py          juizes: ferramentas/regras/confere_luta.js e confere_rotinas.js"""
 import json, os, re, subprocess, sys
 from pathlib import Path
@@ -163,7 +163,7 @@ static u8 *SEC __attribute__((noinline)) regr(u16 a) {{ return a >= 0xAD88 && a 
 #define RM REGRAS_BASE
 #define ONDE(a) {exp(base)[:-3]}regras_fora(a))
 """)
-    for arq in ("regras.c", "golpe.c", "batalha.c", "menu_jogo.c", "roteiro.c", "objetos.c"):
+    for arq in ("regras.c", "golpe.c", "batalha.c", "menu_tela.c", "roteiro.c", "objetos.c"):
         a = (R / "src" / arq).read_text("utf8") if (R / "src" / arq).exists() else ""
         ruins = [m[0] for m in re.finditer(r"\b(?:S|SX|S16|S16X|P)\(0x([0-9A-F]+)", a) if not any(i <= int(m[1], 16) < f for i, f in todas)]
         if ruins: sys.exit(f"regras: {arq} usa memoria sem lugar: {ruins}")

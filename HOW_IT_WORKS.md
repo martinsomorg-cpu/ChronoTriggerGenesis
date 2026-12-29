@@ -74,7 +74,7 @@ It is a fair question: *"the SNES game has 4 MB. Why does yours have 15?"*
 
 **First, the SNES cartridge is packed very tightly.** It stores things small and *assembles* them while you play: the video chip mixes the layers, adds the light, turns the picture. The Mega Drive has no chip for that. Some of those results have to be stored already done, and that takes room.
 
-**Second, the sound alone passes 4 MB.** The SNES plays small recordings of instruments at any pitch, with echo, in a separate chip. For the Mega Drive we store the music as orders for its synthesizer, plus the recordings of drums and voices, plus the 345 sound effects. That is about 4.6 MB before the first drawing.
+**Second, the sound alone passes 4 MB.** The SNES plays small recordings of instruments at any pitch, with echo, in a separate chip. For the Mega Drive we store the music as orders for its synthesizer, plus the recordings of drums and voices, plus the 346 sound effects. That is about 4.6 MB before the first drawing.
 
 This is roughly where the 15 MB go:
 
@@ -137,7 +137,7 @@ Three things come straight from the original and are not redrawn:
 - **who goes behind what**: a character passes behind a column or under a bridge as in the original;
 - **the camera**: the rules of how it follows you were read from the program of the game.
 
-Video memory is the hard limit: 64 KB for everything on screen. In big maps, the engine loads each new row and column of the scene just before you see it. In a few very crowded scenes there are more different tiles than fit, and similar ones are used in their place. Those scenes are listed in the [roadmap](ROADMAP.md).
+Video memory is the hard limit: 64 KB for everything on screen. In big maps, the engine prepares each new row and column of the scene a little before you see it, so that running does not make the game stumble. In a few very crowded scenes there are more different tiles than fit, and similar ones are used in their place. Those scenes are listed in the [roadmap](ROADMAP.md).
 
 **In the files:** `jogo/ferramentas/rom.py` (reads the ROM), `jogo/ferramentas/cena_grande.py` and `jogo/ferramentas/converter.py` (convert the scenes), `jogo/src/rola.c` (camera and scrolling).
 
@@ -167,7 +167,7 @@ The SNES makes them with transparency: it adds or subtracts the colors of two pi
 | Effect | What we do |
 | --- | --- |
 | **Fog and clouds** | Over black, the real fog moves behind "holes" opened in the dark parts. Over the rest of the picture it is mixed into the colors, and there it stands still |
-| **Snow** | The flakes are small sprites with the speed of the original. There are about one in four of the SNES ones, so there is still room for the characters |
+| **Snow** | The flakes are small sprites with the speed of the original. In light snow they are all there. In heavy snow (2 of the 8 snowy scenes) there is about one in four, because ours are solid and the SNES ones are see-through: all of them would hide the picture |
 | **Night, sunset, flashes, fades** | The whole palette is recalculated by the same command that the original uses |
 | **Beams and circles of light** | The shape is calculated line by line with the math of the original, and filled with sprites or with the console's light mode |
 | **Curtains and round openings between scenes** | The Mega Drive has a "window" that can cover part of the screen. We change its size several times while the TV draws one picture |
@@ -183,7 +183,16 @@ The converter reads from the ROM which tiles move, how many pictures they have a
 
 Water taught us a lesson. It is made of three or four tones that are almost equal, taking turns. Rounded one by one to the 512 colors of the Mega Drive, they stopped being "almost equal", and the whole sea blinked. Now the tones of each water are chosen *together*, so that only the waves move.
 
-**In the files:** `jogo/ferramentas/cena_grande.py`, `jogo/src/rola.c`, `jogo/ferramentas/mapas/agua.py`.
+### Keeping it smooth when you run
+
+The TV shows 60 pictures per second, and it waits for nobody: if a picture is not ready, the old one stays on the screen, and you feel a stutter. The Mega Drive processor has a lot to do in that time, because it assembles the scenery and the people by itself. In a crowded place, such as the Millennial Fair, it did not fit. This is what the engine does about it, since version 1.0.3:
+
+- **It works ahead.** While you walk, it prepares the next strips of the map, a little before they come in at the edges of the screen. When their moment comes, they are only copied.
+- **It does not stand in line.** A finished picture can only be sent to the screen in the short pause between one TV picture and the next. The engine used to wait for that pause doing nothing. Now it leaves the picture ready and starts the next one.
+- **In heavy places, it draws one picture in full and only moves the next.** Drawing thirty people again takes longer than one TV picture. So, between two full pictures, the game shows one or two "light" ones: the same drawings, taken to their new places. The scenery scrolls, and Crono and his friends walk. The eye follows the movement, and it is smooth.
+- **If it still gets late, it catches up little by little,** one step at a time, so that nobody jumps.
+
+**In the files:** `jogo/ferramentas/cena_grande.py`, `jogo/src/rola.c`, `jogo/ferramentas/mapas/agua.py`; the smooth running is in `jogo/src/main.c` and `jogo/src/tela.c`.
 
 ## 9. Characters and their animation
 
@@ -259,7 +268,7 @@ How good is it? We measured the 26 songs that v0.1 also had, inside the game, ag
 
 ## 15. Sound effects
 
-Swords, doors, cursors, thunder: there are 345, counting the ones that only exist in battle.
+Swords, doors, cursors, thunder: there are 346, counting the ones that only exist in battle.
 
 The exact sound of each effect is calculated from the ROM. Then the converter makes **several versions** of it: recorded in different ways, with or without the noise voice of the Mega Drive, or made only with simple tones. It compares each version with the original and keeps the closest one. Effects that never end, such as wind or an engine, have their repeating part found by the program, so that you do not hear the seam.
 
@@ -307,7 +316,7 @@ By eye you get tired, and you forgive things. So we made **judges**: programs th
 | Situations with the right song and effects | 611 of 618 |
 | Random buttons, 44 hours of play | 0 crashes |
 
-The first four lines were measured on version 1.0 and again on 1.0.2, with the same result.
+The first four lines were measured on version 1.0. The comparison was repeated on the later versions: the scenes gave 557 of 618 on 1.0.2 and 556 on 1.0.3, and the songs gave 610 and 611.
 
 A judge measures. It does not have taste, and it does not replace a person playing. What is still different is written down in the [roadmap](ROADMAP.md), with no makeup.
 
@@ -351,7 +360,7 @@ Great! The easiest path:
 | a sound effect | `jogo/ferramentas/som/efeitos_md.py` |
 | the menu on the screen | `jogo/src/menu_tela.c` |
 | the bike race | `jogo/src/m7/cena_corrida.c` |
-| the speed of the game | `jogo/src/rola.c`, `jogo/src/objetos.c` |
+| the speed of the game | `jogo/src/main.c`, `jogo/src/tela.c`, `jogo/src/rola.c`, `jogo/src/objetos.c` |
 
 The names of the files and the comments are in Portuguese, the language of the author. [CONTINUING.md](CONTINUING.md) goes deeper, and [`jogo/FILES.md`](jogo/FILES.md) says what each file does.
 
@@ -361,7 +370,7 @@ The names of the files and the comments are in Portuguese, the language of the a
 
 **Is it an emulator?** No. The console runs a program made for it. The SNES simulation only runs on your PC, during the build, to read the music and to compare the results.
 
-**Why does a busy place run slower than on the SNES?** Because there the video chips do much of the work, and here the processor does.
+**Why does a busy place run slower than on the SNES?** Because there the video chips do much of the work, and here the processor does. Version 1.0.3 took away most of this difference; [part 8](#keeping-it-smooth-when-you-run) tells how. What is left is in the [roadmap](ROADMAP.md).
 
 **Does it work with the Japanese or European version, or with a translated ROM?** No. The tools look for each thing at the exact address of the North American version.
 

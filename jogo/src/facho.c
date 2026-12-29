@@ -100,28 +100,33 @@ static void contorno(u8 *a, u8 *b)          // em cada linha, do ponto mais a es
         if (y0 > y1) { u8 t = x0; x0 = x1; x1 = t; t = y0; y0 = y1; y1 = t; }
         if (y0 == y1) { if (y0 < 224) { a[y0] = min(a[y0], min(x0, x1)); b[y0] = max(b[y0], max(x0, x1)); } continue; }
         passo = (((s32)x1 - x0) << 7) / (y1 - y0);          // x 128: a diferenca de 255 cabe em 16 bits
-        for (x = (x0 << 7) | 63, y = y0; y <= y1 && y <= fim; y++, x += passo)
+        x = (x0 << 7) | 63;
         {
-            const u8 v = y == y1 ? x1 : x >> 7;
-            if (v < a[y]) a[y] = v;
-            if (v > b[y]) b[y] = v;
+            u32 z = (u32)x << 9; const u32 p = (u32)(s32)passo << 9; u8 *pa = a + y0, *pb = b + y0; u16 n = min(y1, fim + 1) > y0 ? min(y1, fim + 1) - y0 : 0;       // x >> 7 fica na metade de cima: sem deslocar
+            for (; n; n--, z += p) { const u8 v = z >> 16; if (v < *pa) *pa = v; pa++; if (v > *pb) *pb = v; pb++; }
+            if (y1 <= fim) { a[y1] = min(a[y1], x1); b[y1] = max(b[y1], x1); }
         }
     }
     for (y = 0; y < 224 && a[y] > b[y]; y++) ;                  // a primeira e a ultima linha ficam vazias (C3:0EFA)
     if (y < 224) { a[y] = 255; b[y] = 0; for (y = 223; y && a[y] > b[y]; y--) ; a[y] = 255; b[y] = 0; }
 }
 
-static u32 *borda(u32 *d, const u8 *a, const u8 *b, s16 x, u8 col, u8 y, u8 alt, const u32 *m)      // as pecas de um pedaco de borda, coluna por coluna
+// As pecas de um pedaco de borda, coluna por coluna. A conta que mais pesa no facho (60 linhas de TV por quadro na 494): as mascaras saem de tabela
+static const u32 DE_LA[8] = {0xFFFFFFFF, 0x0FFFFFFF, 0x00FFFFFF, 0x000FFFFF, 0x0000FFFF, 0x00000FFF, 0x000000FF, 0x0000000F}, ATE_LA[8] = {0xF0000000, 0xFF000000, 0xFFF00000, 0xFFFF0000, 0xFFFFF000, 0xFFFFFF00, 0xFFFFFFF0, 0xFFFFFFFF};
+static __attribute__((optimize("O2"))) u32 *borda(u32 *d, const u8 *a, const u8 *b, s16 x, u8 col, u8 y, u8 alt, const u32 *m)
 {
-    for (; col--; x += 8)
+    const u16 n = y + alt > 224 ? 224 - y : alt;
+    for (a += y, b += y; col--; x += 8)
     {
-        u8 l;
-        for (l = 0; l < alt; l++)
+        const u8 *p = a, *q = b; u16 l;
+        for (l = 0; l < n; l++)
         {
-            const s16 e = a[y + l] - x, f = b[y + l] - x;           // de e ate f, dentro desta coluna de 8 pontos
-            if (y + l > 223 || e > 7 || f < 0 || a[y + l] > b[y + l]) { *d++ = 0; continue; }
-            *d++ = m[l & 3] & (e > 0 ? 0xFFFFFFFFUL >> (e << 2) : 0xFFFFFFFFUL) & (f < 7 ? 0xFFFFFFFFUL << ((7 - f) << 2) : 0xFFFFFFFFUL);
+            const s16 i = *p++, j = *q++, e = i - x, f = j - x;     // de e ate f, dentro desta coluna de 8 pontos
+            u32 v = 0;
+            if (e <= 7 && f >= 0 && i <= j) { v = m[l & 3]; if (e > 0) v &= DE_LA[e]; if (f < 7) v &= ATE_LA[f]; }
+            *d++ = v;
         }
+        for (; l < alt; l++) *d++ = 0;
     }
     return d;
 }
@@ -157,6 +162,12 @@ static u8 monta(void)                       // FALSE: nao houve memoria neste qu
     const u8 forca = tinta_agora(); const u8 tom = F.modo > 4 || JANELA ? 4 : !(forca & 31) ? 0 : (forca & 31) < 10 ? 1 : (forca & 31) < 18 ? 2 : (forca & 31) < 26 ? 3 : 4;
     u8 *a, *b; u32 *base, *d; s16 y, y1; u8 t = CHEIOS; const u32 *m;
     if (!F.sujo && tom == F.tom) return TRUE;
+    // Montar o facho leva ate metade do quadro. Numa cena que esta perdendo quadros (89, 90, 494) ele muda de forma um quadro sim, outro nao, e todo o resto anda liso; antes a imagem inteira caia pela metade
+    {
+        static u16 atr0; static u8 pesado, vez;
+        if (atrasos != atr0) { atr0 = atrasos; pesado = 90; } else if (pesado) pesado--;
+        if (pesado && tom == F.tom && (vez ^= 1)) return TRUE;
+    }
     if (!(a = (u8 *)DMA_allocateTemp(224 + (LUGARES - CHEIOS) * 16 + 256))) return FALSE;
     b = a + 224; base = (u32 *)(b + 224); m = malha[tom];
     if (tom != F.tom) { u16 i; for (i = 0; i < 128; i++) base[i] = m[i & 3]; DMA_queueDma(DMA_VRAM, base, TILE0 * 32, 256, 2); base += 128; F.tom = tom; }
@@ -253,7 +264,7 @@ static u16 facho_poe(u16 n)
     for (i = 0; i < F.n && n < 64; i++) { *p++ = F.s[i].y + 0x80 - 1; *p++ = F.s[i].tam << 8 | ++n; *p++ = TILE_ATTR_FULL(PAL1, TRUE, 0, 0, TILE0 + F.s[i].t); *p++ = F.s[i].x + 0x80; }
     return n;
 }
-// facho_gente.py: FE e FF 97 depois da gente na lista (atras dela); o eclipse (5 e 6) e a janela da 87 na frente
+// FE e FF 97 depois da gente na lista (atras dela); o eclipse (5 e 6) e a janela da 87 na frente
 u16 facho_sprites(u16 n) { return F.modo <= 4 && !JANELA ? n : facho_poe(n); }
 static u16 facho_disco_sprites(u16 n);
 u16 facho_atras(u16 n) { return F.modo <= 4 && !JANELA ? facho_poe(n) : facho_disco_sprites(n); }

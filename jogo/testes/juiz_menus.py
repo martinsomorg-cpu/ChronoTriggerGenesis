@@ -11,7 +11,16 @@ SEQ = {"barra": [R] * 6, "status": ["A", D_, D_, U, "B"], "equipa": ["A", "A", D
 for k in range(24): SEQ["loja%02d" % k] = ["A", D_, D_, "A", "A", "B", "B", R, "A", D_, "A", "A", "B", "B"] if k < 3 else ["A", D_, D_, D_, "B", "B"]
 for k in (0, 1, 3): SEQ["nome%d" % k] = ["A", R, "A", D_, "A", "B", "START", "B", U, L, "A", "START", "A"]
 SEQ["hist0"] = ["A", D_, "A", "B", "RIGHT"]; SEQ["hist1"] = [D_, "A", "A", "B", "B"]
-CMD = lambda nome: 0x80 + int(nome[4:]) if nome.startswith("loja") else 0xC0 + int(nome[4:]) if nome.startswith("nome") else 0x100 + 0x40 * int(nome[4:]) if nome.startswith("hist") else 0      # hist0 = C8 00 (troca), hist1 = C8 40 (salvar)
+SEQ.update({"cura": [R, R, "A", D_, "A", "A", "A", "B", "B"], "dupla": [R, R, "A", D_, R, "A", D_, D_, D_, "A"], "tripla": [R, R, "A", R, R, "A", D_, D_, D_, D_], "hist2": [D_, U, "A", D_, "A"]})
+PEDRAS = {"pedra%d" % k: g for k, g in enumerate(((1, 2, 6), (2, 3, 6), (3, 4, 5), (1, 2, 5), (1, 3, 4), (0, 1, 2)))}     # quem usa cada pedra; o ultimo grupo nao usa nenhuma
+SEQ.update({n: ["B"] for n in PEDRAS})
+def muda(nome):         # o que muda na memoria so para esta sequencia: [(endereco do SNES, valor)]
+    r = []
+    if nome in ("dupla", "tripla") or nome in PEDRAS: r += [(0x2830 + h, 8) for h in range(7)] + [(0x2837 + h, 0xFF) for h in range(0x1E)] + [(0x2607 + 0x50 * h + k, 60) for h in range(3) for k in (0, 2)]
+    if nome in PEDRAS: r += [(0x262A + 0x50 * h, 0xAE + h % 5) for h in range(7)]
+    g = (1, 3, 4, 5, 2, 6, 0) if nome == "hist2" else PEDRAS.get(nome)          # a troca de grupo que a historia abre (comando C8 00), com os sete
+    return r + ([(0x2980 + i, v) for i, v in enumerate((tuple(g) + (255,) * 9)[:9])] if g else [])
+CMD = lambda nome: 0x100 if nome == "hist2" else 0x80 + int(nome[4:]) if nome.startswith("loja") else 0xC0 + int(nome[4:]) if nome.startswith("nome") else 0x100 + 0x40 * int(nome[4:]) if nome.startswith("hist") else 0      # hist0 = C8 00 (troca), hist1 = C8 40 (salvar)
 ITENS = [(0x01, 1), (0xBD, 9), (0x02, 1), (0xBE, 5), (0x5C, 2), (0x7C, 1), (0xC4, 3), (0x95, 1), (0x12, 1), (0xBF, 2), (0xC6, 4), (0x5D, 1), (0x7D, 2), (0x96, 1), (0xC7, 1), (0x1F, 1)]
 N = 610
 def espera(n): return 70 if n < 0 else 78
@@ -29,6 +38,7 @@ if sys.argv[1] == "s":
     (P / "menu_ini.json").write_text(json.dumps(dict(est(), nomes=[[u(0x2C23 + 6 * h + i) for i in range(5)] for h in range(7)])))
     for nome in sys.argv[3].split(","):
         o.restaura(base); T = []
+        for a, v in muda(nome): poe(a, v)
         if CMD(nome): g.manda(0xC8, CMD(nome) & 255)
         else: o.roda(3, "X")
         for k, b in enumerate([None] + SEQ[nome]):
@@ -83,6 +93,7 @@ if sys.argv[1] == "m":
         for k, v in ((20, 0), (21, 0), (42, B >> 8), (43, B), (16, 0), (23, 0), (27, 0), (19, 1)): poke8(b + k, v)
     for nome in sys.argv[3].split(","):
         core.retro_unserialize(base.raw, C.c_size_t(tam)); roda(2); T = []
+        for a, v in muda(nome): poke8(f_(a - 0x2600) if a < 0x2980 else S["grupo"] + a - 0x2980 if a < 0x2983 else S["reserva"] + a - 0x2983, v)
         if CMD(nome): loja(CMD(nome) & 255)
         else: roda(3, "X")
         for k, b in enumerate([None] + SEQ[nome]):

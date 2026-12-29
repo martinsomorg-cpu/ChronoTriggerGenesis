@@ -22,7 +22,7 @@ VOZES = {15: {0: 0, 1: 1, 2: 3, 3: 4, 6: "3a", 7: "3b"},
          24: {0: 0, 1: 1, 2: 2, 3: 3, 6: 4},
          1: {0: 0, 1: 1, 2: 4, 3: 3, 4: "3a", 5: "3b", 6: "3b"},      # 4, 5 e 6 sao as vozes 0, 1 e 2 repetidas 216 ms depois, a 40% (o eco escrito na partitura)
          6: {v: None for v in range(6)}}         # canal de cada trecho em TRECHOS
-# canais que mudam no meio da musica: (tique em que comeca, {voz: canal}). Meio canal so para quem o ajusta_real.py mostra que cabe nele, e nunca voz de lado
+# canais que mudam no meio da musica: (tique em que comeca, {voz: canal}). Meio canal so para quem cabe nele, pela medida, e nunca voz de lado
 TRECHOS = {6: [(0, {5: 0, 1: 1, 2: 3, 3: 4, 4: 2}), (576, {4: 0, 1: 1, 2: 3, 3: 4}), (1152, {0: 0, 1: 1, 4: 3, 3: 4, 2: 2}),
                (2304, {0: 2, 1: 1, 4: 0, 3: 4, 2: 3}), (3456, {0: 0, 1: 1, 4: 3, 3: 4, 2: "3a", 5: "3b"}),
                (5016, {0: "3b", 1: 1, 2: 3, 3: 4, 4: "3a", 5: 0}), (6144, {0: "3b", 1: 1, 2: 3, 3: 4, 4: 0, 5: "3a"})]}
@@ -73,13 +73,13 @@ ECO_S = {48: .080, 24: .080}                    # segundos do eco do SNES nos so
 LENTA = {48}                                    # notas longas que somem devagar: o volume desce por nos, de 0,75 em 0,75 dB (o ritmo do chip e grosso demais)
 ECOA = {48, 24}                                 # musicas em que a bateria tem eco
 ECO_VOZ = {}                                    # receitas novas: musica -> (vozes que tem eco no SNES, volume do eco, quanto volta, segundos), lidos dos registradores
-USA_RECEITA = set()                             # musicas que eram so gravadas e agora saem por receita.py
+USA_RECEITA = set()                             # musicas que eram so gravadas e agora saem pelo caminho das receitas
 ESCALA = 10 ** (-BASE * .75 / 20) * 8191 / CHEIO / 64     # amplitude do original -> 8 bits, no mesmo nivel do FM
 
 TRECHO_AUTO, REVEZA_T = set(), {}             # receita com TRECHOS: nota que passa do corte acaba quando a outra voz entra no canal; revezamento so dentro do trecho
 TIQUE_FATOR = {}
-AJUSTE = {}                                     # musica -> ajustes achados por acerta.py: ganho, vol e lado por voz, brilho (TL dos moduladores), forma (chiado dos 8 bits)
-# Musicas feitas pelo comando unico (receita.py N): as opcoes acima, achadas sozinhas, ficam em receitas/NN.json e valem no lugar das de mao
+AJUSTE = {}                                     # musica -> ajustes achados por busca: ganho, vol e lado por voz, brilho (TL dos moduladores), forma (chiado dos 8 bits)
+# Musicas feitas pelo comando unico (pasta receitas): as opcoes acima, achadas sozinhas, ficam em receitas/NN.json e valem no lugar das de mao
 for f_ in sorted((RAIZ / "ferramentas/receitas").glob("*.json")):
     j_, k_ = json.loads(f_.read_text()), int(f_.stem); par = lambda q: {(int(a.split()[0]), int(a.split()[1], 16)): b for a, b in q.items()}
     if j_.get("usa") is False:                  # continua indo como som gravado (a 33): so os ajustes valem, e a ordem das musicas na ROM nao muda
@@ -89,7 +89,7 @@ for f_ in sorted((RAIZ / "ferramentas/receitas").glob("*.json")):
     if j_["reveza"]: REVEZA[k_] = tuple(j_["reveza"])
     if j_.get("trechos"): TRECHOS[k_] = [(a, {int(v): c for v, c in m_.items()}) for a, m_ in j_["trechos"]]; TRECHO_AUTO.add(k_); REVEZA_T[k_] = [tuple(q) for q in j_.get("reveza_trechos", [])]
     if "tique" in j_: TIQUE_FATOR[k_] = j_["tique"]
-    if os.environ.get("AJUSTE") and int(os.environ["AJUSTE_N"]) == k_: j_["ajuste"] = json.loads(os.environ["AJUSTE"])      # acerta.py experimentando
+    if os.environ.get("AJUSTE") and int(os.environ["AJUSTE_N"]) == k_: j_["ajuste"] = json.loads(os.environ["AJUSTE"])      # para experimentar um ajuste
     AJUSTE[k_] = j_.get("ajuste", {})
     if "tique" in AJUSTE[k_]: TIQUE_FATOR[k_] = AJUSTE[k_]["tique"]
     if j_.get("usa"): USA_RECEITA.add(k_)
@@ -227,13 +227,13 @@ def volume(amp, t):                             # TL da portadora para a amplitu
 
 
 def tique(n, andamento):                         # o relogio do SNES anda de 1/8000 s: conferido em 88, 98 e 130
-    # TIQUE_FATOR (receitas/NN.json, "tique"): o andamento medido na gravacao do SNES (out/acerta_tempo.py). A conta de cima erra ate 1% em algumas (22: 1,0% lenta; 8: 0,5% rapida) [CERTO: out/notas_jan.py]
+    # TIQUE_FATOR (receitas/NN.json, "tique"): o andamento medido na gravacao do SNES. A conta de cima erra ate 1% em algumas (22: 1,0% lenta; 8: 0,5% rapida) [CERTO: medido]
     return (TIQUE / andamento if n in (15, 30) else math.ceil(10000 / andamento) / 8000) * TIQUE_FATOR.get(n, 1)
 
 
 FINAIS = {124: (24, 3)}                         # a 24 como toca na demonstracao: sai do laco na 3a passagem pela porta e vai para o final, que so existe ai
-USADAS = {44, 1, 2, 7, 8, 12, 16, 21, 22, 27, 28, 33, 36, 41, 42, 43, 46, 60, 61, 69}       # das musicas de receita.py, as que alguma cena ja toca: so elas entram na ROM
-NO_FIM = set()                                  # entram na ROM, mas coladas depois de todas (cartucho.py): nao mudam o lugar das outras. Teste de 16/12/2026 (parte 5) com a 55: as outras ficam no mesmo lugar, mas o som do quarto ainda muda (um som 4 quadros antes em 44,5 s e 68,6 s; out/som_env.py). Sem ela, igual. Fica fora
+USADAS = {44, 1, 2, 7, 8, 12, 16, 21, 22, 27, 28, 33, 36, 41, 42, 43, 46, 60, 61, 69}       # das musicas com receita, as que alguma cena ja toca: so elas entram na ROM
+NO_FIM = set()                                  # entram na ROM, mas coladas depois de todas (cartucho.py): nao mudam o lugar das outras. Teste de 16/12/2026 (parte 5) com a 55: as outras ficam no mesmo lugar, mas o som do quarto ainda muda (um som 4 quadros antes em 44,5 s e 68,6 s). Sem ela, igual. Fica fora
 NO_JOGO = {55}                                  # 55 fora (16/12/2026): na volta pela 113 o SNES a toca no tunel (out/mt113_s.txt), mas com ela na ROM o fim do som da demonstracao muda (quadros 11100 a 11180, out/igd_*.npz; sem ela fica igual) e a causa nao foi achada. Antes: def converte(n):
 
 
@@ -800,7 +800,7 @@ def gravada(n):
     finaliza(n, c, ac, banco, onde, canais, tocadas, laco, fim)
 
 
-ESPECIAIS = {17: abertura, 18: sino, **{n: (lambda n=n: gravada(n)) for n in (33, 55, 69)}}   # 27 gravada nao serve: o som gravado (8 bits) sai a 0,28 do volume do SNES e notas 0,025 (padrao.py, 16/12/2026); musica alta nao cabe assim
+ESPECIAIS = {17: abertura, 18: sino, **{n: (lambda n=n: gravada(n)) for n in (33, 55, 69)}}   # 27 gravada nao serve: o som gravado (8 bits) sai a 0,28 do volume do SNES e notas 0,025 (medido em 16/12/2026); musica alta nao cabe assim
 
 
 def reparte(x, canais):

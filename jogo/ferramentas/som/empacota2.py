@@ -1,6 +1,6 @@
 """Empacota as partituras de todas as musicas juntas: os timbres vao para uma tabela so (cada um uma vez no cartucho) e o corte dos pedacos e o de menor tamanho.
 Formato do motor v20: o de antes (LLLMMMMM, bytes soltos, distancia) mais 02 LO HI = 30 bytes do timbre: HI:LO sem os 5 bits baixos = endereco na janela 8000-FFFF; bits 0-4 de LO = banco de 32 KB dentro da tabela.
-empacota_todas({n: xgm}) -> ({n: partitura}, tabela). A tabela fica em endereco multiplo de 32768 e o 68000 escreve endereco >> 15 em MOTOR_TIMBRES (motor_volume.h)."""
+empacota_todas({n: xgm}) -> ({n: partitura}, tabela). A tabela fica em endereco multiplo de 32768 e o 68000 escreve endereco >> 15 em MOTOR_TIMBRES."""
 import os, sys, collections; TEMPO = float(os.environ.get("TEMPO", ".4"))      # cada pedaco tambem gasta tempo do Z80: vale isto em bytes
 import sys, collections; sys.path.insert(0, __import__("os").path.dirname(__import__("os").path.dirname(__import__("os").path.abspath(__file__)))); from empacota import comando, blocos, casas
 def timbres(d, fm=True):

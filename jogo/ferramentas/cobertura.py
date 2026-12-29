@@ -76,6 +76,20 @@ def faltas(cs, mus):
     return out
 
 
+def gente_pequena():
+    """O motor pula, sem abrir, os desenhos de gente que estao longe (src/objetos.c, masc_capa).  Isso so vale se nenhum desenho pequeno passar das medidas escritas la: conferir nos desenhos convertidos."""
+    c = {k: int(v) for k, v in re.findall(r"#define GENTE_(\w+)\s+(\d+)", (J / "src/objetos.c").read_text("utf8", errors="ignore"))}; dados, quad, ruins = {}, {}, []
+    for f in sorted((J / "src").glob("dados*.c")):
+        for m in re.finditer(r"(fdados|fquad)_(\d+)\[[^\]]*\][^={]*=\s*\{([^}]*)\}", f.read_text("utf8")): (dados if m[1] == "fdados" else quad)[int(m[2])] = [int(x, 0) for x in m[3].split(",") if x.strip()]
+    s8 = lambda v: (v & 127) - (v & 128)
+    for n, d in dados.items():
+        q = [x for x in quad.get(n, []) if x + 2 < len(d)]
+        if not q or max(d[x] & 255 for x in q) > c["PEQ"]: continue
+        for x in q:
+            if d[x] >> 8 and (-s8(d[x + 1] >> 8) > c["LADO"] or s8(d[x + 2] >> 8) > c["LADO"] or -s8(d[x + 1]) > c["ALTO"] or s8(d[x + 2]) > c["PE"]): ruins.append(n); break
+    return len(dados), ruins
+
+
 def principal():
     cs, mus = le(), musicas_prontas(); fl = sorted(faltas(cs, mus)); texto = [f"{n:3d} {k}" for n, k in fl]
     (J / "out").mkdir(exist_ok=True); (J / "out/faltas.txt").write_text("\n".join(texto) + "\n", "utf8")
@@ -86,6 +100,8 @@ def principal():
         if novas:
             print("coverage: something these scenes need is NOT converted, and nobody wrote it down yet (scene, what):"); print("\n".join("  " + x for x in novas[:60]))
             print(f"  {len(novas)} in all. Convert it, or accept the list for now: python ferramentas/cobertura.py --aceita"); sys.exit(1)
+        n, ruins = gente_pequena()
+        if not n or ruins: print(f"coverage: people drawings larger than GENTE_LADO / GENTE_ALTO / GENTE_PE in src/objetos.c ({n} read): {ruins[:20]}"); sys.exit(1)
         print(f"coverage: {len(texto)} known gaps in the converted scenes (ferramentas/faltas_conhecidas.txt)"); return
     rot = {c.rot: c for c in cs.values()}.values(); linhas = []; res = []
     def item(area, nome, estado, nota=""): linhas.append((area, nome, estado, nota))

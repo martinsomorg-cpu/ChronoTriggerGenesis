@@ -1,5 +1,5 @@
 @echo off
-rem So compila e monta a ROM, sem gerar os dados de novo (compilar.cmd faz tudo)
+rem So compila e monta a ROM, sem gerar os dados de novo (..\build.cmd faz tudo)
 cd /d "%~dp0"
 set GDK=%~dp0..\ferramentas\SGDK-2.11
 set GDK=%GDK:\=/%

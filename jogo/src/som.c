@@ -109,7 +109,7 @@ void toca_musica_b(u8 n)                    // ordem 11: pelo segundo cabecalho 
     toca_musica(n); arranjo_b = n == 47;
 }
 
-// ordem 88 (Spc_SeqBranch): com o ramo ligado, a 24 e a 13 saem da volta num ponto certo da partitura. O ponto: em quadros, medido no programa de som (ramos.py)
+// ordem 88 (Spc_SeqBranch): com o ramo ligado, a 24 e a 13 saem da volta num ponto certo da partitura. O ponto: em quadros, medido no programa de som
 #define RAMO_24 2587
 #define RAMO_13 4747
 static u16 ramo_antes;
@@ -191,7 +191,7 @@ static void aplica(u8 v)
     // o volume do original e linear; o do motor, nao: a porcentagem dele que da cada volume (de 4 em 4), no chip (6 vozes) e nas ondas e pratos. Abaixo de 12 decibeis desce mais depressa, porque o chiado do proprio chip segura o som
     static const u8 exato_fm[65] = {0, 12, 16, 20, 22, 24, 26, 28, 29, 31, 33, 34, 35, 37, 38, 41, 42, 43, 43, 44, 46, 46, 47, 47, 49, 49, 51, 51, 53, 53, 53, 55, 55, 55, 58, 58, 58, 61, 61, 61, 64, 64, 64, 64, 69, 69, 69, 69, 74, 74, 74, 74, 81, 81, 81, 81, 91, 91, 91, 91, 91, 91, 100, 100, 100};
     static const u8 exato_psg[65] = {0, 1, 1, 1, 1, 1, 6, 8, 11, 15, 18, 18, 22, 22, 27, 32, 32, 32, 38, 38, 38, 38, 38, 45, 45, 45, 45, 45, 45, 54, 54, 54, 54, 54, 54, 54, 66, 66, 66, 66, 66, 66, 66, 66, 66, 66, 85, 85, 85, 85, 85, 85, 85, 85, 85, 85, 85, 100, 100, 100, 100, 100, 100, 100, 100};
-    // as tabelas foram medidas com os instrumentos antigos; os de agora desciam de 1 a 3 decibeis menos no meio do caminho (medido com testes/som_trocas.py)
+    // as tabelas foram medidas com os instrumentos antigos; os de agora desciam de 1 a 3 decibeis menos no meio do caminho (medido)
     const u8 w = v - (u16)(((u32)v * (255 - v) * 7) >> 12);
     XGM2_setFMVolume(exato_fm[(w + 3) >> 2]); XGM2_setPSGVolume(exato_psg[(w + 3) >> 2]);
     pcm_quer = passos_db(v);

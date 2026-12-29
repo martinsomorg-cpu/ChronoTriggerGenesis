@@ -106,14 +106,16 @@ if __name__ == "__main__" and sys.argv[1] == "m":
         from rom import Cena, Roteiro
         nob = Roteiro(Cena(c).roteiro).n
         for i, _, _, esc, w, s in json.loads((P / f"fa_{c}.json").read_text()):
-            core.retro_unserialize(b1, C.c_size_t(tam)); cg = [0xC4, i >> 8, i & 255, esc, 0xB2] if esc >= 0 else [0xC2, i >> 8, i & 255, 0xB2]
-            for k in range(nob): poke8(O + T * k + 20, 1)
-            for k, v in enumerate(cg): poke8(lug + B + k, v)
-            poke8(S["mem"] + 0x200, 0xBD)
-            ptr = 0xE0FF0000 | lug
-            for k in range(4): poke8(S["cod"] + k, ptr >> (24 - 8 * k))
-            b = O + T * 0
-            for k, v in ((20, 0), (21, 0), (42, B >> 8), (43, B), (16, 0), (23, 0), (27, 0), (19, 1)): poke8(b + k, v)
+            cg = [0xC4, i >> 8, i & 255, esc, 0xB2] if esc >= 0 else [0xC2, i >> 8, i & 255, 0xB2]; b = O; b2 = C.create_string_buffer(tam)
+            for mais in range(8):                       # desde a 1.0.3 o motor nao para no fim de cada quadro: no meio de uma conta com o personagem 0, o que se escreve nele se perde. Confere, e tenta 1 quadro depois
+                core.retro_unserialize(b1, C.c_size_t(tam)); roda(mais)
+                for k in range(nob): poke8(O + T * k + 20, 1)
+                for k, v in enumerate(cg): poke8(lug + B + k, v)
+                poke8(S["mem"] + 0x200, 0xBD); ptr = 0xE0FF0000 | lug
+                for k in range(4): poke8(S["cod"] + k, ptr >> (24 - 8 * k))
+                for k, v in ((20, 0), (21, 0), (42, B >> 8), (43, B), (16, 0), (23, 0), (27, 0), (19, 1)): poke8(b + k, v)
+                core.retro_serialize(b2, C.c_size_t(tam)); roda(6); pegou = var("fala_estado", u8) != 0; core.retro_unserialize(b2, C.c_size_t(tam))
+                if pegou: break
             R.append((c, i, grava(lambda b: roda(1, *b), t.foto, lambda: (var("fala_estado", u8) != 0) + (2 <= var("fala_estado", u8) <= 4 and inteira()), w)))
     (P / f"fa_m{sys.argv[4]}.json").write_text(json.dumps(pacote(R))); sys.exit()
 if __name__ == "__main__":

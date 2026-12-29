@@ -1,4 +1,4 @@
-"""Fotos da nossa luta a partir de out/luta_ROT.sta: python testes/luta_foto.py ROT saida.png passo n [BOTAO@quadro ...] [itens=BD:BE]  (0 = a luta comecou a andar). Mesmo formato de blocos/filme_s.py"""
+"""Fotos da nossa luta a partir de out/luta_ROT.sta: python testes/luta_foto.py ROT saida.png passo n [BOTAO@quadro ...] [itens=BD:BE]  (0 = a luta comecou a andar)."""
 import sys; sys.path.insert(0, 'testes'); arg = [a for a in sys.argv[1:] if '=' not in a]; op = dict(a.split('=') for a in sys.argv[1:] if '=' in a); sys.argv = ['x', 'nada']
 from luta import *
 from PIL import Image, ImageDraw

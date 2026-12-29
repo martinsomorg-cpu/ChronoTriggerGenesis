@@ -30,14 +30,14 @@
 #else
 #define NI
 #endif
-#ifdef MEDE_MENU                            // a medida do menu (testes/perfil_menu.py): um anel de 44 amostras do lugar do programa (endereco / 32), logo depois da folha de texto. Nao gasta memoria fixa
+#ifdef MEDE_MENU                            // a medida do menu: um anel de 44 amostras do lugar do programa (endereco / 32), logo depois da folha de texto. Nao gasta memoria fixa
 #define ANEL_ ((u16 *)((u8 *)menu_texto + MENU_TEXTO))
 void perfil_hint(void);
 asm(".equ ANEL, menu_texto+8184\n.globl perfil_hint\nperfil_hint:\n movem.l %d0/%a0,-(%sp)\n move.l 10(%sp),%d0\n lsr.l #5,%d0\n lea ANEL,%a0\n adda.w (%a0),%a0\n move.w %d0,(%a0)\n lea ANEL,%a0\n addq.w #2,(%a0)\n cmpi.w #90,(%a0)\n bcs 1f\n move.w #2,(%a0)\n1: movem.l (%sp)+,%d0/%a0\n rte");
 _Static_assert(MENU_TEXTO == 8184, "perfil_hint conta com este tamanho");
 #endif
 #define NF 5                                // tarefas com pilha propria ao mesmo tempo
-#define PILHA_1 1064                        // bytes de pilha da tarefa principal e das outras (medido: 640 e 210; testes: out/menu/usop.py)
+#define PILHA_1 1064                        // bytes de pilha da tarefa principal e das outras (medido: 640 e 210)
 #define PILHA 484
 #define PILHA_DE(i) ((i) ? PILHA : PILHA_1)
 #define N_JAN 536                           // desenhos do plano B
@@ -57,7 +57,7 @@ typedef struct {
     u32 luz[28]; u16 linha[28], pagina[256];        // pagina: onde mora o byte xx00 de cada pagina inteira da memoria do SNES (0 = procura na tabela)
     u8 pals[28];                                // as paletas em cada linha de celulas
     u16 w[32], onde[32];                        // a linha de janelas em andamento
-vu16 pad, pad_t; u8 cego, calmo, agitado, sobra; } Tela;
+vu16 pad, pad_t; u8 cego, calmo, agitado, sobra; u32 suja_t[4]; u8 larg_t[2], fila_t[2]; u32 letra_t[2]; u8 coluna_t, tudo_t, onde_t, pecas_t; } Tela;      // o texto da escolha do modo de luta (texto_anda): os desenhos que mudaram; quantas colunas de cada linha aparecem; em que linha do mapa ela esta (+ 1); os desenhos em que mt_letra escreveu desde a ultima copia, a coluna dela, e se a copia tem de ser conferida inteira
 typedef struct { u16 bg3[16][32]; u8 luz[224]; } Fora;   // bg3: a parte de baixo do mapa da camada 3 (linhas 48 a 63), que o jogo carrega de lugares diferentes
 _Static_assert(T_GENTE + 144 + 74 <= 0xC000 / 32, "menu: memoria de video");
 _Static_assert(sizeof(Fio) * NF + PILHA_1 + PILHA * (NF - 1) + sizeof(Tela) <= sizeof(Objeto) * MAX_OBJ && sizeof(Objeto) * MAX_OBJ <= 6144, "menu: nao cabe na memoria das pessoas");
@@ -386,6 +386,9 @@ VOLTA void mt_letra(void)                   // C2:5E36: uma letra de texto (24 l
         {
             const u16 p0 = (c << 4) + (c >= 16 ? 256 : 0), p1 = ((c + 1) << 4) + (c + 1 >= 16 ? 256 : 0), p2 = ((c + 2) << 4) + (c + 2 >= 16 ? 256 : 0); u8 *a0 = q - p0 + 1, *a1 = q - p1 + 1, *a2 = q - p2 + 1;
             letra_anda(f, g, a0, a1, a2, anda, dir);
+            if (c < T->coluna_t) T->tudo_t = 1;
+            T->coluna_t = c;
+            for (i = 0; i < 3; i++) { const u16 d = ((u16)(sai - 0x5E00) >> 4) + c + i + (c + i >= 16 ? 16 : 0); if (d < 48) { T->letra_t[d >> 5] |= 1UL << (d & 31); T->letra_t[d + 16 >> 5] |= 1UL << (d + 16 & 31); } else T->tudo_t = 1; }
         }
         else for (i = 0; i < 24; i++)
     {
@@ -526,6 +529,32 @@ static void suja_linhas(u32 *s, u16 de, u16 n) { while (n--) { s[de >> 5 & 1] |=
 __attribute__((used, externally_visible)) vu16 mede_v[24]; __attribute__((used, externally_visible)) vu8 mede_n;
 #endif
 static void poe_frase(u8 liga);
+static const u16 em[4] = {0x4500, 0x4700, 0x4B00, 0x3C00};       // onde fica a copia das duas linhas do texto (mt_video): pedacos de mapa que estas telas nao usam
+static NI u32 copia_vendo(u32 *d, const u32 *o)     // 32 desenhos de 16 bytes (de tras para a frente; NULL = apagados): copia so os que mudaram e diz quais
+{
+    u32 m = 0; u8 i;
+    if (o) for (i = 32; i--; d += 4, o += 4) { m += m; if (d[0] != o[0] || d[1] != o[1] || d[2] != o[2] || d[3] != o[3]) { m++; d[0] = o[0]; d[1] = o[1]; d[2] = o[2]; d[3] = o[3]; } }
+    else for (i = 32; i--; d += 4) { m += m; if (d[0] | d[1] | d[2] | d[3]) { m++; d[0] = d[1] = d[2] = d[3] = 0; } }
+    return m;
+}
+// A mesma copia depois de uma letra: so os desenhos em que mt_letra escreveu. Sem letra nova, em outra linha ou de volta ao comeco dela, confere tudo
+static u32 copia_letras(u16 de, u32 *d, const u32 *o, u8 onde)
+{
+    u32 a; const u16 f = (u16)(de - 0x5E00) >> 9;
+    if (T->tudo_t || !(T->letra_t[0] | T->letra_t[1]) || onde != T->onde_t || de & 0x1FF || !o) return copia_vendo(d, o);
+    if (f > 1) return 0;
+    for (a = T->letra_t[f]; a; a += a, d += 4, o += 4) if ((s32)a < 0) { d[0] = o[0]; d[1] = o[1]; d[2] = o[2]; d[3] = o[3]; }
+    return T->letra_t[f];
+}
+static u8 divisao(void);
+static NI void largura_t(u8 l, const u16 *q)      // a linha l do mapa foi copiada (a celula c em q[-c]): quantas colunas do texto ela mostra. O SNES poe as celulas no mapa junto com as letras; o que sobra na memoria adiante nao aparece
+{
+    u8 j, n = 0;
+    if ((q[-5] & 0x300) == 0x100) { j = q[-5] >> 6 & 1; if (q[-5] & 0x10) return; for (n = 1; n < 24 && (q[-4 - n] & 0x300) == 0x100; n++); T->fila_t[j] = l + 1; }      // so a linha de cima das letras
+    else for (j = 0; T->fila_t[j] != l + 1; ) if (++j > 1) return;
+    for (l = T->larg_t[j]; l != n; ) { const u8 c = l < n ? l++ : --l; T->suja_t[2 * j + (c >> 4)] |= 0x10001UL << (c & 15); }
+    T->larg_t[j] = n;
+}
 VOLTA void mt_video(void)                   // C2:8663: a fila de copias para o video; aqui so se marca o que mudou
 {
     u16 n = M8(0xD11), i;
@@ -540,15 +569,16 @@ VOLTA void mt_video(void)                   // C2:8663: a fila de copias para o 
         else if (para >= 0x6000 && para < 0x6800) { u16 l = (para - 0x6000) >> 5, k = (t + 63) >> 6; suja_linhas(suja_b, l, k); sujo_b = TRUE; }
         else if (para >= 0x6800 && para < 0x7000)
         {
-            u16 l = (para - 0x6800) >> 5, k = (t + 63) >> 6; suja_linhas(suja3, l, k);
+            u16 l = (para - 0x6800) >> 5, k = (t + 63) >> 6; suja_linhas(suja3, l, k); if (divisao() == 2) { u8 i; for (i = 0; i < k && l + i < 48; i++) largura_t(l + i, (const u16 *)(menu_longe(de + 64 * i) - 1)); }
             while (k--) { if (l < 48) G->de3[l] = (u16)(u32)(menu_longe(de + 64 * (l - ((para - 0x6800) >> 5))) - 1); else if (l < 64) { const u16 *o = (u16 *)(menu_longe(de + 64 * (l - ((para - 0x6800) >> 5))) - 1); u16 *d = F->bg3[l - 48] + 31, x; for (x = 0; x < 32; x++) *d-- = *o--; } l++; }
         }
         else if (para == 0x7000 && ONDA) ;             // o desenho da onda: aqui ja vem pronto (ma_onda)
         else if (para == 0x7000 && r[-4] == 0x7E) { u8 k; for (k = 0; k < 2; k++) memcpy(T->etiqueta + 128 - 128 * k, menu_longe(de + 256 * k + 127), 128); suja_dina |= 1; }      // os algarismos dos arquivos
         else if (para >= 0x7800 && para < 0x7C00 && r[-4] == 0x7E && M8(0x67) == 0x0D)       // as duas linhas do texto passam pelo mesmo lugar da memoria (5E00): aqui fica uma copia, como na memoria de video do SNES
         {
-            static const u16 em[4] = {0x4500, 0x4700, 0x4B00, 0x3C00}; const u16 a = 2 * (para & 0x3FF); u8 k;       // pedacos de mapa que estas telas nao usam (out/menu/zm.py)
-            for (k = a >> 9; k < 4 && 0x200 * k < a + t; k++) { base3[k] = em[k] - 0x200 * k; versoes[k]++; { const u16 o = de + 0x200 * k - a; if (o < 0x6300) memcpy(FIM_(em[k] + 0x1FF), menu_longe(o + 0x1FF), 512); else memset(FIM_(em[k] + 0x1FF), 0, 512); } } suja_dina |= 1;
+            const u16 a = 2 * (para & 0x3FF); u8 k;
+            if (divisao() == 2) for (k = a >> 9; k < 4 && 0x200 * k < a + t; k++) { const u16 o = de + 0x200 * k - a; base3[k] = em[k] - 0x200 * k; T->suja_t[k] |= copia_letras(o, (u32 *)(FIM_(em[k]) - 511), o < 0x6300 ? (const u32 *)(menu_longe(o) - 511) : NULL, a >> 9); }
+            if (divisao() == 2) { T->letra_t[0] = T->letra_t[1] = 0; T->tudo_t = 0; T->onde_t = a >> 9; } else for (k = a >> 9; k < 4 && 0x200 * k < a + t; k++) { base3[k] = em[k] - 0x200 * k; versoes[k]++; { const u16 o = de + 0x200 * k - a; if (o < 0x6300) memcpy(FIM_(em[k] + 0x1FF), menu_longe(o + 0x1FF), 512); else memset(FIM_(em[k] + 0x1FF), 0, 512); } suja_dina |= 1; }
         }
         else if (para == 0x1800 && r[-4] == 0x7E) { dina2 = de; suja_dina |= 2; }      // o nome Battle Mode
         else if (para >= 0x7800 && para < 0x7C00 && r[-4] == 0x7E) { const u16 a = para & 0x3FF, z = a + (t >> 1) - 1; u8 k; for (k = a >> 8; k <= (z > 0x3FF ? 3 : z >> 8); k++) base3[k] = de - 2 * a, versoes[k]++; suja_dina |= 1; }       // de 32 em 32 desenhos: os nomes dos arquivos e a era vem de lugares diferentes
@@ -683,6 +713,7 @@ static void sobe_quadro(u8 k, u8 ja)        // ja = direto para o video (tela ap
 }
 static u8 na_fila_gente;                    // dos desenhos na fila, quantos sao de bonecos (eles andam sempre: nao contam como pagina por acabar)
 static NI void sobe_gente(u8 ja) { u8 i, n = 0; na_fila_gente = 0; for (i = 0; i < 9; i++) if ((mostra_gente >> i & 1) && gente_ja[i] != PG(i, 3)) { if (!ja && (n > 1 || fila_n > FILA - 16)) return; { const u8 f = fila_n; sobe_quadro(i, ja); na_fila_gente += fila_n - f; } n++; } }
+static u8 falta_gente(void) { u8 i; for (i = 0; i < 9; i++) if ((mostra_gente >> i & 1) && gente_ja[i] != PG(i, 3)) return TRUE; return FALSE; }      // alguem espera a vez de ir para o video
 static void passo_boneco(u8 k)              // SprAnimate / SprAnimEnd
 {
     const u8 a = arte_de(k), an = PG(k, 0x11); const u8 (*p)[2]; u8 f, t;
@@ -791,8 +822,9 @@ static u8 ausente(u8 terceira, u8 pal); static u8 reparte_cores(void); static vo
 static NI void refaz_cores(void)
 {
     const u8 div = divisao();
+    if (div == 2) memset(T->suja_t, 255, sizeof(T->suja_t));      // o texto em sprites leva as cores no desenho
     if (div != div_ja) { VDP_setHilightShadow(div != 0); linha_bg[1] = linha_bg[7] = div == 1 ? 2 : 0; linha_bg[4] = linha_bg[5] = div ? 2 : 0; suja_tudo = 1; memset(G->cor_soma, 0, sizeof(G->cor_soma)); memset(G->cor_de, 0, sizeof(G->cor_de)); esquece = 255; }      // nos arquivos nao ha retratos: as carinhas usam a linha deles
-    // {tipo: 0 = camada 1, 1 = camada 3, 2 = gente; paleta; ultimo indice}, por ordem de importancia (out/menu/modelo.py)
+    // {tipo: 0 = camada 1, 1 = camada 3, 2 = gente; paleta; ultimo indice}, por ordem de importancia
     static const u8 ord[][4] = {{0, 0, 0, 7}, {0, 1, 0, 3}, {0, 0, 2, 7}, {0, 1, 6, 3}, {0, 0, 7, 3}, {0, 0, 4, 7}, {0, 1, 4, 3}, {0, 2, 0, 15}, {0, 0, 5, 15}, {0, 1, 2, 3}, {0, 0, 1, 7},
                                 {2, 2, 1, 15}, {2, 0, 6, 15}, {2, 2, 3, 15}, {2, 2, 5, 15}, {3, 0, 3, 15}, {3, 2, 2, 15}, {3, 2, 4, 15}, {3, 2, 6, 15}, {3, 2, 7, 15}};
     static u8 usa_ja; u8 i, k, m[16], usa = 0; u16 a, b;
@@ -820,7 +852,7 @@ static NI void refaz_cores(void)
         for (i = 0; i < 11; i++) G->cor_soma[i] = 0;
         for (i = 0; i < 4; i++) if (somas[i]) { o = ord[i]; for (k = 1; k <= o[3]; k++) poe_cor(0, cor_md((o[1] ? o[2] << 2 : o[2] << 4) | k), 1 << i); }
         for (; i < 11; i++) if (somas[i]) { o = ord[i]; if ((o[1] == 2 ? linha_obj[0] : o[1] ? 0 : linha_bg[o[2]]) == 0) for (k = 1; k <= o[3] && n < 56; k++) { const u16 x = cor_md((o[1] == 0 ? o[2] << 4 : o[1] == 1 ? o[2] << 2 : 0x80) | k); const u8 dois = i == 8 ? (k == 1 ? 3 : 1) : i == 7 && k > 2 && k < 8;       // a cor 1 dos icones e o fundo deles, a maior area
-                q = qual_cor(G->cor[0], x); if (q && G->cor_de[0][q]) continue; for (q = 0; q < n && c[q] != x; q++); if (q < n) { dobro[q] |= dois; continue; } c[n] = x; quem[n] = 1 << i; dobro[n] = dois; d[n++] = 0xFFFF; } }      // contam em dobro os icones grandes da pagina e os cinzas da barra (sao cinco icones); testes/reparte_cor.py
+                q = qual_cor(G->cor[0], x); if (q && G->cor_de[0][q]) continue; for (q = 0; q < n && c[q] != x; q++); if (q < n) { dobro[q] |= dois; continue; } c[n] = x; quem[n] = 1 << i; dobro[n] = dois; d[n++] = 0xFFFF; } }      // contam em dobro os icones grandes da pagina e os cinzas da barra (sao cinco icones)
         for (q = 0, k = 1; ; )
         {
             u16 maior = 0; u8 qual = 0;
@@ -1653,13 +1685,14 @@ static NI u8 cores_da_linha(const u16 *p)     // as paletas das celulas com dese
     r |= r >> 16; r |= r >> 8;      // os bits 13 a 15 da celula cairam por cima: cada paleta aparece de 8 em 8
     return r;
 }
+static u8 do_texto(const u16 *p) { u8 n = 32; while (n--) if ((*p++ & 0x300) == 0x100) return TRUE; return FALSE; }      // linha do mapa com o texto escrito na hora: na escolha do modo de luta ele sai em sprites
 static NI void so_mudadas(u32 *s, u16 *r, const u16 *(*linha)(u8), u8 *cor)      // tira da lista as linhas copiadas de novo com o mesmo conteudo
 {
     u8 k, l; u32 m;
     for (k = 0; k < 2; k++) for (l = 0, m = s[k]; m; l++, m >>= 1) if (m & 1)
     {
         const u32 *const p = (const u32 *)(linha(32 * k + l) - 31), a = soma_tabela(p, 2); const u16 h = ((u16)(a >> 16) * 31U + (u16)a) | 1;
-        if (r[32 * k + l] == h) s[k] &= ~(1UL << l); else { r[32 * k + l] = h; if (cor) cor[32 * k + l] = cores_da_linha((const u16 *)p); }
+        if (r[32 * k + l] == h) s[k] &= ~(1UL << l); else { r[32 * k + l] = h; if (cor) { const u8 c = cor == L->cor3 && divisao() == 2 && do_texto((const u16 *)p) ? 0 : cores_da_linha((const u16 *)p); if (!c && !cor[32 * k + l]) s[k] &= ~(1UL << l); cor[32 * k + l] = c; } }
     }
 }
 static u8 muitas(u32 a); static void prende(void);
@@ -1720,10 +1753,36 @@ static void solta_pagina(void) { segura = 0; if (seta_falta) { sobe_seta(OUTRA);
 static __attribute__((noinline)) u8 muitas(u32 a) { u8 n = 0; for (; a; a &= a - 1) n++; return n > 13; }
 // T->calmo e T->agitado: voltas seguidas em que as tarefas gastaram pouco (a pagina parou de ser escrita) ou muito
 static void prende(void) { if (!segura && brilho && !com_meia && !div_ja && !divisao()) { segura = 1; L->conferindo = 0; segura_t = segura_n = 0; linha_mao = linha_obj[0]; prende_janelas(); } }
-static u8 falta_desenho(void) { return (na_passada && !L->conferindo) || suja_tudo || (suja1[0] | suja1[1] | suja3[0] | suja3[1] | suja2 | ve_b | refaz_b) || sujo_b || sujo_cor || linha_b < 28; }
+static u8 falta_desenho(void) { return (na_passada && !L->conferindo) || suja_tudo || (suja1[0] | suja1[1] | suja3[0] | suja3[1] | suja2 | ve_b | refaz_b) || (T->suja_t[0] | T->suja_t[1] | T->suja_t[2] | T->suja_t[3]) || sujo_b || sujo_cor || linha_b < 28; }
 VOLTA u8 menu_refaz;                         // so para o juiz: 1 = esquece tudo que esta guardado e desenha a pagina de novo; o resultado tem de ser o mesmo
+// O texto da escolha do modo de luta, em sprites por cima da sombra (acesos). No plano A, cada letra nova mudava tambem a janela atras dela, e o texto so aparecia pronto, uns 45 quadros depois; o SNES o escreve letra a letra em 26.
+#define TEXTO_Y 134
+#define T_TEXTO T_ONDA                      // os ultimos 96 lugares das letras: 2 linhas de 24 x 2 desenhos, na ordem dos sprites de 4 x 2
+static NI void texto_anda(void)
+{
+    u8 k; const u8 *const tb = troca3[2];
+    for (k = 0; k < 4; k++)
+    {
+        const u8 largo = T->larg_t[k >> 1], c0 = k & 1 ? 16 : 0; u32 a = T->suja_t[k], b = 1; u8 i;
+        for (i = 0; a; i++, b += b) if (a & b)
+        {
+            const u8 c = (i & 15) + c0; const u32 *p = (const u32 *)(FIM_(em[k] + 16 * i) - 15); u32 *o;
+            if (c < 24)
+            {
+                if (cheia_fila() || falta_tempo(6)) { T->suja_t[k] = a; return; }
+                o = Q->tiles[fila_n];
+                if (c < largo && (p[0] | p[1] | p[2] | p[3])) { const u8 *q = (const u8 *)p + 15; u8 y; for (y = 8; y--; q -= 2) *o++ = *(const u16 *)(q - 1) ? troca_(plano2(q), tb) : 0; }
+                else { *o++ = 0; *o++ = 0; *o++ = 0; *o++ = 0; *o++ = 0; *o++ = 0; *o++ = 0; *o = 0; }
+                poe_fila(T_TEXTO + (k >> 1) * 48 + 2 * c + (i >> 4));
+            }
+            a ^= b;
+        }
+        T->suja_t[k] = 0;
+    }
+}
 static NI void desenha(void)
 {
+    if (divisao() == 2) { if (!sujo_cor) texto_anda(); } else T->suja_t[0] = T->suja_t[1] = T->suja_t[2] = T->suja_t[3] = 0;
     if (menu_refaz && !na_passada) { menu_refaz = 0; L->cheio = 0; suja_tudo = TRUE; memset(G->chave, 0, sizeof(G->chave)); }
     static u32 ve_ja; const u8 dois = divisao() > 1; static u16 mostra_ja;
     direto_ = segura || no_escuro; if (direto_ && fila_n) fila_ja();
@@ -1744,11 +1803,12 @@ static NI void desenha(void)
     if (!dois) passada();
 }
 
+static u8 n_antes; static void sprites_texto(void);
 static void sprites(void)
 {
     static u32 soma_spr; static u8 n_mao; VDPSprite antes[36]; const u8 n_gente = segura && n_spr > n_mao ? n_spr - n_mao : 0; u32 h = soma_tabela((const u32 *)(FIM_(0x700) - 255), 8) + soma_tabela((const u32 *)(FIM_(0x700) - 512 - 15), 0) + *(u32 *)(FIM_(0x700) - 512 - 3) + *(u32 *)(FIM_(0x700) - 512 - 7) + *(u32 *)(FIM_(0x700) - 512 - 11) + *(u32 *)(FIM_(0x700) - 512 - 15); u16 k, i;
-    if (M8(0x67) == 0x0D) h += M8(0x880) + ((u32)M8(0x881) << 8) + ((u32)M8(0x885) << 16);
-    h ^= mostra_gente + ((u32)linha_obj[0] << 16); if (n_spr && (segura || !mostra_gente) && !L->refaz_spr && h == soma_spr) return;
+    if (M8(0x67) == 0x0D) h += M8(0x880) + ((u32)M8(0x881) << 8) + ((u32)M8(0x885) << 16) + ((u32)divisao() << 24);
+    h ^= mostra_gente + ((u32)linha_obj[0] << 16); if (n_spr && (segura || !mostra_gente) && !L->refaz_spr && h == soma_spr) { if (divisao() == 2 && T->pecas_t != ((T->larg_t[0] + 3 >> 2) << 4 | (T->larg_t[1] + 3 >> 2))) sprites_texto(); return; }
     L->refaz_spr = FALSE;
     soma_spr = h; if (n_gente) memcpy(antes, vdpSpriteCache + n_mao, sizeof(VDPSprite) * n_gente); n_spr = 0;
     const u8 *vai = FIM_(0x700) - 1 + 4;
@@ -1776,12 +1836,18 @@ static void sprites(void)
             VDP_setSpriteFull(n_spr, x + ma_quadro[q].p[i].x, yy, SPRITE_SIZE(2, 2), TILE_ATTR_FULL(linha_obj[pl], (PG(k, 0x1A) >> 4 & 3) == 3, 0, 0, T_GENTE + 16 * k + 4 * i), n_spr + 1); n_spr++;
         }
     }
+    n_antes = n_spr; sprites_texto();
+}
+static void sprites_texto(void)             // as duas linhas da escolha do modo de luta: so as pecas que ja tem letra
+{
+    u8 k;
+    if (divisao() == 2) for (n_spr = n_antes, T->pecas_t = (T->larg_t[0] + 3 >> 2) << 4 | (T->larg_t[1] + 3 >> 2), k = 0; k < 12; k++) { if (4 * (k % 6) >= T->larg_t[k > 5]) continue; VDP_setSpriteFull(n_spr, 32 + 32 * (k % 6), k < 6 ? TEXTO_Y : TEXTO_Y + 16, SPRITE_SIZE(4, 2), TILE_ATTR_FULL(PAL0, 1, 0, 0, T_TEXTO + 8 * k), n_spr + 1); n_spr++; }
 }
 static u8 onda_parte;
 static void onda_anda(void)                 // FF:F716 e a tabela por linha: cada linha da tela anda para o lado pela onda, que se repete de 16 em 16; o desenho todo se repete de 48 em 48 linhas. Metade por quadro
 {
     static u16 h[16], v, cor_ja; static u32 cor; u8 l, i;
-    if (na_passada || fila_n || no_escuro) return;
+    if (na_passada || fila_n || no_escuro || falta_gente()) return;      // a onda enche a fila em todo quadro: sem dar a vez, na troca de grupo da historia so apareciam dois bonecos, parados [CERTO: cenas 493 e 429, 29/12/2026]
     if (!onda_parte) { const u16 *w = (u16 *)(FIM_(0x9240) - 1); for (i = 0; i < 16; i++) h[i] = *w--; v = (0x3000 + M16(0xD0E) + 1) % 48; }
     if (cor_ja != M8(0xD8C) + 1) { const u16 *p = ma_jan_pal[M8(0xD8C) & 7]; u8 k = 0; cor_ja = M8(0xD8C) + 1; for (i = 1; i < 16; i++) if (p[i] == 0x200 || (p[i] == 0x400 && !k)) k = i; cor = k * 0x11111111UL; }
     for (l = onda_parte; l < onda_parte + 24; l++)
@@ -1844,7 +1910,7 @@ static u8 jan2_ok; static void entra(u8 pedido, u16 x, u8 px, u8 py, u8 lado, u8
     zera_tudo(fita_memoria(), MENU_FITA); zera_tudo(menu_texto, MENU_TEXTO);
     memset(fio_de, 0, sizeof(fio_de)); memset(fio_dono, 0, sizeof(fio_dono)); memset(canal, 0, sizeof(canal)); memset(mapa_obj, 0, sizeof(mapa_obj)); mapa_obj[0][0] = 255; memset(linha_obj, 2, sizeof(linha_obj)); memset(gente_ja, 0xFF, sizeof(gente_ja));
     zera_tudo(nome_a, 1792 + 2304); if (guardadas) zera_tudo(G->de3, sizeof(G->de3)); else zera_tudo(G, sizeof(Guardados)); zera_tudo(Q, sizeof(Pronto)); for (i = 0; i < FILA; i++) { const u32 de = (u32)Q->tiles[i] >> 1; Q->ordem[i][0] = 0x95009600 | (de & 255) << 16 | (de >> 8 & 255); } suja_b[0] = suja_b[1] = suja2 = tem_dina = 0; linhas_a = linhas_b = com_meia ? 0x0FFFFFFF : 0; suja_dina = esquece = segura = seta_falta = 0; sujo_luz = TRUE; jan_x = 0xFF; linha_b = 28; suja1[0] = suja1[1] = suja3[0] = suja3[1] = 0; suja_tudo = TRUE; sujo_b = sujo_cor = TRUE; na_passada = FALSE; viu = viu_ja = 0; versao = 0; soma_ant = soma_deg = 0; mostra_gente = 0; jan_x = 0xFF; n_spr = 0; fim = recomeca = FALSE; menu_ruim_n = 0;
-    jan2_ok = FALSE; div_ja = 255; onda_parte = 0; if (pedido == 5 && !guardadas) memset(G->usos + N_LETRA - N_ONDA, 1, N_ONDA); F = rola_empresta(); zera_tudo(F, sizeof(Fora)); zera_tudo(T, sizeof(Tela));
+    jan2_ok = FALSE; div_ja = 255; onda_parte = 0; if ((pedido == 5 || pedido == 3) && !guardadas) memset(G->usos + N_LETRA - N_ONDA, 1, N_ONDA); F = rola_empresta(); zera_tudo(F, sizeof(Fora)); zera_tudo(T, sizeof(Tela)); 
     MARCO pagina = T->pagina;
     { u8 *const tem = (u8 *)troca1;          // emprestado: quantas regioes tocam cada pagina
       for (i = 0; i < sizeof(regiao) / sizeof(*regiao); i++)
@@ -1978,7 +2044,7 @@ static void menu_abre(u8 pedido, u16 x, void (*passo)(void), void (*volta)(void)
     if (junto)
     {
         while (ESC->nivel) if (!(M8(0xD10) & 15)) { intervalo(); tarefas(); }      // as primeiras voltas das tarefas ja cabem aqui
-        tira_cena(); limpa_video(); guarda_pessoas(G, FALSE); DMA_clearQueue(); zera_tudo(G, __builtin_offsetof(Guardados, de3)); if (pedido == 5) memset(G->usos + N_LETRA - N_ONDA, 1, N_ONDA);
+        tira_cena(); limpa_video(); guarda_pessoas(G, FALSE); DMA_clearQueue(); zera_tudo(G, __builtin_offsetof(Guardados, de3)); if (pedido == 5 || pedido == 3) memset(G->usos + N_LETRA - N_ONDA, 1, N_ONDA);
     }
     { u16 n; retoma_solta(); n = MEM_getLargestFreeBlock(); n = n > 3264 ? 3200 : n > 64 ? n - 64 : 0; L = MEM_alloc(n); if (!L || n < sizeof(Linhas) + 12 * 28) menu_erro(0xE20000UL | n); zera_tudo(L, n & ~1); L->cabem = (n - sizeof(Linhas)) / 12; L->custo = 80; ve1[0] = ve1[1] = ve3[0] = ve3[1] = 0; }
     SYS_setVIntCallback(menu_controle); MARCO clareia(0, 0);

@@ -2,6 +2,22 @@
 
 The version is in `jogo/src/versao.h`. The game shows it on the scene chooser (hold C while turning on) and on the error screen.
 
+## 1.0.3 (December 2026)
+
+**First of all, I am sorry.** Versions 1.0, 1.0.1 and 1.0.2 were slower than they should have been, and I published them saying that everything was ready. You could see it in the first minutes: the Millennial Fair dragged, and Crono slid instead of running. My tests entered each scene and compared the pictures with the SNES, but none of them came in through the entrance and ran around, as anybody would. Now they do. If you built one of those versions, please build this one, in a new, empty folder.
+
+- **The Fair is smooth.** Coming in through the entrance and running around, as a player does, version 1.0.2 lost about 134 of every 660 pictures, one in five. This one loses about 20, one in thirty. Three things did it. The strips of map that come in at the edges of the screen are prepared a little before you need them. The console no longer sits waiting for the TV: while a finished picture waits for its turn, the next one is already being made. And when there are too many people to draw all of them again in time, the game draws one picture in full and, in the next one or two, only *moves* what is already there: the scenery, Crono and his friends. The movement stays smooth, and only the change of pose waits a moment.
+- **Crono runs instead of sliding.** When the game got late, it walked three steps at once to catch up, and that was the slide: two dots in one picture, eight in the next. Now it catches up one step at a time.
+- **The bottom edge of the picture is quiet.** Now and then, one extra line of the scenery flashed in the black strip below the picture. It is almost gone.
+- **It is for the whole game, not only for the Fair.** We measured about 5,000 places and moments of the story, in all the scenes where you walk: standing, walking and running. The ones that lost more than one picture in five went from 131 to 3, and those that lost more than one in twenty went from 419 to 143. The heaviest jobs were also rewritten, some of them in the processor's own language: the people on screen, the scenery that passes in front of them, blinking lights, light beams and the credits.
+- **The text of the Battle Mode screen changes on time.** When you moved between Active and Wait, the text below took a moment to follow. Now it starts to change right away and finishes close to the time of the SNES. We compared this screen with the original, choice by choice, and it is equal.
+- **The screen where the story asks you to change the party is complete.** Only two characters appeared there, standing still, and one of them could look dark for no reason. The blue waves behind the windows were using all the time that the console has to send drawings to the screen, so the characters never got their turn. Now they go first, and everybody is there, moving, as on the SNES.
+- **The Techs screen shows the right MP.** For the techs done by two or three characters, "MP Used" showed wrong numbers. And each of the five rocks now turns on its tech only for the right trio: opening and closing the menu used to turn it on for any party. Both came from the same place: in a few spots, our translation of the original menu program was reading the wrong part of the memory. Now the build stops if that ever happens again.
+- **The build makes everything by itself.** Some packed graphics came ready inside the project. Now a small program packs them on your PC, from your ROM, like all the rest.
+- **For those who change the code:** two new judges. One runs through the scenes and checks that no strip of the map is missing at the edges of the screen; the other checks that the program never runs out of its working memory.
+
+What is still slow, scene by scene, is in the [roadmap](ROADMAP.md). During an attack, a battle shows about 30 pictures per second.
+
 ## 1.0.2 (December 2026)
 
 The first fixes that came from playing. To get them, build the game again in a new, empty folder.
@@ -51,7 +67,7 @@ The game is the same, byte for byte (that is why it still shows 1.0). Only the i
 
 **Sound**
 - New mixer: up to three recorded sounds at once, each with its own volume, together with the FM chip.
-- The 82 songs and the 345 effects are converted by one rule, straight from the ROM.
+- The 82 songs and the 346 effects are converted by one rule, straight from the ROM.
 - Measured inside the game against the SNES: of the 26 songs that the first release also had, 17 are closer now, 4 are the same and 5 are a little behind (6, 17, 33, 41 and 48).
 
 **Console**

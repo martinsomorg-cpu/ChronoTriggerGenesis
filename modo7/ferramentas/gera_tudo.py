@@ -1,4 +1,4 @@
-"""Refaz todos os dados do modo 7 so com a ROM do SNES (e os saves de teste) e compila.  python gera_tudo.py [--sem-rom] [--de PASSO]
+"""Refaz todos os dados do modo 7 so com a ROM do SNES (e os saves de teste).  python gera_tudo.py [--de PASSO]
 Cada linha de PASSOS roda depois da anterior; os da mesma linha rodam juntos (no maximo 4).  No fim diz que arquivos de fora foram lidos (tem de ser so a ROM original) em out/gera_tudo.txt.
 As duas musicas e o efeito 64 sao do conversor de som do jogo: musica_27 e som_064 vem prontas de jogo/res; musica_44 sai de som/jogo."""
 import os, shutil, subprocess, sys, time
@@ -22,5 +22,4 @@ if __name__ == "__main__":
             q.wait(); L.append(f"{p}: {'ok' if not q.returncode else 'FALHOU'} em {time.time() - t:.0f} s"); print(L[-1], flush=True)
             if q.returncode: g.seek(0); print(g.read()[-1500:]); [k.kill() for _, _, _, k in P]; sys.exit(1)
     fora = sorted({l for l in lidos.read_text(encoding="utf-8").splitlines() if l}); L.append("lidos de fora da bancada: " + (", ".join(fora) or "nada"))
-    if "--sem-rom" not in sys.argv: r = subprocess.run(["bash", str(M7/"monta.sh").replace("\\", "/")], capture_output=True, text=True); L.append("ROM: " + r.stdout.strip())
     L.append(f"total {time.time() - t0:.0f} s"); (M7/"out/gera_tudo.txt").write_text("\n".join(L) + "\n", encoding="utf-8"); print("\n".join(L[-3:]))

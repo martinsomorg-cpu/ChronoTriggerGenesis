@@ -120,7 +120,7 @@ for nome,fs in (("drv_xgm2_fct.i80",("setBankBC_func","wait31_func","wait37_func
     (D/nome).write_text(s,encoding="latin-1",newline="\n")
 # --- v19: som de meio tamanho no canal 3. Precisa de 1 pagina para os degraus (1500) e de lugar para o laco: a tabela de sons passa a 63 por musica e a pagina 1D vira codigo
 s=(D/"drv_xgm2.s80").read_text(encoding="latin-1")
-i=s.index("            XOR     A\n            LD      (STATUS), A             ; driver not ready"); j=s.index("            EXX",s.index("            LD      BC, PCM_BUFFER+64")); s=s[:i]+"""            LD      BC, PCM_BUFFER+64       ; BC' = proxima amostra a sair. As variaveis ja vem prontas na imagem (faz_motor.py)
+i=s.index("            XOR     A\n            LD      (STATUS), A             ; driver not ready"); j=s.index("            EXX",s.index("            LD      BC, PCM_BUFFER+64")); s=s[:i]+"""            LD      BC, PCM_BUFFER+64       ; BC' = proxima amostra a sair. As variaveis ja vem prontas na imagem
             LD      HL, YMPORT0+$80         ; HL' = espelho da porta: L = $80 vira o sinal
             LD      DE, YMPORT1
 """+s[j:]

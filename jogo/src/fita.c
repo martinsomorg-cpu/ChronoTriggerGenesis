@@ -213,7 +213,7 @@ u8 fita_toca(u32 onde, u8 demo, s16 pula)
     memset(paleta, 0, 128); clareia(0, 0);
     if (DMA_getMaxQueueSize() < FILA) DMA_setMaxQueueSize(FILA);
     DMA_setMaxTransferSize(0);
-    fita_on = TRUE; n_cen_pecas = 0; fita_reserva();
+    fita_on = TRUE; n_cen_pecas = n_cen_col = 0; fita_reserva();
     n_pecas = lado = cheio = folga = 0; muda_gente = TRUE; caixa_on = 0; linha[0] = linha_arco = 0;
     memset(rola, 0, 8);
     fita = abre_fita(onde); pedaco = 0; teto = 15;

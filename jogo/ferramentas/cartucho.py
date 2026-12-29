@@ -8,7 +8,7 @@ O que o processador enxerga:
 Arquivos grandes (musicas, efeitos e fitas) nao passam pelo compilador: sao colados na ROM, nas sobras dos bancos de cena e depois deles, e o jogo os acha pelo endereco,
 em src/cartucho.h. As musicas e os efeitos vem em pecas de ate 512 KB (som_banco.py), cada uma num banco so.
 Uso: cartucho.py mapa (antes de compilar) | cartucho.py junta (depois)"""
-import json, random, re, sys
+import json, os, random, re, sys
 import m7_ld
 from pathlib import Path
 
@@ -18,7 +18,7 @@ LIMITE = 0xF00000                             # 15 MB: o limite combinado para o
 FOLGA = 256                                   # quanto um banco de cena pode crescer sem passar por cima do que foi colado na sobra dele (junta confere, e a montagem repete)
 
 
-def bancos_de_cena():                           # os que algum .c gerado usa (dados_N.c, efeitos_tec.c)
+def bancos_de_cena():                           # os que algum .c gerado usa (dados_*.c, batalha_dados)
     return sorted({int(n) for f in [*(R / "src").glob("*.[ch]"), *(R / "src").glob("*_rom.s")] for n in re.findall(r"\bBANCO\((\d+)\)|\.banco(\d+)", f.read_text("utf8")) for n in n if n})      # .bancoNc: o banco das regras da luta, que pode nao ter cena nenhuma
 
 
@@ -79,14 +79,12 @@ def refaz_velhos():
         if t and any(p.is_file() and p.stat().st_mtime > t for a in re.findall(r'"([^"]+)"', f.read_text(encoding="utf8", errors="replace")) for p in (R / a, f.parent / a)): f.touch(); print("cartucho: refaz", f.name)
 
 
-def mapa():
-    refaz_velhos()
-    m = R / "out/sem_medida"; m.write_text("") if set(bancos_de_cena()) - set(tamanhos()) else m.unlink(missing_ok=True)      # banco de tamanho desconhecido fica sozinho: junta() manda repetir
-    b = bancos_de_cena(); lug = lugares(); fis = fisicos(); ult = max(fis.values()); (R / 'out/bancos.json').write_text(json.dumps(lug)); pos, onde = (ult + 1) * BANCO, {}
+def arranjo():
+    """O lugar de cada banco e de cada arquivo grande, pelas medidas da ultima montagem: (lugares, onde, fim, vazio)."""
+    b = bancos_de_cena(); lug = lugares(); fis = {n: f for n, (f, _) in lug.items()}; ult = max(fis.values()); pos, onde = (ult + 1) * BANCO, {}
     for n in ("fita_demo", "fita_palacio", "fita_voo"):                     # as fitas usam 4 bancos seguidos a partir do comeco de um
         pos = (pos + 255) & ~255; onde[n] = pos; pos += (R / f"res/{n}.bin").stat().st_size
     assert pos - (ult + 1) * BANCO <= 4 * BANCO, "as fitas passaram de 4 bancos"
-    sec = R / "out/secoes.txt"
     usado = tamanhos(); sobra = {}
     for k in b:
         if k in usado: q = fis[k]; sobra[q] = [max(sobra.get(q, [0])[0], q * BANCO + lug[k][1] + usado[k] + FOLGA + 255 & ~255), (q + 1) * BANCO]
@@ -94,6 +92,13 @@ def mapa():
     for i, (p, q) in enumerate(vazios_fixos()): sobra[-1 - i] = [p + (1024 if q < FIXOS * BANCO else 512) + 255 & ~255, q]      # com folga, porque o codigo cresce um pouco de uma montagem para a outra
     partes = soltos(); lugar, sobra = reparte(partes, sobra, pos // BANCO + 1); onde.update(lugar)
     fim = max(onde[n] + (len(partes[n]) if n in partes else 0) for n in onde); vazio = sum(f - p for k, (p, f) in sobra.items() if p < fim and k >= 0)
+    return lug, onde, fim, vazio
+
+
+def mapa():
+    refaz_velhos()
+    m = R / "out/sem_medida"; m.write_text("") if set(bancos_de_cena()) - set(tamanhos()) else m.unlink(missing_ok=True)      # banco de tamanho desconhecido fica sozinho: junta() manda repetir
+    b = bancos_de_cena(); lug, onde, fim, vazio = arranjo(); fis = fisicos(); (R / 'out/bancos.json').write_text(json.dumps(lug)); sec = R / "out/secoes.txt"
     (R / "out/cartucho.json").write_text(json.dumps(onde, indent=1))
     c = "// gerado por ferramentas/cartucho.py: posicao dos arquivos grandes na ROM inteira\n#ifndef CARTUCHO_H\n#define CARTUCHO_H\n" + "".join(f"#define ROM_{n.upper()} 0x{p:X}\n" for n, p in onde.items())
     c += "// o lugar de cada banco na ROM\n#define BANCOS_FISICOS " + ", ".join(str(fis.get(n, 0)) for n in range(max(b, default=0) + 1)) + "\n"
@@ -128,6 +133,10 @@ def junta():
     partes = soltos(); v, velho = vazios_fixos(rom)
     if not velho and v or any(p < FIXOS * BANCO and not any(a <= p and p + len(partes[n]) <= b for a, b in v) for n, p in onde.items()):
         (R / "out/montar_de_novo").write_text("fixa"); sys.exit("cartucho: os vazios da parte fixa mudaram; a montagem repete")
+    # O arranjo sai das medidas da montagem anterior. Se com as de agora ele seria outro, a montagem repete: assim a mesma ROM do SNES e o mesmo codigo dao sempre os mesmos bytes, venha a pasta de onde vier (29/12/2026).
+    novo = arranjo()
+    if int(os.environ.get("VEZ", 4)) < 4 and ({n: list(x) for n, x in novo[0].items()} != {n: list(x) for n, x in lug.items()} or novo[1] != onde):
+        (R / "out/montar_de_novo").write_text("arranjo"); sys.exit("cartucho: com as medidas de agora os sons mudam de lugar; a montagem repete, para a ROM sair sempre igual")
     for n, p in sorted(onde.items(), key=lambda x: x[1]):
         d = partes[n] if n in partes else (R / f"res/{n}.bin").read_bytes()
         rom.extend(b"\0" * (p + len(d) - len(rom)))

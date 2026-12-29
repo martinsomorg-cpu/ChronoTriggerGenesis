@@ -10,7 +10,7 @@ static const Cena cena_nenhuma;                // antes da primeira cena (logoti
 const Cena *cena = &cena_nenhuma; u8 fita_on;                  // uma fita tocou depois desta cena: ela nao manda mais na tela
 vu16 cena_atual;                            // para o robo
 #define SONO 271                            // cena toda preta
-static u8 saindo, chega_escuro;
+u8 saindo; static u8 chega_escuro;
 u8 lugar_ant[8];
 u16 cena_anterior;           // SNES $0105: a cena de onde o grupo veio (comando 49)
 u8 ja_jogou;                 // o jogador ja teve o controle: dai em diante a troca de cena tem o preto do SNES (a abertura fica como foi aprovada)
@@ -43,7 +43,7 @@ static void entra(u8 luz)                   // luz 0 = fica no escuro
     const u16 de = cena_atual; const u8 musica_antes = musica_tocando();
     if (!veio_do_arquivo && !E_MUNDO(de)) { cena_anterior = de; if (lider != NADA) { lugar_ant[0] = OBJP(lider)->x >> 8; lugar_ant[1] = OBJP(lider)->y >> 8; lugar_ant[2] = OBJP(lider)->dir ^ 1; } }
     guarda_alturas();
-    veio_do_arquivo = FALSE; n_cen_pecas = 0;            // pecas do cenario velho ainda na fila (passo a mais, sem desenho): cairiam por cima da cena nova
+    veio_do_arquivo = FALSE; n_cen_pecas = n_cen_col = 0;            // pecas do cenario velho ainda na fila (passo a mais, sem desenho): cairiam por cima da cena nova
     liga_cortes(FALSE);
     cena_atual = destino.cena;
     while (E_MUNDO(cena_atual))             // de um mapa a Epoch vai direto para outro
@@ -220,10 +220,10 @@ static void continua_jogo(void)              // o arquivo aberto: a cena (ou o m
 
 #ifdef MEDE                                  // medicao de desenvolvimento: linhas de TV gastas em cada parte do quadro (make EXTRA_FLAGS=-DMEDE)
 void *objetos_memoria_golpe(void);
-__attribute__((used, externally_visible)) vu16 fases[12];      // linhas de TV somadas por trecho do quadro
+__attribute__((used, externally_visible)) vu16 fases[24];      // linhas de TV somadas por trecho do quadro
 vu16 inicio_linha;
 static u32 marca_antes;
-void marca(u8 k) { const u16 v = GET_VCOUNTER; const u32 t = vtimer * 262 + (v >= 224 ? v - 224 : v + 38); if (t > marca_antes && t - marca_antes < 2000 && k < 12) fases[k] += t - marca_antes; marca_antes = t; }
+void marca(u8 k) { const u16 v = GET_VCOUNTER; const u32 t = vtimer * 262 + (v >= 224 ? v - 224 : v + 38); if (t > marca_antes && t - marca_antes < 2000 && k < 24) fases[k] += t - marca_antes; marca_antes = t; }
 #else
 #define marca(k)
 #endif
@@ -234,15 +234,28 @@ static bool segurado(u16 b)                 // apertado por 0,3 segundo ao ligar
     for (i = 0; i < 18; i++) { if (!(JOY_readJoypad(JOY_1) & b)) return FALSE; waitMs(17); JOY_update(); }
     return TRUE;
 }
+#ifndef APERTADO
+#define APERTADO 180
+#endif
+static u16 passo_custo, comecou;           // o mesmo para o passo inteiro, com a historia e o movimento
+static u16 custo;                           // linhas de TV do ultimo passo com o desenho inteiro (262 = um quadro)
+static bool passo_a_mais(u16 c)             // um passo do jogo sem desenho; FALSE: a cena mudou ou vai mudar
+{
+    botoes_novos = acao_nova = 0;
+    saidas(); passo_lider(); roteiros_roda(); atualiza_fala(); sai_da_cena();
+    if (em_batalha || saindo || recomecar || cena_atual != c) return FALSE;
+    move_objetos(); rola_quadro(); return TRUE;
+}
+
 int main(bool reinicio)
 {
     extern void tela_passo(void), memoria_dma(u16 fila, u16 dados); extern vu8 conta_pal;
     conta_pal = IS_PAL_SYSTEM ? 5 : 0;
     tam_obj = sizeof(Objeto);
     // De uma vez, no comeco: a fita precisa de 320 pedidos na fila, e trocar depois picava a memoria (a fita ficava sem os 18 KB dela). 6.144 bytes: 3.072 palavras; o maior uso e de 2.816
-    // (cenario parado, BG_A e BG_B no mesmo quadro). Tres vezes e so entao a fita: a memoria fica igual a de depois do Mode 7, sem buraco. Com a fita antes, a fila so cabia se sobrassem exatos 5.122 bytes
+    // (cenario parado, BG_A e BG_B no mesmo quadro). So depois a fita: a memoria fica igual a de depois do Mode 7, sem buraco. Com a fita antes, a fila so cabia se sobrassem exatos 5.122 bytes
     // no fim, e 4 bytes a mais de variaveis deixavam a tela preta [CERTO: medido em 28/12/2026]
-    memoria_dma(320, 6144); memoria_dma(320, 6144); memoria_dma(320, 6144);
+    memoria_dma(320, 6144);
     fita_reserva(); MEM_pack();
     bancos_inicia();
     nomes_inicia();
@@ -260,7 +273,7 @@ int main(bool reinicio)
     if (oficina_ponto) comeca_historia(); else titulo();      // oficina.c: segurar C ao ligar escolhe a cena
     while (TRUE)
     {
-        marca(7);
+        marca(7); comecou = linhas_agora();
 #ifdef MEDE
         { const u16 v = GET_VCOUNTER; inicio_linha = v >= 224 ? v - 224 : v + 38; }
 #endif
@@ -270,6 +283,7 @@ int main(bool reinicio)
             saidas();
             passo_lider();
             marca(11);
+            if (acao_nova || (botoes_novos & BUTTON_START) || loja_teste) copia_ja();
             if ((acao_nova & AC_OK) && !acende) conversa();
             else if ((botoes_novos & BUTTON_START) && !saindo && explora && !sem_pausa && !acende && !clareando())      // Start para o jogo, com metade da luz, ate o proximo Start (C0:18ED)
             {
@@ -280,10 +294,11 @@ int main(bool reinicio)
             }
             else if ((acao_nova & AC_TROCA) && mem[0] >= 0x49 && !saindo && !sem_menu && !acende && explora && !fala_estado && !clareando() && lider != NADA && !trava_jogador) troca_grupo();      // C0:1985: so depois do Fim dos Tempos
             else if ((acao_nova & AC_MENU) && !saindo && !sem_menu && !acende && explora && (!fala_estado || fala_solta) && !clareando() && lider != NADA && !trava_jogador) { menu_jogo(); fala_refaz(); }
-            else if (loja_teste && explora && !fala_estado && !clareando()) { const u8 n = loja_teste - 1; loja_teste = 0; loja_jogo(n); }   // DEPURACAO (parte 11): out/loja_md29.py abre a loja n
+            else if (loja_teste && explora && !fala_estado && !clareando()) { const u8 n = loja_teste - 1; loja_teste = 0; loja_jogo(n); }   // DEPURACAO (parte 11): quem testa escreve n + 1 em loja_teste
             roteiros_roda();
         }
         marca(0);
+        if (fala_estado || saindo || recomecar || acende) copia_ja();
         atualiza_fala();
         if (recomecar && !fala_estado) comeca_historia();
         sai_da_cena();
@@ -294,34 +309,45 @@ int main(bool reinicio)
         marca(3);
         som_quadro();
         marca(4);
-        perto_vale = TRUE; quadro(); perto_vale = FALSE;
-        // Cena cheia (12 pessoas ou mais, fachos): o desenho nao cabe num quadro de TV e o jogo inteiro ficava ate 50% mais lento que no SNES (89, 167, 324). Agora o que atrasou se recupera
-        // com um passo do jogo sem desenho: a cena anda na velocidade do SNES e so a imagem pula um quadro.
-        // O passo a mais tambem gasta tempo: uma cena que quase enche o quadro e tropecou uma vez so paga quando sobra tempo; o desenho so e pulado (cheia) quando ela atrasa mais de 1 em cada 10
-        // quadros, e a cada 16 desenhos um vai sem passo a mais, para ver se ja cabe.
-        static u8 devo, tarde, cheia, pagou; u8 paga;       // pagou: a volta passada ja teve passo a mais
+        if (em_batalha) { leve_modo = perdidos_q = 0; perto_vale = TRUE; quadro(); perto_vale = FALSE; continue; }         // na luta nada disto vale: as regras usam o tempo que sobra (regras.c)
+        // Cena cheia (12 pessoas ou mais, fachos): o desenho nao cabe num quadro de TV e o jogo inteiro ficava ate 50% mais lento que no SNES (89, 167, 324). O que atrasou se recupera com um passo do
+        // jogo sem desenho: a cena anda na velocidade do SNES e so a imagem pula um quadro. O passo a mais vai logo antes do desenho seguinte: cada imagem mostra todos onde deviam estar naquela hora.
+        // Antes a conta juntava 3 passos e pagava de uma vez, e o Crono parecia deslizar: 2 pontos numa imagem, 8 na outra [CERTO: medido na imagem, cena 5, 29/12/2026]
+        // Se mesmo assim nao cabe, entre dois desenhos inteiros vao uma ou duas imagens leves (leve_modo; tela.c, quadro_leve), cada uma com o seu passo do jogo
+        static u8 devo, calmo, aperto; u8 k, passos = 0; const u16 c = cena_atual, bn = botoes_novos; u16 bl = 0, t; u8 al = 0; bool parou = FALSE; const u8 an = acao_nova;       // o aperto fica para o passo de verdade
+        if (em_batalha || saindo || recomecar || quadros_jogo < 4 || perdidos_q > 7) devo = leve_modo = 0;
+        else
         {
-            static u32 antes; const u32 agora = vtimer, d = agora - antes; antes = agora;
-            if (em_batalha || saindo || recomecar || quadros_jogo < 3 || d > 8) devo = tarde = cheia = 0;
-            else
-            {
-                if (d > 1) devo = min(devo + d - 1, 8);
-                if (!cheia) { if (d == 1) { if (tarde) tarde--; } else if ((tarde += 9) >= 24) cheia = 1; }
-                else if (++cheia == 18) { if (d == 1) { cheia = 0; tarde = 15; } else cheia = 1; }
-            }
-            // Um passo a mais num quadro que ja enche o tempo atrasa esse quadro tambem, e a divida nunca acaba: a imagem caia a metade (131). Entao junta 3 e paga de uma vez; so paga
-            // sozinho quando o desenho, sem passo nenhum a mais, ja passou do quadro (ali o passo cabe na sobra).
-            paga = cheia == 17 ? 0 : cheia ? (devo >= 3 ? min(devo, 4) : devo && !pagou && d > 1) : devo && d == 1 && carga_ultima < 150; pagou = paga;
+            k = custo <= 235 ? 0 : custo <= 390 ? 1 : 2;    // quantas leves este desenho pede: com duas, ele tem quase dois quadros da TV para ficar pronto
+            if (perdidos_q) { if (k < 1) k = 1; if (leve_modo < k) leve_modo = k; calmo = 0; }
+            else if (k >= leve_modo) calmo = 0;
+            else if (++calmo >= 20) { leve_modo--; calmo = 0; }
+            devo = min(devo + perdidos_q, 8);
         }
-        const u16 bn = botoes_novos; const u8 an = acao_nova;       // o aperto fica para o passo de verdade
-        while (paga && n_cen_pecas < 48)            // muitas pecas novas de uma vez nao cabem na fila de copias: o resto da divida fica para depois
+        perdidos_q = 0;
+        const u8 leves = leve_modo && !fala_estado && !acende && !clareando() && !campo_treme && !menu_aberto && !fita_on ? leve_modo : 0;
+        t = linhas_agora();
+        // Sem a imagem leve (com uma fala na tela, por exemplo), pagar um passo por vez faria perder um quadro a cada passo pago, sem nunca acabar: ali juntam-se tres, ou espera-se um desenho barato
+        for (k = !leves && devo < 3 && custo > 120 ? 0 : min(devo, 3); k && n_cen_pecas < 48; k--)            // muitas pecas novas de uma vez nao cabem na fila de copias: o resto da divida fica para depois
         {
-            const u16 c = cena_atual;
-            devo--; paga--; botoes_novos = acao_nova = 0;
-            saidas(); passo_lider(); roteiros_roda(); atualiza_fala(); sai_da_cena();
-            if (em_batalha || saindo || recomecar || cena_atual != c) { devo = 0; break; }
-            move_objetos(); rola_quadro(); tela_passo();
+            devo--; if (!passo_a_mais(c)) { devo = 0; parou = TRUE; break; }
+            passos++;
+        }
+        for (k = parou ? 0 : leves; k; k--)
+        {
+            if (pendente) rola_adianta();   // a imagem de antes ainda espera o intervalo: o tempo serve para as fileiras em volta da janela
+            for (passos++; passos; passos--) tela_passo();
+            pode_adiantar = TRUE; quadro_leve(); pode_adiantar = FALSE; bl |= botoes_novos; al |= acao_nova;
+            som_quadro(); t = linhas_agora();
+            if (!passo_a_mais(c)) { parou = TRUE; break; }
         }
         botoes_novos = bn; acao_nova = an;
+        if (cena_atual != c || recomecar || (parou && em_batalha)) continue;
+        for (; passos; passos--) tela_passo();
+        // So a cena pesada comeca o passo seguinte antes de a imagem ir para a tela: na leve nao ha o que ganhar, e o jogo leria o controle mais cedo a toa
+        if (leve_modo || devo || passo_custo > APERTADO) aperto = 120; else if (aperto) aperto--;
+        perto_vale = TRUE; pode_adiantar = aperto; quadro(); perto_vale = pode_adiantar = FALSE;
+        custo = pronto_em - t; passo_custo = pronto_em - comecou;
+        botoes_novos |= bl; acao_nova |= al;
     }
 }

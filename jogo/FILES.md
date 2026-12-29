@@ -4,6 +4,8 @@ One line for each file, mostly taken from its first line, so it is in the langua
 
 ## jogo/ferramentas
 
+The data files next to the programs hold addresses, measures and choices made for this project, and no graphics, music or text of the game: `*_regras.json`, `regras_exec.json`, `cortes.json` and `raizes.json` (addresses in the ROM), `mapas/dados/*.npz` (which Genesis color each tile of the world maps uses), `receitas/*.json`, `som_grupos.json` and the `.json` files of `som` (instrument and channel settings of the songs and effects), `fita_crus.json` (parts of the filmed scenes stored without compression) and `faltas_conhecidas.txt` (what the converted scenes still miss).
+
 | File | What it does |
 | --- | --- |
 | `amostras.py` | Amostras de som do original: le da ROM e prepara notas prontas (com volume e eco) para os 3 canais de som gravado do Mega Drive. |
@@ -47,7 +49,7 @@ One line for each file, mostly taken from its first line, so it is in the langua
 | `m7_ld.py` | A memoria das cenas de Mode 7 no mapa de montagem: nenhum byte fixo. Tudo fica por cima da memoria que a cena do jogo devolve ao fechar (o alto do monte do MEM_alloc, ate MEMORY_HIGH) |
 | `make_captures.py` | Captures the three things the converters still take from a running game, by playing your ROM with no window for a few seconds: |
 | `mapas/agua.py` | As cores das aguas dos mapas-mundi, escolhidas em conjunto. O SNES gira 3 ou 4 tons quase iguais entre lugares vizinhos: a media da agua fica parada e so o desenho anda. |
-| `mapas/aperta.py` | Aperta e confere: aperta(bytes, pedaco=16384) -> [bytes ZX0 de cada pedaco] (cada um com tamanho par). Guarda o que ja fez em aperto/feito (pelo conteudo). |
+| `mapas/aperta.py` | Aperta e confere: aperta(bytes, pedaco=16384) -> [bytes ZX0 de cada pedaco] (cada um com tamanho par). Guarda o que ja fez em jogo/out/zx0 (pelo conteudo). |
 | `mapas/base8.py` | O que os 8 mapas tem: blocos de 16 x 16 (com os que o roteiro troca), desenhos achatados, cores |
 | `mapas/cena_rom.py` | A memoria de video de um mapa-mundi montada so com a ROM, como o carregador do SNES (C2:2CC4): nao precisa de emulador nem de estado guardado. |
 | `mapas/cores8.py` | Cores dos 8 mapas: 3 paletas de 15; cada lugar da paleta segue UMA cor do SNES (o roteiro e as aguas mexem nela em tempo de jogo). |
@@ -57,7 +59,7 @@ One line for each file, mostly taken from its first line, so it is in the langua
 | `mapas/mapao.py` | O mapa do Select (C2:631F): o mapa-mundi inteiro em 96 x 128 pontos, um ponto por meia celula. |
 | `mapas/mapao_cores.py` | As 15 cores de cada mapa do Select |
 | `mapas/mundo_dados.py` | Dados dos 8 mapas-mundi para o motor traduzido e para o desenho -> banca/dados/*.bin, banca/src/mundo_dados.s e .h (saem da ROM do jogo: nao publicar) |
-| `mapas/mundo_img.py` | Imagem dos 8 mapas-mundi no Mega Drive -> banca/dados/mN_*.bin (saem da ROM do jogo: nao publicar). Le out/paletas_N.pkl (busca9.py) |
+| `mapas/mundo_img.py` | Imagem dos 8 mapas-mundi no Mega Drive -> banca/dados/mN_*.bin (saem da ROM do jogo: nao publicar). Le out/paletas_N.pkl |
 | `mapas/mundo_jogo.py` | Tudo que o mapa-mundi do jogo precisa -> JOGO/out/mundo/*.bin, JOGO/src/mundo_dados.s e .h, JOGO/src/mundo_rom.s (saem da ROM do jogo: nao publicar) |
 | `mapas/mundo_nomes.py` | Letras e largura (pixels) de cada nome de lugar, com as larguras da ROM (C2:60E6). |
 | `mapas/mundo_regras.py` | O motor do mapa-mundi tirado da ROM: o codigo do original (tarefas, roteiro, herois, seguidores, Epoch, Dactyl, gatilhos, cores: C2:0471 a 7DE3 e C6:E000 a F000) vira linguagem do 68000. |
@@ -66,7 +68,7 @@ One line for each file, mostly taken from its first line, so it is in the langua
 | `mapas/persp_dados.py` | A cena do mapa em perspectiva (C6:E90F, mapa 0): textura, ceu e cores. Tudo sai da ROM; o ceu foi conferido com o SNES (115,80,B) |
 | `mapas/roteiro_mapa.py` | Desmonta o roteiro de um mapa-mundi: python roteiro_mapa.py N -> texto. Seguindo os desvios; o que ninguem alcanca fica de fora. |
 | `mapas/sprites9.py` | Cores dos sprites dos 8 mapas: que linha de cores do SNES cada desenho usa (roteiro + animacoes) e, por grupo de herois, as 13 cores da paleta 3 e a linha do Mega de cada linha do SNES |
-| `mapas/zx0.js` | Compressor no formato ZX0 v2 (de Einar Saukas), escrito do zero. |
+| `mapas/zx0.py` | Compressor no formato ZX0 v2 (de Einar Saukas), escrito do zero. |
 | `menu_regras.py` | O menu, as lojas, a troca do grupo, o nome e os arquivos salvos tirados da ROM: o codigo do original (C2:8000 a FE0A) vira linguagem do 68000, inteiro. |
 | `mistura.py` | Caixas do SNES (degrade liso de cinza azulado) com as 15 cores de uma paleta do Mega Drive: cada ponto escolhe entre duas cores numa trama fixa de 4x4, para |
 | `motor_som.py` | Monta o motor de som do jogo: a copia do XGM2 do SGDK (motor_som/) com volume por canal gravado, 3 canais, relogio exato e som de meio tamanho. |
@@ -143,6 +145,7 @@ The other `.h` files go with the `.c` file of the same name, or are small tables
 | `fala.c` | Caixa de dialogo e letras. |
 | `fita.c` | Toca as cenas sem jogador da abertura (titulo, demonstracao, voo sobre o mapa), preparadas no PC por ferramentas/fita.py. |
 | `formas.c` | As formas de luz dos golpes (circulos, feixes, triangulos). No SNES cada linha da tela tem o comeco e o fim de duas janelas, e a cor so soma ali dentro. |
+| `gente.s` | A gente da cena na lista de sprites do video: os lacos que rodam para toda gente, todo quadro (objetos.c). |
 | `golpe.c` | Os golpes do jogo. O motor (trilhas, contas, caminhos, movimentos, quadros dos sprites do efeito) e o do original, traduzido da ROM junto com as regras |
 | `jogo.h` | O que as partes do jogo dividem entre si. |
 | `m7/cena_corrida.c` | A corrida de moto inteira: entrada, corrida, chegada. Usa o motor do chao (m7) e as regras (regras.c). |
@@ -170,6 +173,7 @@ The other `.h` files go with the `.c` file of the same name, or are small tables
 | `m7/roteiro.c` | Le e cumpre os roteiros de camera das cenas de Mode 7, com a lista de comandos do SNES. |
 | `m7_jogo.c` | Liga as cenas de Mode 7 (src/m7) ao jogo: memoria, bancos, som e a volta da tela. |
 | `main.c` | O laco principal do jogo e a troca de cenas. |
+| `mapa.s` | As celulas de uma fileira ou coluna nova do cenario, e os nomes dos motores de som do SGDK que o jogo nao usa. |
 | `mapao.c` | O mapa que abre com o Select: o mapa-mundi inteiro visto de cima, que se afasta a partir do heroi e volta para ele. |
 | `menu.c` | As escolhas do comeco (modo de luta e nome do Crono) e os nomes dados no meio da historia. |
 | `menu_tela.c` | O menu do jogo, as lojas, a troca do grupo, o nome e os arquivos salvos: a imagem, o controle e a gravacao. As regras sao as do original, traduzidas (menu_regras.py). |
@@ -191,7 +195,7 @@ The other `.h` files go with the `.c` file of the same name, or are small tables
 
 ## jogo/testes
 
-Some of them start from saved games made on the SNES (`referencia/saves`), which are not in this repository because they come from the game.
+Some of them start from saved games made on the SNES (`referencia/saves`), which are not in this repository because they come from the game. The `.sh` ones run in Git Bash, and the `.js` ones here and in `ferramentas/regras` need Node.js. Nothing of this is needed to build the game.
 
 | File | What it does |
 | --- | --- |
@@ -227,6 +231,7 @@ Some of them start from saved games made on the SNES (`referencia/saves`), which
 | `judge.py` | Compares your ROM with the SNES game, scene by scene, and says what is ready. Needs jogo/out/rom.bin (python build.py) and your SNES ROM. |
 | `juiz_anda.py` | Juiz da caminhada: os mesmos botoes nos dois consoles, na mesma cena, e a posicao do lider comparada quadro a quadro (paredes, rampas, degraus, gente, correr). |
 | `juiz_arquivos.py` | Os 48 arquivos salvos de verdade (referencia/saves, 16 jogos de 3 vagas): abre cada um no nosso jogo, espera o jogo comecar, abre o menu e compara com o arquivo, |
+| `juiz_bordas.py` | O cenario que entra pelas beiradas da tela enquanto o Crono corre, comparado com a mesma tela montada de novo. |
 | `juiz_botoes.py` | Os botoes fora do menu, nos dois jogos: a troca de grupo pelo Y (so da historia 49 em diante), a escolha de botoes da Configuracao valendo na cena |
 | `juiz_camera.py` | Onde a camera fica depois de entrar em cada cena, contra o SNES: python -B testes/juiz_camera.py rom.bin symbol.txt [cenas] [pontos por cena] -> out/camera/placar.txt |
 | `juiz_cobre.py` | Quem passa na frente da gente: em cada cena, as celulas 8x8 que tapam uma pessoa no nosso cartucho contra as do SNES (camadas, prioridades e telas do cabecalho da cena). |
@@ -243,6 +248,7 @@ Some of them start from saved games made on the SNES (`referencia/saves`), which
 | `juiz_menus.py` | Menus e lojas: os mesmos botoes nos dois consoles, tela por tela, e a memoria do menu comparada no fim. |
 | `juiz_novo.py` | Jogo novo: modo de luta e nome do Crono, os mesmos botoes nos dois consoles. python testes/juiz_novo.py [s/m] -> out/juiz/novo.txt e novo.png (SNES / nosso) |
 | `juiz_oficina.py` | A oficina (C ao ligar escolhe a cena) e a tela de erro (versao, cena e endereco): python testes/juiz_oficina.py [rom.bin symbol.txt] [PASTA] -> duas fotos e o que passou |
+| `juiz_pilha.py` | Ate onde a pilha do programa desce, em cada cena, nas lutas e no menu. Se passar do fim, o jogo trava mais tarde, em outro lugar. |
 | `juiz_pisca.py` | juiz_pisca.py PASTA : a area que pisca inteira no nosso e no SNES so brilha miudo (a cachoeira da 142: branca e cinza, a cada poucos quadros). |
 | `juiz_portas.py` | Juiz das portas que abrem sozinhas: em cada porta das cenas prontas, o lider chega por baixo nos dois consoles e o pedaco da porta e comparado. |
 | `juiz_salvar.py` | Salvar, desligar e continuar: os mesmos arquivos (do SNES de verdade, referencia/saves) e os mesmos botoes nos dois consoles. |
@@ -265,7 +271,7 @@ Some of them start from saved games made on the SNES (`referencia/saves`), which
 | `lentidao.py` | lentidao.py CENA X Y [QUADROS]: quantos quadros o nosso perde andando ao acaso, e a pior linha. CTMD_ROM/CTMD_SIMB para outra ROM. |
 | `limpa_nossas.py` | Antes de medir: tira da pasta dos juizes o que foi tirado da NOSSA ROM anterior (as do SNES ficam) e confere que a ROM liga. Sem isto, uma ROM que nem ligava era julgada pelas fotos da anterior e pass |
 | `luta.py` | A luta do nosso jogo por dentro: a memoria das regras nos enderecos do SNES (7E:5E30 = HP do primeiro heroi...). |
-| `luta_foto.py` | Fotos da nossa luta a partir de out/luta_ROT.sta: python testes/luta_foto.py ROT saida.png passo n [BOTAO@quadro ...] [itens=BD:BE] (0 = a luta comecou a andar). Mesmo formato de blocos/filme_s.py |
+| `luta_foto.py` | Fotos da nossa luta a partir de out/luta_ROT.sta: python testes/luta_foto.py ROT saida.png passo n [BOTAO@quadro ...] [itens=BD:BE] (0 = a luta comecou a andar). |
 | `luta_mem.py` | SNES: a memoria dos lutadores num estado salvo no meio da luta. python testes/luta_mem.py estado [estado...] |
 | `luta_mem_inicio.js` | Memoria do SNES no comeco da luta: o gabarito de src/regras.c. |
 | `luta_robo.py` | Joga uma luta inteira sozinho pelos botoes e conta o que aconteceu (vitoria, derrota, fuga, atrasos, erros). |
@@ -287,7 +293,7 @@ Some of them start from saved games made on the SNES (`referencia/saves`), which
 | `prova_nativas.py` | Prova das funcoes escritas a mao contra as traduzidas (regras.py, PROVA). Precisa da ROM feita com MEDIR=-DPROVA; depois, refazer a normal. |
 | `recomeco.py` | FF 96 (cena 172): o jogo recomeca do logotipo? python testes/recomeco.py PASTA (poe o roteiro no comando e fotografa; a memoria tem de voltar ao comeco) |
 | `robo.py` | Robo que joga ao acaso, para achar travamento: entra em cada lugar das cenas, em cada momento da historia que o roteiro dela distingue, e aperta botoes sorteados (anda, fala, corre, menu, luta, sai po |
-| `rota.py` | Mesmo caminho nas duas ROMs: python testes/rota.py s/m nome estado_in estado_out pontos... (generalizado de rota_112.py). |
+| `rota.py` | Mesmo caminho nas duas ROMs: python testes/rota.py s/m nome estado_in estado_out pontos.... |
 | `segura.py` | Segura botoes N quadros nas duas ROMs e anota cena, musica e posicao, com fotos de 30 em 30 quadros. |
 | `sons_luta.py` | SNES: que sons a luta pede e quando cada um e cortado (som 255 ou outro som). python testes/sons_luta.py estado quadros [aperta] |
 | `t12.py` | Teste rapido da entrada na cena 8 (floresta). |
@@ -326,15 +332,13 @@ Some of them start from saved games made on the SNES (`referencia/saves`), which
 
 ## modo7/ferramentas
 
-What the Mode 7 scenes use: converters, and the programs that compare them with the SNES.
+What the Mode 7 scenes use: converters, and the programs that compare them with the SNES. The build runs the converters. The ones that compare were used with the small ROM described in the next section.
 
 | File | What it does |
 | --- | --- |
 | `analisa.py` | Mede uma cena de modo 7 (FF n) no SNES, quadro a quadro: matriz, centro, rolagem, cores e foto.  python analisa.py n(hex) [quadros] [passo] -> out/cena_NN.npz |
 | `apaga_cores.py` | As cores do chao que gira e do ceu em cada um dos 16 brilhos do SNES, ja arredondadas para as 8 claridades do Mega Drive: o par escolhido guarda o tom (marrom nao vira cinza, cinza nao vira amarelo) e a media da tela fica igual a do SNES. |
-| `aperto/aperta.py` | Aperta e confere: aperta(bytes, pedaco=16384) -> [bytes ZX0 de cada pedaco] (cada um com tamanho par).  Guarda o que ja fez em aperto/feito (pelo conteudo). |
 | `aperto/rolo.py` | Rolo: compressor de fita, para o que o Mega le em ordem durante a cena (listas de sprites, cores, letras).  So bytes, para abrir aos poucos (rolo_ em src/cena_filme.c). |
-| `aperto/zx0.js` | Compressor no formato ZX0 v2, o mesmo de jogo/ferramentas/mapas. |
 | `arquivo_epoch.py` | A saved game made here, byte by byte, with only what the recording of the Epoch clock needs: the party on the world map of 1000 A.D., next to the Epoch, with every era open. |
 | `atraso.py` | Jogo ao acaso (mesma semente): conta quadros atrasados em 3000 quadros de inclinar, acelerar e frear. |
 | `base.py` | Caminhos da bancada: usa as ferramentas que ja existem em jogo/ferramentas. |
@@ -371,7 +375,7 @@ What the Mode 7 scenes use: converters, and the programs that compare them with 
 | `fim_vint.py` | Em que linha da TV acaba o trabalho do intervalo, quadro a quadro, com o chao girando (255 = linha 261, a ultima; depois disso o chao entorta).  python fim_vint.py [largada/vitoria] |
 | `gate9b.py` | Dados da FF 9B (o portal que leva o grupo depois da luta com o Magus, cena 172; programa 5 do modulo C3): python gate9b.py -> dados/gate9b.s e dados/gate9b_*.bin |
 | `gate_grava.py` | Grava no SNES a FF 9B (cena 172) para o gate9b.py: python gate_grava.py -> out/antes_9b_X.sta, out/t9b_X.npz (X = quem vai com o Crono e o Frog: 2 inteira, 1, 3 e 5 so as cores) e out/t9b.npz |
-| `gera_tudo.py` | Refaz todos os dados do modo 7 so com a ROM do SNES (e os saves de teste) e compila.  python gera_tudo.py [--sem-rom] [--de PASSO] |
+| `gera_tudo.py` | Refaz todos os dados do modo 7 so com a ROM do SNES (e os saves de teste).  python gera_tudo.py [--de PASSO] |
 | `giro_sombra.py` | Cores do chao que gira na corrida (largada e volta da vitoria), no modo de sombra e sem quadriculado. |
 | `giro_tex.py` | Material do motor de giro (src/m7_giro.c), tirado da ROM: a pista em 3 reducoes (1/2, 1/4 e 1/8), cada ponto ja com o par de cores do Mega Drive, a paleta e as tabelas. |
 | `giros.py` | Grava do SNES os trechos em que a camera gira: a largada e a vitoria (foto, matriz de cada linha, centro, rolagem, brilho e RAM) -> out/giro_NOME.npz.  python giros.py largada/vitoria |
@@ -398,7 +402,7 @@ What the Mode 7 scenes use: converters, and the programs that compare them with 
 | `relogio.py` | Relogio do tempo da Epoch: as imagens do fundo ondulado, mostrador, letras, nomes e ponteiro -> dados/relogio_tab.s.  Le out/relogio.npz (relogio_grava.py). |
 | `relogio_cores.py` | As cores das ondas do relogio com os tons do Mega que o resto do jogo usa (nao lineares) -> modo7/dados/relogio_cores_jogo.s.  O calculo e o de ferramentas/relogio.py; muda so a tabela de tons. |
 | `relogio_grava.py` | Grava no SNES o relogio do tempo da Epoch (Mode 7 fora dos comandos FF: aparece com Y durante o voo): todas as epocas, indo e voltando -> out/relogio.npz |
-| `ritmo_prova.py` | Depois de igual_prova.py: quantas vezes o chao (linhas 0 a 159) mudou de imagem em cada lado, e o desencontro de cada imagem.  python ritmo_prova.py CENA |
+| `ritmo_prova.py` | Quantas vezes o chao (linhas 0 a 159) mudou de imagem em cada lado, e o desencontro de cada imagem.  python ritmo_prova.py CENA |
 | `roteiro.py` | Roteiros de camera do SNES (0A20): interpretador e copia para o Mega Drive, tudo tirado do programa da corrida (bloco 3 da ROM). |
 | `som.py` | Efeitos da corrida (comandos 96, 97 e 98 do SNES), gravados da propria corrida com a musica 44 calada na copia da ROM: dados/som_150.bin, som_151.bin, som_152.bin (13,3 kHz, 8 bits, blocos de 256). |
 | `som_cenas.py` | O que cada cena de Mode 7 manda para o som no SNES: escuta os pedidos (7E1E00-03, chamada C70004) e as portas do APU, quadro a quadro -> out/som_cenas.txt |
@@ -412,7 +416,7 @@ What the Mode 7 scenes use: converters, and the programs that compare them with 
 
 ## modo7/src
 
-A small ROM to test the Mode 7 scenes alone. The game uses the copies in `jogo/src/m7`.
+The source of a small ROM used to make and measure the Mode 7 scenes alone. The project has no program that builds it. The game is compiled from `jogo/src/m7`; from this folder the build only takes `dados.s`, `relogio_a.s` and the list of data files.
 
 | File | What it does |
 | --- | --- |

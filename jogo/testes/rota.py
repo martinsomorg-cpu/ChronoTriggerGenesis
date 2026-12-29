@@ -1,4 +1,4 @@
-"""Mesmo caminho nas duas ROMs: python testes/rota.py s|m nome estado_in estado_out pontos... (generalizado de rota_112.py).
+"""Mesmo caminho nas duas ROMs: python testes/rota.py s|m nome estado_in estado_out pontos....
 Quando emperra (batalha ou fala), aperta A ate o Crono voltar a andar. Fotos em out/rota112_s|m/, log em out/rota112_s|m.json."""
 import sys, json; sys.path.insert(0, 'ferramentas'); sys.path.insert(0, 'testes')
 from pathlib import Path

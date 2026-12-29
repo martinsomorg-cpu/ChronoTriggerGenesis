@@ -676,7 +676,7 @@ def monta(cs, pr, anda, pal, lut, sh, pa, pb, rgb, u, vistas):
         x = np.zeros(15)
         for X, q, b in ((pr[:, :, :64], pa, 1), (pr[:, :, 64:], pb, 2)):
             for l in X[(sh == 1) & (cob & b > 0) & (q == p)]: x += np.bincount(lut[1, p][l[l > 0]], minlength=15)
-        x += 1e-6 * sum(np.bincount(lut[1, p][l[l > 0]], minlength=15) for X, q in ((pr[:, :, :64], pa), (pr[:, :, 64:], pb)) for l in X[(sh == 1) & (q == p)]) if any(c.n == 335 for c in cs) else 0      # mascara.py
+        x += 1e-6 * sum(np.bincount(lut[1, p][l[l > 0]], minlength=15) for X, q in ((pr[:, :, :64], pa), (pr[:, :, 64:], pb)) for l in X[(sh == 1) & (q == p)]) if any(c.n == 335 for c in cs) else 0
         if p and any(facho(c) for c in cs): x[14] = np.inf      # a ultima cor da paleta 1 e do facho: trocada com a 13, o chao da 80 ficava azul junto com ele [CERTO, visto]
         pal[p] += [0] * (15 - len(pal[p])); k = int(x.argmin()); pal[p][13], pal[p][k] = pal[p][k], pal[p][13]
         t = lut[:, p].copy(); lut[:, p][t == k] = 13; lut[:, p][t == 13] = k

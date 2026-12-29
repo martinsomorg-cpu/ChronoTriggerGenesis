@@ -44,10 +44,14 @@ def chronoret():        # os nomes de fora ficam fora: daqui so saem numeros (ta
     r = sorted(a & 0x3FFFFF for a in ini), tab; f.write_text(json.dumps(r)); return r
 
 
+# os trechos que rodam com a pagina direta fora de 0. FF:F958 (as pedras: que tecnicas de tres o grupo pode usar) faltava, e o menu ligava as cinco ao acaso [CERTO: 29/12/2026]
+PAGINAS = [["C28C41", "C28D63", 0x400], ["C28D8F", "C28E2D", 0x400], ["FFF960", "FFF9B8", 0x400], ["C257E0", "C26231", 0x200], ["C2BA20", "C2BA2C", 0x19C0], ["C2CAA3", "C2CAB7", W(0xC2CAA0)]]
+
+
 def traduz():
     (R / "out/menu").mkdir(exist_ok=True, parents=True); ini, tab = chronoret()
     (R / "out/menu/exec.json").write_text(json.dumps(sorted(ini) + [0x240000 + 0, 0x120000]))
-    menu = dict(tabelas=tab, dps=[["C28C41", "C28D63", 0x400], ["C28D8F", "C28E2D", 0x400], ["C257E0", "C26231", 0x200], ["C2BA20", "C2BA2C", 0x19C0], ["C2CAA3", "C2CAB7", W(0xC2CAA0)]],
+    menu = dict(tabelas=tab, dps=PAGINAS,
                 saltos={"C2EFD0": [[0xC20000 | W(0xC2EFD4 + 2 * k) for k in range(16)], 0xC2EFD3]})
     a = [f"{e:06X}={n}" for e, n in CORTES.items()] + [f"{e:06X}:{m}{x}" for e, m, x in entradas().values()]
     r = subprocess.run([sys.executable, str(R / "ferramentas/traduz_regras.py"), str(R / "out/menu/menu"), *a], capture_output=True, text=True, cwd=R,
@@ -96,11 +100,45 @@ def video():
 
 # ------------------------------------------------------------------ a memoria: tres pedacos que no menu estao livres (a memoria da fita, a das letras da caixa e a das trocas de cor), de tras para a frente
 BANCO_MENU, BANCO_ARTE = 12, 13
-FITA = [(0, 0x120), (0x200, 0x320), (0x400, 0x420), (0x4C0, 0x510), (0x700, 0x920), (0xA00, 0xA04), (0xC00, 0xFE0), (0x1000, 0x1060), (0x1800, 0x1A80), (0x1E00, 0x1E04), (0x21BA, 0x221A), (0x2400, 0x2600),
+FITA = [(0, 0x120), (0x200, 0x320), (0x400, 0x420), (0x4A0, 0x4AA), (0x4C0, 0x510), (0x700, 0x920), (0xA00, 0xA04), (0xC00, 0xFE0), (0x1000, 0x1060), (0x1800, 0x1A80), (0x1E00, 0x1E04), (0x21BA, 0x221A), (0x2400, 0x2600),
         (0x2980, 0x29B0), (0x2C20, 0x2CC0), (0x2E00, 0x5E00), (0x9080, 0x9400), (0x9B76, 0xA022)]
 TEXTO = [(0x5E00, 0x6500), (0x6E00, 0x8000), (0x9480, 0x9B30), (0x27C, 0x2A4), (0x2860, 0x2880)]           # os dois ultimos so vao para o arquivo salvo: o voo da Epoch e o fim da ficha 7
 FICAM = [(0x2600, 0x2860), (0x2880, 0x2882)]                    # as fichas dos herois: as mesmas da luta (regras.py)
 CABE = (18432, 8320)
+# O que o menu so le e e sempre igual mora na ROM (menu_fixos): o controle 2 (0420) e o golpe de cada heroi nas tecnicas de dois e de tres (1600 a 17FF)
+FIXOS = [(0x420, 0x422), (0x1600, 0x1800)]
+# O codigo le de uma base que fica fora do pedaco, e o indice a leva para dentro: base -> o pedaco onde ela cai. Sem isto a conta saia da memoria do menu [CERTO: 29/12/2026, C2:CCC0, C2:BC44 e C2:8307]
+BASES = {0x297F: 0x2980, 0x1607: 0x1600, 0x3F6: 0x4A0}
+
+
+def fixos():
+    """Os bytes de FIXOS, em ordem. 1640 em diante e a conta de FF:F8BD a F957, que so depende da ROM: 1640 + heroi * 64 + tecnica - 57 = o golpe que a tecnica gasta."""
+    m = {a: 0 for i, f in FIXOS for a in range(i, f)}; p = 0x1640
+    for g in range(15):
+        x = 6 * g; a, b = W(0xCC24B3 + 3 * g) >> 8, W(0xCC24B4 + 3 * g) >> 8
+        for _ in range(3):
+            m[p + a * 64] = ROM[0x0C28DB + x]; m[p + b * 64] = ROM[0x0C28DC + x]; x += 2; p += 1
+    k = 0
+    for g in range(15):
+        for h in range(8):
+            if ROM[0x0C2979 + g] << h & 0x80: m[p + h * 64] = ROM[0x0C2935 + k]; k += 1
+        p += 1
+    return bytes(m[a] for i, f in FIXOS for a in range(i, f))
+
+
+def pagina_sem_trecho(c):
+    """As trocas de pagina direta (PEA + PLD) do codigo traduzido que nao estao em PAGINAS: a rotina leria e escreveria 0xx no lugar de 4xx."""
+    r, l = [], 0
+    for m in re.finditer(r"L_([0-9A-F]{6})_\d\d:|PUSHW\((0x[0-9A-F]+)\);\s*S\+=2", c):
+        if m[1]: l = int(m[1], 16)
+        elif int(m[2], 16) and not any(d == int(m[2], 16) and l <= int(a, 16) <= l + 0x40 for a, _, d in PAGINAS): r.append((hex(l), m[2]))
+    return r
+
+
+def fora_do_mapa(c, base):
+    """Os enderecos escritos no codigo traduzido que nao caem em pedaco nenhum da memoria do menu: tem de ser nenhum."""
+    e = {int(x, 16) for x in re.findall(r"\b(?:RB|RW|WB|WW)X?\((0x[0-9A-F]+)\b", c)}
+    return sorted(hex(a) for a in e if a < 0x10000 and not any(i <= a < f for i, f, *_ in base))
 TABELAS = [(0xC0FE00, 0xC10000), (0xC25C00, 0xC26240), (0xC28000, 0xC2FE10), (0xCC0000, 0xCC4400), (0xCD6C00, 0xCD6D80), (0xD14B00, 0xD14E00), (0xDEFA00, 0xDF0000), (0xE40000, 0xE40300), (0xE42A00, 0xE42B00), (0xE4FFE0, 0xE4FFF0), (0xFF1900, 0xFF1930), (0xFF1F80, 0xFF2060), (0xFF9C70, 0xFF9E10), (0xFF2C00, 0xFF5060), (0xFFB000, 0xFFFE00)]
 
 
@@ -136,6 +174,7 @@ def gera():
     traduz(); c = (R / "out/menu/menu.c").read_text()
     from junta_regras import junta, tira_pilha          # as bandeiras que ninguem usa, a pilha do SNES e os trechos repetidos: metade do codigo
     assert not re.search(r"\bg[NZCV]\b", (R / "src/menu_tela.c").read_text(encoding="utf8").split("#undef gV", 1)[1]), "menu_tela.c le bandeiras do codigo traduzido: passar em le_fora"
+    assert not (x := pagina_sem_trecho(c)), ("menu: pagina direta sem trecho", x)
     c, r = tira_pilha(c); print("menu:", r); c, r = junta(c, int(os.environ.get("JUNTA", "300"))); print("menu:", r)
     base, u = [], []
     for reg, L in ((0, FITA), (1, TEXTO), (2, FICAM)):
@@ -143,8 +182,14 @@ def gera():
         for i, f in L: base.append((i, f, t, reg)); t += f - i
         u.append(t)
     assert u[0] <= CABE[0] and u[1] <= CABE[1], u
-    nome = ("RM", "RT", "RF")
-    exp = "(" + "".join(f"(a) >= 0x{i:X} && (a) < 0x{f:X} ? {nome[r]} - {p} + 0x{i:X} : " for i, f, p, r in base) + "lixo + 1 + (a))"
+    t = 0
+    for i, f in FIXOS: base.append((i, f, t, 3)); t += f - i
+    fx = fixos(); assert len(fx) == t
+    na_memoria = [b for b in base if b[3] < 3]                      # o que e escrito a mao so conhece a memoria de verdade
+    for b, i in BASES.items(): _, f, p, r = next(x for x in base if x[0] == i); base += [(b, b + 1, p + b - i, r)] if not i <= b < f else []
+    nome = ("RM", "RT", "RF", "RC")
+    onde = lambda b: "(" + "".join(f"(a) >= 0x{i:X} && (a) < 0x{f:X} ? {nome[r]} - {p} + 0x{i:X} : " for i, f, p, r in b) + "lixo + 1 + (a))"
+    exp = onde(base); assert not (x := fora_do_mapa(c, base)), ("menu: endereco fora da memoria do menu", x)
     # a prova (PROVA_MENU): todo acesso com indice passa pela procura, e o que cair fora do pedaco da base e anotado
     o = [f"""// gerado por ferramentas/menu_regras.py a partir da ROM do jogo: nao publicar
 #include <genesis.h>
@@ -154,9 +199,11 @@ typedef u16 __attribute__((may_alias)) pm16;
 #define RM M
 #define RT ((u8 *)menu_texto + {u[1]} - 1)
 #define RF (regras_fica + {u[2]} - 1)
+#define RC ((u8 *)menu_fixos + {len(fx)} - 1)
 #define SEC __attribute__((section(".banco{BANCO_MENU}c")))
 #define SED __attribute__((section(".banco{BANCO_MENU}")))
 #define ONDE(a) {exp}
+const u8 SED menu_fixos[{len(fx)}] = {{{','.join(map(str, fx[::-1]))}}};
 """]
     rom = "".join(f"extern const u8 rom_{i:06X}[{f - i}];\n" for i, f in TABELAS)
     o.append(rom + "#define TAB(a) (" + "".join(f"(a) >= 0x{i:X} && (a) < 0x{f:X} ? rom_{i:06X} - 0x{i & 0xFFFF:X} : " for i, f in TABELAS) + "(const u8 *)0)")
@@ -178,8 +225,8 @@ typedef u16 __attribute__((may_alias)) pm16;
     o.append("void (*const SED menu_etapas[256])(void) = {" + ", ".join(L) + "};")
     o.append("const MenuTarefa SED menu_tarefas[] = {" + ", ".join(f"{{0x{a:X}, {fn(e[f'tarefa_{a:04X}'])}}}" for a in TAREFAS) + ", {0, NULL}};")
     # o mapa, tambem para o que e escrito a mao
-    tab = ", ".join(f"{{0x{i:X}, 0x{f - 1:X}, {p}, {r}}}" for i, f, p, r in sorted(base, key=lambda b: b[1] - b[0], reverse=True))
-    (R / "src/menu_mapa.h").write_text(f"// gerado por ferramentas/menu_regras.py: onde cada endereco da memoria do SNES mora no menu\n#define MENU_FITA {u[0]}\n#define MENU_TEXTO {u[1]}\n#define MENU_ONDE(a) {exp.replace('RM -', 'menu_base -').replace('RT -', f'((u8 *)menu_texto + {u[1]} - 1) -').replace('RF -', f'(regras_fica + {u[2]} - 1) -')}\n#define MENU_REGIOES {{{tab}}}\n#define MENU_ROM {{{', '.join(f'{{0x{i:X}, 0x{f:X}, rom_{i:06X}}}' for i, f in TABELAS)}}}\n{rom}")
+    tab = ", ".join(f"{{0x{i:X}, 0x{f - 1:X}, {p}, {r}}}" for i, f, p, r in sorted(na_memoria, key=lambda b: b[1] - b[0], reverse=True))
+    (R / "src/menu_mapa.h").write_text(f"// gerado por ferramentas/menu_regras.py: onde cada endereco da memoria do SNES mora no menu\n#define MENU_FITA {u[0]}\n#define MENU_TEXTO {u[1]}\n#define MENU_ONDE(a) {onde(na_memoria).replace('RM -', 'menu_base -').replace('RT -', f'((u8 *)menu_texto + {u[1]} - 1) -').replace('RF -', f'(regras_fica + {u[2]} - 1) -')}\n#define MENU_REGIOES {{{tab}}}\n#define MENU_ROM {{{', '.join(f'{{0x{i:X}, 0x{f:X}, rom_{i:06X}}}' for i, f in TABELAS)}}}\n{rom}")
     q = json.loads((R / "out/menu/recheio.json").read_text()); blob, asm = bytearray(), []          # as tabelas da ROM seguidas; por cima dos trechos mortos, o que arte() pos la
     for i, f in TABELAS: asm.append(f".globl rom_{i:06X}\\n.set rom_{i:06X}, menu_dados+{len(blob)}\\n"); blob += ROM[i & 0x3FFFFF:(i & 0x3FFFFF) + f - i]; blob += bytes(len(blob) & 1)
     for a, b in q["poe"].items(): b = bytes.fromhex(b); blob[int(a):int(a) + len(b)] = b

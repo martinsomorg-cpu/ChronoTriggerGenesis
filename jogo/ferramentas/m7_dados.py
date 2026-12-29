@@ -3,7 +3,7 @@ import os, re, shutil, subprocess, sys
 from pathlib import Path
 J = Path(__file__).resolve().parents[1]; M7 = J.parent / "modo7"
 if "--keep" not in sys.argv or not (M7 / "dados/relogio_cores_jogo.s").exists():
-    for a in (["ferramentas/gera_tudo.py", "--sem-rom"], ["ferramentas/relogio_cores.py"]):
+    for a in (["ferramentas/gera_tudo.py"], ["ferramentas/relogio_cores.py"]):
         if subprocess.run([sys.executable, "-B", str(M7 / a[0]), *a[1:]], cwd=M7, env=dict(os.environ, CTMD_RAIZ=str(J.parent))).returncode: sys.exit("the Mode 7 step stopped: " + a[0])
 def escreve(f, t):
     t = t if isinstance(t, bytes) else t.encode("utf8"); f.parent.mkdir(parents=True, exist_ok=True)
@@ -35,7 +35,7 @@ for l in bruto.splitlines():
     elif e: partes[ult].append(l)
     else: assert l in (".section .rodata", ".align 2"), l
 partes[76] += ["    .align 2", leva(FB[corte:])]
-s = "/* gerado por modo7/jogo/integra_m7.py */\n" + "\n".join("    " + g for g in globais) + "\n"
+s = "/* gerado por ferramentas/m7_dados.py */\n" + "\n".join("    " + g for g in globais) + "\n"
 for k, v in partes.items(): s += f'    .section {".rodata" if not k else f".banco{k},{chr(34)}a{chr(34)}"}\n' + "\n".join(v) + "\n"
 escreve(J / "src/m7/m7_dados.s", s)
 for f in D.glob("*.bin"):
@@ -45,7 +45,7 @@ for f in D.glob("*.bin"):
 RA = (M7 / "src/relogio_a.s").read_text("utf8"); i = RA.index("relogio_desenha:"); RA = RA[i:RA.index("/* Ponteiro", i)]; RT = (M7 / "dados/relogio_tab.s").read_text("utf8"); fora = "pal eras pont pontp".split()
 RT = "\n".join(l for l in RT.splitlines() if not re.search(r"globl relogio_(pal|eras|pontp?)\b", l)); blocos = re.split(r"(?m)^(?=relogio_\w+:)", RT); RT = "".join(b for b in blocos if not re.match(r"relogio_(pal|cores|eras|pontp?|t\d):", b)) + "\n" + (M7 / "dados/relogio_cores_jogo.s").read_text("utf8")
 for n in ("relogio.bin", "relogio_spr.bin"): shutil.copy2(M7 / "dados" / n, D / n)
-escreve(J / "src/relogio.s", "/* gerado por modo7/jogo/integra_m7.py */\n    .text\n    .align 2\n    .globl relogio_desenha\n" + RA + '    .section .banco60,"a"\n' + RT.replace('"dados/', '"m7_dados/') + "\n")
+escreve(J / "src/relogio.s", "/* gerado por ferramentas/m7_dados.py */\n    .text\n    .align 2\n    .globl relogio_desenha\n" + RA + '    .section .banco60,"a"\n' + RT.replace('"dados/', '"m7_dados/') + "\n")
 import rolo
 def velho(n): return (D / n).read_bytes()
 def grava(f, t): f.write_bytes(t if isinstance(t, bytes) else t.encode("utf8"))

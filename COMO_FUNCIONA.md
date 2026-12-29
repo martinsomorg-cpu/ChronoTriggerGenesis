@@ -74,7 +74,7 @@ Então, para cada coisa que os chips do SNES fazem sozinhos, havia duas saídas:
 
 **Primeiro, o cartucho do SNES é muito bem compactado.** Ele guarda as coisas pequenas e *monta* enquanto você joga: o chip de vídeo mistura as camadas, soma a luz, gira a imagem. O Mega Drive não tem chip para isso. Parte desses resultados precisa ser guardada já pronta, e isso ocupa lugar.
 
-**Segundo, só o som já passa de 4 MB.** O SNES toca pequenas gravações de instrumentos em qualquer altura, com eco, num chip separado. Para o Mega Drive guardamos a música como ordens para o sintetizador dele, mais as gravações de bateria e vozes, mais os 345 efeitos sonoros. São uns 4,6 MB antes do primeiro desenho.
+**Segundo, só o som já passa de 4 MB.** O SNES toca pequenas gravações de instrumentos em qualquer altura, com eco, num chip separado. Para o Mega Drive guardamos a música como ordens para o sintetizador dele, mais as gravações de bateria e vozes, mais os 346 efeitos sonoros. São uns 4,6 MB antes do primeiro desenho.
 
 Mais ou menos para onde vão os 15 MB:
 
@@ -137,7 +137,7 @@ Três coisas vêm direto do original e não são refeitas:
 - **quem passa atrás de quê**: o personagem passa atrás de uma coluna ou debaixo de uma ponte como no original;
 - **a câmera**: as regras de como ela segue você foram lidas no programa do jogo.
 
-A memória de vídeo é o limite mais duro: 64 KB para tudo o que está na tela. Nos mapas grandes, o motor carrega cada linha e coluna nova do cenário pouco antes de você ver. Em algumas cenas muito cheias há mais blocos diferentes do que cabe, e no lugar entram blocos parecidos. Essas cenas estão listadas no [ROADMAP.md](ROADMAP.md) (em inglês).
+A memória de vídeo é o limite mais duro: 64 KB para tudo o que está na tela. Nos mapas grandes, o motor prepara cada linha e coluna nova do cenário um pouco antes de você ver, para a corrida não fazer o jogo tropeçar. Em algumas cenas muito cheias há mais blocos diferentes do que cabe, e no lugar entram blocos parecidos. Essas cenas estão listadas no [ROADMAP.md](ROADMAP.md) (em inglês).
 
 **Nos arquivos:** `jogo/ferramentas/rom.py` (lê a ROM), `jogo/ferramentas/cena_grande.py` e `jogo/ferramentas/converter.py` (convertem as cenas), `jogo/src/rola.c` (câmera e rolagem).
 
@@ -167,7 +167,7 @@ O SNES faz tudo isso com transparência: soma ou subtrai as cores de duas imagen
 | Efeito | O que fazemos |
 | --- | --- |
 | **Névoa e nuvens** | Sobre o preto, a névoa de verdade anda atrás de "furos" abertos nas partes escuras. No resto da imagem ela é misturada nas cores, e ali fica parada |
-| **Neve** | Os flocos são pequenos sprites, na velocidade do original. São mais ou menos um em cada quatro dos do SNES, para sobrar lugar para os personagens |
+| **Neve** | Os flocos são pequenos sprites, na velocidade do original. Na neve fraca estão todos. Na neve forte (2 das 8 cenas com neve) fica mais ou menos um em cada quatro, porque os nossos são cheios e os do SNES são meio transparentes: com todos, a imagem sumiria atrás deles |
 | **Noite, pôr do sol, clarões, escurecimentos** | A paleta inteira é recalculada pelo mesmo comando que o original usa |
 | **Fachos e círculos de luz** | A forma é calculada linha por linha com a conta do original, e preenchida com sprites ou com o modo de luz do console |
 | **Cortinas e aberturas redondas entre cenas** | O Mega Drive tem uma "janela" que cobre parte da tela. Mudamos o tamanho dela várias vezes enquanto a TV desenha uma imagem |
@@ -183,7 +183,16 @@ O conversor lê na ROM quais blocos se mexem, quantos desenhos cada um tem e **q
 
 A água nos ensinou uma lição. Ela é feita de três ou quatro tons quase iguais que se revezam. Arredondados um por um para as 512 cores do Mega Drive, eles deixavam de ser "quase iguais", e o mar inteiro piscava. Agora os tons de cada água são escolhidos *juntos*, para que só as ondas se mexam.
 
-**Nos arquivos:** `jogo/ferramentas/cena_grande.py`, `jogo/src/rola.c`, `jogo/ferramentas/mapas/agua.py`.
+### Como a corrida fica lisa
+
+A TV mostra 60 imagens por segundo e não espera ninguém: se uma imagem não fica pronta, a velha continua na tela, e você sente um engasgo. O processador do Mega Drive tem muito o que fazer nesse tempo, porque é ele quem monta o cenário e as pessoas. Num lugar cheio, como a Feira do Milênio, não cabia. Desde a versão 1.0.3, o motor faz assim:
+
+- **Trabalha adiantado.** Enquanto você anda, ele prepara as próximas faixas do mapa, um pouco antes de elas entrarem pelas beiradas da tela. Na hora certa, é só copiar.
+- **Não fica parado na fila.** Uma imagem pronta só pode ir para a tela na pequena pausa entre uma imagem da TV e a outra. Antes o motor esperava essa pausa sem fazer nada. Agora ele deixa a imagem pronta e já começa a seguinte.
+- **Em lugar pesado, desenha uma imagem inteira e só move a seguinte.** Desenhar trinta pessoas de novo demora mais que uma imagem da TV. Então, entre duas imagens inteiras, o jogo mostra uma ou duas "leves": os mesmos desenhos, levados para o lugar novo. O cenário rola, e o Crono e os amigos andam. O olho acompanha o movimento, e ele é liso.
+- **Se mesmo assim atrasar, recupera aos poucos,** um passo por vez, para ninguém dar pulo.
+
+**Nos arquivos:** `jogo/ferramentas/cena_grande.py`, `jogo/src/rola.c`, `jogo/ferramentas/mapas/agua.py`; a corrida lisa está em `jogo/src/main.c` e `jogo/src/tela.c`.
 
 ## 9. Personagens e animações
 
@@ -259,7 +268,7 @@ Ficou bom? Medimos, dentro do jogo e contra o SNES, as 26 músicas que a v0.1 ta
 
 ## 15. Efeitos sonoros
 
-Espadas, portas, cursores, trovões: são 345, contando os que só existem na batalha.
+Espadas, portas, cursores, trovões: são 346, contando os que só existem na batalha.
 
 O som exato de cada efeito é calculado a partir da ROM. Depois o conversor faz **várias versões** dele: gravado de jeitos diferentes, com ou sem a voz de chiado do Mega Drive, ou feito só com tons simples. Compara cada versão com o original e fica com a mais parecida. Nos efeitos que não acabam, como vento ou motor, o programa acha a parte que se repete, para você não ouvir a emenda.
 
@@ -307,7 +316,7 @@ A olho a gente cansa, e perdoa coisas. Então fizemos **juízes**: programas que
 | Situações com a música e os efeitos certos | 611 de 618 |
 | Botões ao acaso, 44 horas de jogo | 0 travamentos |
 
-As quatro primeiras linhas foram medidas na versão 1.0 e de novo na 1.0.2, com o mesmo resultado.
+As quatro primeiras linhas foram medidas na versão 1.0. A comparação foi repetida nas versões seguintes: as cenas deram 557 de 618 na 1.0.2 e 556 na 1.0.3, e as músicas deram 610 e 611.
 
 Um juiz mede. Ele não tem gosto, e não substitui uma pessoa jogando. O que ainda está diferente está escrito no [ROADMAP.md](ROADMAP.md) (em inglês), sem maquiagem.
 
@@ -351,7 +360,7 @@ Que bom! O caminho mais fácil:
 | um efeito sonoro | `jogo/ferramentas/som/efeitos_md.py` |
 | o menu na tela | `jogo/src/menu_tela.c` |
 | a corrida de motos | `jogo/src/m7/cena_corrida.c` |
-| a velocidade do jogo | `jogo/src/rola.c`, `jogo/src/objetos.c` |
+| a velocidade do jogo | `jogo/src/main.c`, `jogo/src/tela.c`, `jogo/src/rola.c`, `jogo/src/objetos.c` |
 
 O [CONTINUING.md](CONTINUING.md) (em inglês) vai mais fundo, e o [`jogo/FILES.md`](jogo/FILES.md) diz o que cada arquivo faz.
 
@@ -361,7 +370,7 @@ O [CONTINUING.md](CONTINUING.md) (em inglês) vai mais fundo, e o [`jogo/FILES.m
 
 **É um emulador?** Não. O console roda um programa feito para ele. A simulação do SNES só roda no seu PC, durante a montagem, para ler as músicas e comparar os resultados.
 
-**Por que um lugar cheio roda mais devagar que no SNES?** Porque lá os chips de vídeo fazem boa parte do trabalho, e aqui quem faz é o processador.
+**Por que um lugar cheio roda mais devagar que no SNES?** Porque lá os chips de vídeo fazem boa parte do trabalho, e aqui quem faz é o processador. A versão 1.0.3 tirou a maior parte dessa diferença; a [parte 8](#como-a-corrida-fica-lisa) conta como. O que sobrou está no [roadmap](ROADMAP.md).
 
 **Funciona com a versão japonesa, a europeia ou uma ROM traduzida para o português?** Não. As ferramentas procuram cada coisa no endereço exato da versão norte-americana.
 

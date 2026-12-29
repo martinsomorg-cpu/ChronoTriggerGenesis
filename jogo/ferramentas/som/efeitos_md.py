@@ -128,7 +128,7 @@ def loudness(c, x):
     e = lambda v: np.sqrt((v ** 2).mean()); return 20 * math.log10(max(e(c), 1e-3) / e(x))
 def ouve_laco(b, I, dur, meia=False): r = b[I:]; return toca_pcm(np.concatenate([b[:I]] + [r] * (int(dur * TAXA / len(r)) + 1)).tobytes(), dur, meia)
 def ZUM(n, m): curto = 1.6 if n >= 1000 else .8; return 0. if m[0] > .97 else max(0., curto - m[2]) / curto * 8 * min(1., (1 - m[0]) * 3)
-LISTA = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "musica_do_efeito.json")))      # efeito que usa instrumento da musica (lista_ef.py)
+LISTA = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "musica_do_efeito.json")))      # efeito que usa instrumento da musica
 def um(n):
     try:
         if n >= 1000:                      # musica de ambiente (vento, zumbido): o som inteiro, como um efeito sem fim

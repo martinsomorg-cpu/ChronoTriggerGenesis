@@ -2,7 +2,7 @@
   python testes/try_scenes.py 84,100,126        converts them, builds a small ROM and compares each one with the SNES game
   python testes/try_scenes.py 84,100 --build    only builds
 The copy is in ../try_scenes (removed and made again when you delete it); what did not change is reused, so a second run is quick. The ROM starts like the real game: to go straight to a scene in an
-emulator, the judges and testes/pula.py write the scene number in memory."""
+emulator, the judges and ferramentas/pula.py write the scene number in memory."""
 import os, re, shutil, subprocess, sys, time
 from pathlib import Path
 J = Path(__file__).resolve().parents[1]; P = J.parent / "try_scenes"

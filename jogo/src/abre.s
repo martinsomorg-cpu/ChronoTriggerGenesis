@@ -1,5 +1,5 @@
 /* Descompressor do formato ZX0 v2 (Einar Saukas), escrito para velocidade no 68000.  void abre_zx0(const u8 *de, u8 *para);  para: memoria comum, de qualquer endereco.
-   d1 = fila de bits (0 = vazia: o bit de guarda saiu), d2 = distancia negativa, d0 = quanto copiar.  Compressor: modo7/ferramentas/aperto/zx0.js */
+   d1 = fila de bits (0 = vazia: o bit de guarda saiu), d2 = distancia negativa, d0 = quanto copiar.  Compressor: ferramentas/mapas/zx0.py */
     .text
     .align 2
     .globl abre_zx0

@@ -6,7 +6,7 @@ from pathlib import Path
 J = Path(os.environ.setdefault("CTMD_J", str(Path(sys.argv[2]).resolve().parent.parent) if len(sys.argv) > 2 and sys.argv[2].endswith(".bin") and (Path(sys.argv[2]).resolve().parent.parent / "testes").is_dir() else str(__import__('pathlib').Path(__file__).resolve().parents[2])));      # a pasta da ROM medida: a lista de cenas tem de ser a dela
 sys.dont_write_bytecode = True; sys.path[:0] = [str(J / "ferramentas"), str(J / "testes")]
 LIM, CADA = int(os.environ.get("LIM", 1800)), 2
-FILME = int(os.environ.get("FILME", 0))            # a cada quantos quadros guardar a tela (juiz_filme.py compara): 0 = so lugares e falas
+FILME = int(os.environ.get("FILME", 0))            # a cada quantos quadros guardar a tela: 0 = so lugares e falas
 def grupo_de(n):                                   # quem entra na cena: so o Crono; se o roteiro nao carrega o Crono (depois que ele morre), ou com GRUPO=3, os tres primeiros que ele carrega
     from rom import Cena, Roteiro
     tem = {i[0] for i in Roteiro(Cena(n).roteiro).cmd.values()}; g = [i for i, c in enumerate((0x57, 0x5C, 0x62, 0x6A, 0x68, 0x6C, 0x6D)) if c in tem]

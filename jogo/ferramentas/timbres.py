@@ -31,7 +31,7 @@ GRAVADO = {15: {0x21: (23, 13)},
 BATERIA = {24: {0: (0x27, 71, 92), 2: (0x25, 63, 42), 7: (0x24, 56, 64)},
            6: {2: (0x25, 62, 42), 3: (0x27, 75, 14), 4: (0x28, 76, 64), 7: (0x24, 55, 64), 8: (0x26, 68, 110), 11: (0x24, 59, 85)}}
 
-# Ajuste por amostra da ROM, achado por ajusta_timbre.py: par = (realimentacao, multiplo do modulador, TL do modulador, multiplo da portadora).
+# Ajuste por amostra da ROM, achado por busca: par = (realimentacao, multiplo do modulador, TL do modulador, multiplo da portadora).
 # cheio = (par 1, par 2, quanto cada um fica abaixo, forca); a e b = metades do canal 3 (par, forca)
 # sobe = segundos ate o volume cheio; cai = decibeis por segundo da propria amostra ate o nivel "degrau" (em decibeis abaixo do inicio)
 CHIP = {
@@ -46,7 +46,7 @@ CHIP = {
     25: dict(cheio=((0, 1, 44, 1), (0, 1, 17, 1), 0, 28, 1.0), sobe=.005),
     27: dict(cheio=((6, 2, 41, 1), (0, 2, 32, 4), 0, 20, 1.22), a=((6, 1, 20, 1), 1.12), b=((0, 2, 38, 1), 1.0), sobe=.005, cai=32, degrau=9, inicio=1.4),
 }
-# Ajustes proprios de uma musica, (musica, amostra): harmonicos da gravacao do SNES, e nao da amostra (ajusta_real.py); forca acertada voz por voz contra o SNES
+# Ajustes proprios de uma musica, (musica, amostra): harmonicos da gravacao do SNES, e nao da amostra; forca acertada voz por voz contra o SNES
 # tres = (algoritmo, (realimentacao, multiplo, TL) do modulador, multiplos das 3 portadoras, quanto cada uma fica abaixo, forca): senoides nos primeiros harmonicos e um modulador so
 # para os de cima. Realimentacao 5 ou 6 em nota aguda deixa um zumbido parado do 6o harmonico em diante (som de metal, reprovado em 14/12/2026)
 CHIP.update({
@@ -72,7 +72,7 @@ CHIP.update({
 })
 import json
 from pathlib import Path
-RECEITA = {(int(f.stem), int(a)): t for f in (Path(__file__).parent / "receitas").glob("*.json") for a, t in json.loads(f.read_text())["timbres"].items()}      # de receita.py
+RECEITA = {(int(f.stem), int(a)): t for f in (Path(__file__).parent / "receitas").glob("*.json") for a, t in json.loads(f.read_text())["timbres"].items()}      # das receitas
 ATAQUE = [4.1, 2.6, 1.5, 1.0, .64, .38, .26, .16, .096, .064, .04, .024, .016, .01, .006, 0]     # segundos, do chip do SNES
 
 

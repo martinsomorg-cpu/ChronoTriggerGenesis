@@ -28,7 +28,7 @@ cab = ["#ifndef DADOS_H", "#define DADOS_H", "#include <genesis.h>"]
 
 
 MENU = 330 * 1024                                          # o programa e os desenhos do menu moram no banco 12
-BANCO_EF, EFEITOS_TEC = 13, 468 * 1024     # banco das lutas: efeitos das tecnicas (efeitos_tec.py) e os sons de qualquer luta (260 KB); se passar, a montagem para em "banco13 cheio"
+BANCO_EF, EFEITOS_TEC = 13, 468 * 1024     # banco das lutas: efeitos das tecnicas (golpe_dados.py) e os sons de qualquer luta (260 KB); se passar, a montagem para em "banco13 cheio"
 BANCO_REGRAS, REGRAS = 11, 316 * 1024                # as regras da luta traduzidas da ROM (regras.py: 184 KB) e a parte nossa que conversa com elas (regras.c, batalha.c). Durante a luta a vaga 3 e trocada por ele a cada quadro
 
 
@@ -436,7 +436,7 @@ import hashlib, pickle
 import cena_grande, fino, reaviva
 LUZ = {}                                                # cenas com luz presa a tela (luz_presa.py)
 HEROIS = {0x57: 0, 0x5C: 1, 0x62: 2}                       # quem pode estar no grupo ate aqui
-CORES_CENA = dict(AREA=.7, CROMA=1., MEDIA=8., TEXTURA=3., seed=16)     # busca de 15/12/2026 (out/procura_cor.py): erro 13,2 contra 14,8; o chao da Feira deixou de puxar para o verde
+CORES_CENA = dict(AREA=.7, CROMA=1., MEDIA=8., TEXTURA=3., seed=16)     # busca de 15/12/2026: erro 13,2 contra 14,8; o chao da Feira deixou de puxar para o verde
 OUTRAS = (dict(AREA=1., sementes=16), dict(AREA=1., RARO=0., sementes=16), dict(AREA=1., RARO=0., MEDIA=3., sementes=16), dict(MEDIA=3., TEXTURA=6., sementes=16))      # so para a cena que nao passa na primeira (perda.py)
 
 
@@ -651,7 +651,7 @@ AUSENTES = {c: {1, 2} for c in (112, 113, 114, 115, 116, 117, 118, 119)}
 CATEDRAL = (129, 130, 131, 132, 198, 199, 200, 201, 202, 203)
 VOLTA600 = (112, 113, 114, 115, 116, 117, 118, 119)              # a Marle e a Lucca voltam por elas depois do castelo: ficha unica dos herois com a tabela de cores da cena, como na Catedral [CERTO: out/f113.png]
 SEM_LUZ = (131, 203)                                         # a luz por cima da gente existe no SNES, mas estas duas foram aprovadas sem ela (nao cabia no banco); na 131 ela custa uns 14% a mais de quadros atrasados
-PRONTOS_LUTA = (132,)                                        # parte 13: cenas em que a Lucca e o Frog usam a ficha pronta (bat32.py)
+PRONTOS_LUTA = (132,)                                        # parte 13: cenas em que a Lucca e o Frog usam a ficha pronta
 COM_FROG = CATEDRAL + (120,)                                    # o Frog no grupo: na 120 ele volta com o grupo depois do Yakra e se despede na escada [CERTO: out/vsai_s]
 AUSENTES.update({c: {1} for c in CATEDRAL})                    # a Marle sumiu no passado (comeco da 121) e so volta depois da Catedral [CERTO]       # a praca rola entre as duas; as outras, cada uma com as suas cores
 

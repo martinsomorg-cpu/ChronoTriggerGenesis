@@ -445,7 +445,6 @@ static bool passo_do_golpe(void)                           // um quadro do origi
     return TRUE;
 }
 // O golpe dura o que dura no SNES: se o quadro passado atrasou, as contas que faltaram sao feitas agora, antes do desenho
-void cores_depois(bool espera);             // tela.c
 bool golpe_quadro(void)
 {
     MEMORIA; u8 i, falta; static u16 atr0;
@@ -453,9 +452,7 @@ bool golpe_quadro(void)
     deve = golpe_um ? 0 : min(deve + (u16)(atrasos - atr0), 24); atr0 = atrasos; golpe_um = FALSE; falta = min(deve, 6); deve -= falta;
     feitas = 0; if (!++G->agora) G->agora = 1; while (fase_cor < 8) acerta_cores();
     rastro_q = 0;
-    cores_depois(TRUE);                     // varios passos no mesmo quadro: as cores da tela sao refeitas uma vez so, no fim
-    do { formas_pula = falta > (G->tela.formas.grupo ? 0 : 3); if (!passo_do_golpe()) { cores_depois(FALSE); return FALSE; } } while (falta--);
-    cores_depois(FALSE);
+    do { formas_pula = falta > (G->tela.formas.grupo ? 0 : 3); if (!passo_do_golpe()) return FALSE; } while (falta--);
     ve_a = ve_f = 0;
     if (!S(0xA3D1)) for (i = 0; i < G_EF; i++) if (SX(0xA1D8, i) && SX(0xA1B0, i))      // com os numeros na tela o original esconde os objetos (CF:EDB8)
     {

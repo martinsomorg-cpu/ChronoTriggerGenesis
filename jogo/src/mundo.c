@@ -199,7 +199,7 @@ static u8 p3_feita;
 #define p3_vaga (V->p3_vaga_)
 static bool persp_on;         // a cena do mapa em perspectiva: a tela e de persp.c, os desenhos continuam daqui
 static u16 classe_velha;      // classes de cor que mudaram e ninguem desenhou ainda
-// Contas de cor que ja vem feitas no cartucho (modo7/mundo/regioes_int/prontas.py): valem so com o terreno nas cores em que foram medidas; fora disso a conta e feita aqui
+// Contas de cor que ja vem feitas no cartucho: valem so com o terreno nas cores em que foram medidas; fora disso a conta e feita aqui
 static u32 NO_INLINE cores_soma(void)        // a assinatura das cores do terreno que a conta usa nas linhas 0 a 2 (as que o SNES anima ficam de fora)
 {
     u32 q = 7; u8 i; const Cor9 *c = I->cores; const u16 *p = &paleta[1];

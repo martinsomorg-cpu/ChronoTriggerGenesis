@@ -9,7 +9,7 @@ from amostras import TAXA, realce, reduz as _reduz
 
 # Efeitos (15/12/2026, o autor ouviu metalico no BlastEm): o DAC do Mega Drive segura cada amostra (13,3 kHz), e o agudo perto de 6,5 kHz
 # volta espelhado em 7 a 10 kHz quase no mesmo volume (som de lata). Corte em 5 kHz e realce so ate 4,5 kHz: menos espelho, e a faixa de
-# 3 a 6,5 kHz fica no nivel do SNES (antes passava 1 a 2,5 dB). Medido em out/sons/imagens.txt (out/sons_img.py). As musicas nao mudam.
+# 3 a 6,5 kHz fica no nivel do SNES (antes passava 1 a 2,5 dB). As musicas nao mudam.
 def reduz(y): return _reduz(y, 5000, 800, 4500)
 from musica import BASE, CHEIO, ESCALA, QUADRADA, QUADRO, RAIZ
 from cenas_feitas import CENAS, PRETAS      # a lista de cenas convertidas
@@ -17,7 +17,7 @@ from rom import Cena, Roteiro, baus_bloco
 
 FIXOS = {0: "cursor", 1: "confirma", 2: "pega item", 64: "START e cortina", 8: "demonstracao", **{n: "batalha (batalha.c)" for n in (16, 66, 71, 79, 149)}, 135: "demonstracao", 186: "demonstracao",
          **{n: "demonstracao" for n in (10, 140, 142, 153, 154)},
-         **{n + 256: "demonstracao e voo, com os instrumentos de la (so_efeitos.py)" for n in (69, 77, 85, 107, 108, 114, 117, 118, 163)}}
+         **{n + 256: "demonstracao e voo, com os instrumentos de la" for n in (69, 77, 85, 107, 108, 114, 117, 118, 163)}}
 TONS = {3, 85, 151}                                 # escolhidos pela distancia ate o SNES: os outros ficam melhores gravados. O 78 (golpe do Frog) em 3 apitos soava como um miado, e o 11 ia junto
 CHIADOS = {86, 142, 148, 186}                       # ganham o ruido do chip: o agudo deles e chiado; nos outros e apito, e o ruido piora
 NIVEL = 2 * ESCALA                                  # o mesmo das gaivotas, que sao gravadas do mesmo jeito: 1,45 vez o numero do SNES, como as musicas

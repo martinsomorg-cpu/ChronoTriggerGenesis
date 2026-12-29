@@ -1,8 +1,8 @@
-"""Aperta e confere: aperta(bytes, pedaco=16384) -> [bytes ZX0 de cada pedaco] (cada um com tamanho par).  Guarda o que ja fez em aperto/feito (pelo conteudo)."""
-import hashlib, subprocess, tempfile, os
+"""Aperta e confere: aperta(bytes, pedaco=16384) -> [bytes ZX0 de cada pedaco] (cada um com tamanho par).  Guarda o que ja fez em jogo/out/zx0 (pelo conteudo)."""
+import hashlib, subprocess, sys, tempfile, os
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
-AQ = Path(__file__).resolve().parent; FEITO = Path(os.environ.get("APERTO", AQ / "feito")); FEITO.mkdir(exist_ok=True)
+AQ = Path(__file__).resolve().parent; FEITO = Path(os.environ.get("APERTO", AQ.parents[1] / "out/zx0")); FEITO.mkdir(parents=True, exist_ok=True)
 def abre(b):
     o = bytearray(); i = 0; fila = 0; m = 0; volta = None; d = 1
     def bit():
@@ -32,8 +32,8 @@ def um(b, janela=16256):
     f = FEITO / (hashlib.sha1(b + bytes([janela >> 8])).hexdigest() + ".zx0")
     if not f.exists():
         with tempfile.TemporaryDirectory() as t:
-            Path(t, "a").write_bytes(b); subprocess.run(["node", str(AQ / "zx0.js"), t + "/a", t + "/b", str(janela)], check=True, capture_output=True); z = Path(t, "b").read_bytes()
+            Path(t, "a").write_bytes(b); subprocess.run([sys.executable, "-B", str(AQ / "zx0.py"), t + "/a", t + "/b", str(janela)], check=True); z = Path(t, "b").read_bytes()
         assert abre(z) == b, "o pedaco nao volta igual"; f.write_bytes(z)
     z = f.read_bytes(); return z + b"\0" * (len(z) & 1)
 def aperta(b, pedaco=16384):
-    with ThreadPoolExecutor(int(os.environ.get("CTMD_PROCESSOS", "4"))) as e: return list(e.map(um, [b[i:i + pedaco] for i in range(0, len(b), pedaco)]))
+    with ThreadPoolExecutor(int(os.environ.get("CTMD_PROCESSOS", 4))) as e: return list(e.map(um, [b[i:i + pedaco] for i in range(0, len(b), pedaco)]))

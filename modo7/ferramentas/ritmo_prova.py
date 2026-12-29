@@ -1,4 +1,4 @@
-"""Depois de igual_prova.py: quantas vezes o chao (linhas 0 a 159) mudou de imagem em cada lado, e o desencontro de cada imagem.  python ritmo_prova.py CENA"""
+"""Quantas vezes o chao (linhas 0 a 159) mudou de imagem em cada lado, e o desencontro de cada imagem.  python ritmo_prova.py CENA"""
 import sys,numpy as np
 A,B=(np.load(f"../modo7/out/n6/ip_{l}_{sys.argv[1]}.npz")["p"][:,:80] for l in "ab")
 m=lambda p:(p[1:]!=p[:-1]).any((1,2)).sum(); print("mudancas do chao: antes",m(A),"agora",m(B)); D=[]

@@ -163,7 +163,7 @@ void frente_aqui(Objeto *o);
 u16 objetos_tile_golpe(u16 *n); void *objetos_memoria_golpe(void);
 #define GOLPE_MEM 3072
 // O feixe da TV ja passou da linha l? O que pode esperar (pecas do proximo efeito, linhas da janela, desenho novo de quem nao esta agindo) fica para o quadro
-// seguinte em vez de atrasar este: com 7 lutadores a cena estourava por pouco (medido com testes/perfil.sh)
+// seguinte em vez de atrasar este: com 7 lutadores a cena estourava por pouco (medido)
 #define SEM_CORTE(s) asm volatile("move.w %%sr,%0\n ori.w #0x0700,%%sr" : "=d" (s) : : "cc")
 #define COM_CORTE(s) asm volatile("move.w %0,%%sr" : : "d" (s) : "cc")
 #define TARDE(l) ({ const u16 v_ = GET_VCOUNTER; v_ >= (l) && v_ < 224; })
@@ -324,8 +324,9 @@ void menu_jogo_com(void (*passo)(void), void (*volta)(void));   // parte 9: o me
 void menu_jogo(void); u8 jogo_salvo(void), menu_carrega(void);        // ha arquivo salvo?; a tela dos arquivos (TRUE = continua em destino)
 extern s16 mundo_x, mundo_y; extern vu16 cena_atual;
 extern struct Destino {u16 cena; u8 dir, desvio, x, y;} destino;
-void loja_jogo(u8 n);                       // parte 11: loja (C8 80+n no roteiro)                       // botao X no campo (menu_jogo.c)
+void loja_jogo(u8 n);                       // parte 11: loja (C8 80+n no roteiro)                       // botao X no campo (menu_tela.c)
 extern u32 jogo_inicio;
+extern u8 pendente, perdidos_q, pode_adiantar, leve_modo; void copia_ja(void), copia_se_der(u16 linhas), quadro_leve(void), rola_adianta(void); u16 linhas_agora(void); extern u16 pronto_em; u16 *rola_temp(u16 n);      // tela.c: a copia deste quadro espera o intervalo enquanto o seguinte ja anda
 extern vu8 espera_copia;                    // tela.c
 void cortes_volta(void);                    // as interrupcoes da tela de volta, depois de uma tela que pos as suas (tela.c)
 
@@ -335,5 +336,8 @@ void cortes_volta(void);                    // as interrupcoes da tela de volta,
 #define TILE_OBJ      (TILE_MAO + 4)
 #define VAZIO         0xA000                // mapa em branco que substitui o fundo atras da caixa
 extern u32 cen_pecas_de[PECAS_MAX];
-extern u16 cen_pecas_para[PECAS_MAX], n_cen_pecas;
+extern u16 cen_pecas_para[PECAS_MAX], n_cen_pecas, cen_palavras;
+typedef struct { const u16 *de; u16 para, n; } Coluna;         // coluna nova do cenario na fila: a copia salta 128 bytes por palavra
+extern u8 n_cen_col; Coluna *rola_colunas(void);
+void poe_copia(const void *de, u16 para, u16 n);       // memoria de video, de 2 em 2 bytes: a fila rapida (DMA_queueDma leva uns 1.300 ciclos por copia, esta uns 300)
 #endif

@@ -169,7 +169,7 @@ class Estrada:
 
 
 class Tunel:
-    """Tunel do tempo (FF 81): o SNES desenha em modo 7 com o quadro mudando a cada linha, e o desenho se repete a cada 128 quadros (medido: out/tun_ciclo.py).
+    """Tunel do tempo (FF 81): o SNES desenha em modo 7 com o quadro mudando a cada linha, e o desenho se repete a cada 128 quadros (medido).
     Aqui: as fotos de uma volta, uma a cada PASSO quadros, tiradas com o brilho todo; o escurecer e o clarear ficam com o brilho da fita."""
     CICLO, N, BASE = 128, 25, 12900                     # 25 fotos por volta, cada uma 5 ou 6 quadros (com 32 a fita nao cabe na janela de 2 MB do cartucho; foto de 3 quadros chegava antes de ser copiada)
     fase = staticmethod(lambda q: (q - Tunel.BASE) % Tunel.CICLO * Tunel.N // Tunel.CICLO)

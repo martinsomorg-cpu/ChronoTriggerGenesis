@@ -335,6 +335,9 @@ static u8 bem_dentro(const Objeto *o)       // 28 e 8F: 2 blocos para dentro da 
 // Executa um comando. Devolve FALSE quando o objeto deve passar a vez.
 #define LADO(w) (E_MUNDO((w) & 0x1FF) ? ((w) >> 9 & 15) | ((w) >> 8 & 0x80) : (w) >> 9 & 3)
 #define DESVIO(w) (E_MUNDO((w) & 0x1FF) ? 0 : (w) >> 11 & 3)
+extern u8 ha_atras;                         // objetos.c
+// Os comandos que so mexem na memoria (contas, desvios, andar, virar, esperar): podem rodar com a copia do quadro passado ainda pendente (tela.c). Os outros copiam antes.
+static const u8 so_memoria[32] = {0xFF, 0xFB, 0xFF, 0xFF, 0xFF, 0x21, 0xF3, 0x83, 0x1F, 0x81, 0x4F, 0xE8, 0xFB, 0x8A, 0xEE, 0xF0, 0x90, 0x86, 0xF7, 0xF7, 0xC3, 0xFF, 0xFF, 0x36, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
 static u8 comando(Objeto *o)
 {
     const u8 *p = NO_PC(o), *a = p + 1;
@@ -344,6 +347,7 @@ static u8 comando(Objeto *o)
 #define SEGUE(t)    do { o->pc += (t); return TRUE; } while (0)
 #define CEDE(t)     do { o->pc += (t); return FALSE; } while (0)
 #define SE(c, t)    do { if (c) o->pc += (t) + 2; else o->pc = p[t] << 8 | p[(t) + 1]; return TRUE; } while (0)
+    if (pendente) { if (so_memoria[*p >> 3] & 1 << (*p & 7)) copia_se_der(2); else copia_ja(); }
     switch (*p)
     {
         case 0x00:
@@ -528,7 +532,7 @@ static u8 comando(Objeto *o)
         case 0x8E:
             o->prio_fixa = !(a[0] & 0x80);
             o->lista = a[0] & 0x80 ? 0 : a[0] & 0x0C;      // C0:B334: 8 vai para a lista da frente (OAM 0x720), 4 para a de tras (0x8A0) [CERTO]
-            o->atras = o->prio_fixa && (a[0] & 3) < 2 && (a[0] >> 4 & 3) < 2 && !((cena_atual == 2 || cena_atual == 271) && cena->elenco[o->elenco].pal & 0x40);   // o cobertor do quarto (pal 0x40) ja e o cenario por cima do Crono: no SNES ele apaga o Crono por estar antes na lista de sprites
+            o->atras = o->prio_fixa && (a[0] & 3) < 2 && (a[0] >> 4 & 3) < 2 && !((cena_atual == 2 || cena_atual == 271) && cena->elenco[o->elenco].pal & 0x40); if (o->atras) ha_atras = TRUE;   // o cobertor do quarto (pal 0x40) ja e o cenario por cima do Crono: no SNES ele apaga o Crono por estar antes na lista de sprites
             if (o->prio_fixa) { o->cima = (a[0] & 3) == 3; o->baixo = (a[0] >> 4 & 3) == 3; }
             else frente_parado(o);
             // so uma metade atras (8E 12: soldados sentados da 123, so o capacete aparece sobre a cadeira) [CERTO: foto do SNES, out/coz2d.png]
@@ -636,7 +640,7 @@ static u8 comando(Objeto *o)
         case 0xE7: if (!(indo & 4)) { indo |= 4; explora = FALSE; } if (camera_vai(a[0], a[1])) { indo &= ~4; SEGUE(3); } return FALSE;
         case 0xE4: case 0xE5:               // copia de um pedaco do mapa: a[0] = numero da copia (rola.c); nas telas paradas (quarto e cozinha), o desenho do cenario
             // E5 com rolagem (C0, medido na porta da 120 no SNES): trava o jogador no quadro seguinte, leva a camera ao ponto da entrada da cena
-            // (centrada no bloco do lider), 1 ponto por quadro, e so entao troca o desenho; o roteiro segue andando [CERTO: out/desloca.py, quadros 181 a 203]
+            // (centrada no bloco do lider), 1 ponto por quadro, e so entao troca o desenho; o roteiro segue andando [CERTO: quadros 181 a 203]
             if (*p == 0xE5 && cena->rola) { rola_copia(a[0], a[1], a[2], a[3], a[4], a[5]); CEDE(7); }
             if (cena->rola) copia_mapa(a[0]); else mostra_estado(a[0]);
             if (*p == 0xE4 && a[2] == 128 && a[4] == 128) SEGUE(7);     // esta copia nao existe no SNES: roteiros.py a poe para apagar a camada 3 dos creditos
@@ -804,13 +808,21 @@ void roteiros_roda(void)
     static u8 prontos[MAX_OBJ];
     u16 i = 0, n = 0;
     Objeto *o = obj;
+    if (pendente) copia_se_der(8);
     cores_quadro();
     const u8 preso = facho_prende();
     if (preso == 1) { for (; i < n_obj; i++, o++) if (o->conta > 1) o->conta--; return; }      // sem tempo para roteiro neste quadro: quem ja devia rodar espera
-    for (i = 0; i < n_obj; i++, o++)        // primeiro decide de quem e a vez, depois executa
+    if (!preso)                             // primeiro decide de quem e a vez, depois executa
     {
-        if (o->tipo == T_FORA || o->dorme) continue;
-        if (o->conta && --o->conta) continue;
+        extern u16 vez_comum(Objeto *o, u32 quantos, u8 *prontos, u32 fora);     // gente.s: a mesma conta do laco de baixo
+        n = vez_comum(obj, n_obj, prontos, T_FORA); asm volatile("" : : : "memory");
+        if (lider != NADA) for (i = 0; i < n && prontos[i] <= lider; i++) if (prontos[i] == lider) { for (; i; i--) prontos[i] = prontos[i - 1]; prontos[0] = lider; break; }
+    }
+    else for (i = 0; i < n_obj; i++, o++)
+    {
+        u8 c;
+        if (o->dorme || o->tipo == T_FORA) continue;
+        if ((c = o->conta) > 1) { o->conta = c - 1; continue; }
         o->conta = preso ? 1 : o->atraso;
         prontos[n++] = i;
         if (i == lider) { u16 k = n - 1; for (; k; k--) prontos[k] = prontos[k - 1]; prontos[0] = i; }

@@ -1,7 +1,7 @@
 """Parte 13: luz das janelas e do altar por cima dos personagens.
 No SNES os raios sao a camada 3 na tela de cima, somada ao que esta embaixo (cabecalho da cena: camada 3 na tela e conta na camada 3,
 cena_grande.composta); quem passa no raio fica mais claro. O Mega Drive nao soma camadas: aqui o personagem inteiro troca de tabela de cores
-quando o meio do corpo esta num bloco de 16x16 com luz (sistemas7.md, secao 6). Usado por converter.py (cena_completa)."""
+quando o meio do corpo esta num bloco de 16x16 com luz. Usado por converter.py (cena_completa)."""
 import numpy as np
 from cores import CLARO, distancias
 

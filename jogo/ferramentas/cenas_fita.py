@@ -21,7 +21,7 @@ DEMO = [("titulo", 140, 2166, [], [], dict(fonte="titulo", junta=True, alto=1)),
         ("zombor", 9304, 10145, [0], [1], dict(solta=(2, "vidro"), hud=(9548, 10098, 160))), ("dactyl", 10222, 10451, [0], [1], dict(alto=1)), ("epoch", 10508, 10783, [0], [1], {}),
         ("mapa", 10834, 11060, [0], [1], dict(solta=(2, "vidro"), alto=1))]
 VOO = [("voo", 94, 1635, [0], [1], dict(solta=(2, "vidro"), alto=1))]
-# Tunel do tempo (FF 81, cena 8 -> 113): gravado do gabarito out/snes_tp2.py (retrato out/snes_tun/e12720.sta, numeracao dele)
+# Tunel do tempo (FF 81, cena 8 -> 113): gravado do gabarito (retrato out/snes_tun/e12720.sta, numeracao dele)
 TUNEL = [("tunel", 12720, 13600, [], [], dict(fonte="tunel", alto=1, obj=False))]
 
 

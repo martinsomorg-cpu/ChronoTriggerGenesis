@@ -373,7 +373,7 @@ ltuns:
         move.l  %a2,%d3           /* restore d3 */
         rts
 
-* A tela de erro do MD Debugger (SGDK, src/error_a.s), com uma linha nossa: versao, soma da ROM, cena e ponto da historia (oficina.c). De fora daquele arquivo so se ve _Bus_Error; o resto sai da distancia ate ele.
+* A tela de erro do MD Debugger (vem no SGDK), com uma linha nossa: versao, soma da ROM, cena e ponto da historia (oficina.c). De fora daquele arquivo so se ve _Bus_Error; o resto sai da distancia ate ele.
 * Depois do jsr vem o nome do erro e um byte: 1 = erro de endereco, 0x20 = volta para a instrucao seguinte com a tela pronta, 0x80 = este byte esta em endereco par.
         .equ    MDD, 3930
         .macro  erro nome, texto, tipo

@@ -3,7 +3,7 @@
 // O texto dos creditos por cima da cena, nos finais: comandos 29, 2A, 2B, 2C, 2F, 32 e E6 (camada 3). No SNES e a camada 3, um mapa de 64 linhas de 32 letras de 8 x 8 (duas telas: a segunda embaixo da primeira ou, sem o bit 7 do comando 29, a direita dela); aqui, sprites de
 // ate 32 x 8, com as letras nos lugares de memoria de video das letras da caixa de fala. Com a caixa aberta (a mae fala por baixo dos creditos na cena 2), elas passam para um pedaco
 // cedido pelos personagens, o mesmo que os efeitos dos golpes usam (objetos.c).
-// O SNES chega a guardar 41 linhas e mostrar 22: so as que estao na tela ganham pecas (o pior caso dos 37 roteiros, na 270: 58 sprites e 204 pecas; testes/creditos_todos.py).
+// O SNES chega a guardar 41 linhas e mostrar 22: so as que estao na tela ganham pecas (o pior caso dos 37 roteiros, na 270: 58 sprites e 204 pecas).
 #include "jogo.h"
 extern u32 menu_texto[];                    // fala.c: a memoria das letras da caixa
 extern const u8 cred_texto[], cred_blocos; extern const u16 cred_bloco[]; extern const u32 cred_letras[5][32][8];
@@ -70,7 +70,7 @@ static void completa(void)                  // a tela quase cheia deixa buracos 
 void creditos_comeca(u8 b)                  // 29: carrega as letras e acha o bloco (C0:3E84). O bit 7 escolhe como as duas telas do mapa se juntam (Field_Unk0BE9 -> BG3SC)
 {
     const bool larga = !(b & 0x80);
-    b &= 0x7F; if (!creditos_on) C = MEM_alloc(sizeof(Creditos)); if (!C) return;       // sem memoria: a cena segue sem o texto (testes/creditos_todos.py acusa)
+    b &= 0x7F; if (!creditos_on) C = MEM_alloc(sizeof(Creditos)); if (!C) return;       // sem memoria: a cena segue sem o texto
     memset(C, 0, sizeof(Creditos)); C->cedido = 0xFFFF; C->larga = larga; C->pos = cred_bloco[b < cred_blocos ? b : 0]; creditos_on = TRUE; aplica_brilho();
 }
 void creditos_fim(void) { if (creditos_on) { MEM_free(C); C = NULL; creditos_on = FALSE; aplica_brilho(); } }
@@ -110,18 +110,26 @@ void creditos_quadro(void)                  // uma vez por passo do jogo
     C->x += anda(&C->ax, C->dx); C->y += anda(&C->ay, C->dy);
     if (C->conta && !--C->conta) C->dx = C->dy = 0;
     if (C->pede) escreve();
-    for (r = 0; r < 64; r++) { Linha *l = &C->l[r]; if (l->posta && !a_vista(l, r, 14)) tira(l); }
+    // Uma passada so pelas 64 linhas, com a altura somada de 8 em 8: eram tres, e cada uma refazia a conta da altura (40 linhas de TV por passo, medido em 29/12/2026)
+    Linha *l = C->l; u8 novas[2], q = 0; u16 y = C->larga ? -C->y & 255 : -C->y & 511; const u16 volta = C->larga ? 255 : 511;
+    for (r = 0; r < 64; r++, l++, y = (y + 8) & volta)
+    {
+        if (!l->n && !l->posta) continue;
+        if (l->posta) { if (((y >= 212 + 14 && y <= volta + 1 - 8 - 14) || C->larga) && !a_vista(l, r, 14)) tira(l); if (l->posta) continue; }
+        if (q < 2 && l->n && !(y >= 212 + 10 && y <= volta + 1 - 8 - 10) && a_vista(l, r, 10)) novas[q++] = r;
+    }
     if (C->falta && !(vtimer & 7)) completa();
     if (fala_estado) for (r = 0; r < 64 && n < 2; r++) { Linha *l = &C->l[r]; if (l->posta == 1) { tira(l); poe(l); n++; } }       // a caixa vai usar o lugar: as copias e os sprites trocam no mesmo quadro
-    for (r = 0; r < 64 && n < 2; r++) { Linha *l = &C->l[r]; if (l->n && !l->posta && a_vista(l, r, 10)) { poe(l); n++; } }
+    for (r = 0; r < q && n < 2; r++, n++) poe(&C->l[novas[r]]);
 }
 u16 creditos_sprites(u16 n)
 {
     u8 r, i;
     if (!creditos_on) return n;
-    for (r = 0; r < 64; r++)
+    const Linha *l = C->l; const u16 volta = C->larga ? 511 : 255;
+    for (r = 0; r < 64; r++, l++)
     {
-        const Linha *l = &C->l[r]; const u16 volta = C->larga ? 511 : 255; s16 y; u16 x;
+        s16 y; u16 x;
         if (!l->posta) continue;
         y = altura(r); if (y >= 212 || y <= -8) continue;
         x = lado(l, r);

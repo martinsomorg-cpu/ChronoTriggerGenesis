@@ -1,6 +1,6 @@
 # Roadmap
 
-The whole game is ported. This page lists what still differs from the SNES game in version 1.0.2, and what could get better. Every item says what you see, where the code is, and which judge proves the fix. **small** = a good first change.
+The whole game is ported. This page lists what still differs from the SNES game in version 1.0.3, and what could get better. Every item says what you see, where the code is, and which judge proves the fix. **small** = a good first change.
 
 The whole list, scene by scene, is made from your ROM. Inside `jogo`, `python ferramentas\cobertura.py` writes `out\cobertura.txt`, and `python testes\judge.py` writes the score of the scenes you built. The paths in the tables start in `jogo` too.
 
@@ -24,7 +24,7 @@ The whole list, scene by scene, is made from your ROM. Inside `jogo`, `python fe
 
 | What | Where it shows | Where to change it | Judge |
 | --- | --- | --- | --- |
-| **Moving see-through layers.** The SNES puts a third picture (fog, falling snow, clouds) over the whole scene. The Mega Drive has two. Over black, fog is just fog, so there the program opens holes and the real layer moves behind them; on the rest of the picture it stays still, mixed into the colors. Snow falls as small sprites, about one flake in four. | Still where the two pictures are already taken: fog in 221, clouds in 176 and 446 (they follow the background). Slanted light in 292. Moving frame in 392 to 394 | `ferramentas/cena_grande.py` (`nevoa`, `pesos`), `src/neve.c` | `testes/juizes/juiz_anima.py` |
+| **Moving see-through layers.** The SNES puts a third picture (fog, falling snow, clouds) over the whole scene. The Mega Drive has two. Over black, fog is just fog, so there the program opens holes and the real layer moves behind them; on the rest of the picture it stays still, mixed into the colors. Snow falls as small sprites: all the flakes where it is light, about one in four where it is heavy (262 and 263). | Still where the two pictures are already taken: fog in 221, clouds in 176 and 446 (they follow the background). Slanted light in 292. Moving frame in 392 to 394 | `ferramentas/cena_grande.py` (`nevoa`, `pesos`), `src/neve.c` | `testes/juizes/juiz_anima.py` |
 | **The wave effect of that same layer.** | 14 scenes that write to `7E1DF9` | `src/tela.c` | `testes/juizes/juiz_anima.py` |
 | **Plain areas.** Where the SNES has eight very close shades, ours often has one or two: light snow and stone come out flat. The console can do better: a picture of the SNES screen reduced to 60 of the 512 colors keeps the drawing (0 to 14% of error in the scenes measured). What loses it is how the colors are shared among 4 palettes and blocks of 8 x 8 dots. | 86, 265, 347, 365, 422, 424, 429, 457, 458, 481, 497, 500 | `ferramentas/refina.py` | `ferramentas/perda.py` (`pior_tela`) |
 | **Brown dark backgrounds turn gray.** Dark browns do not exist in the 512 colors. | 369, 373, 374 | none known | `testes/juiz_imagem.py` |
@@ -62,7 +62,7 @@ What the judges accuse in this version, by kind. A scene can be in more than one
 
 | What | Where to change it | Judge |
 | --- | --- | --- |
-| **Speed of the busiest scenes**: the time portal, 12, 36, 130, 217, 252, and walking on the map of 600 A.D. The Mega Drive processor does more work per picture than the SNES one, because the scroll, the tiles and the sprites of this game are built by the program. | `src/rola.c`, `src/objetos.c` | `testes/mede_atraso.py` |
+| **Speed of the busiest scenes**: 205 loses four pictures in ten; 85 (the portal at night) and 494, two in ten; 167 (Magus's Castle), 321 and 496, one in ten; 27, 66, 89 (the bridge at night), 280, 450 and 500, one in fifteen or twenty. Some places of 5 (the Fair), 80, 81, 131, 203, 256, 268, 279, 282, 291, 292, 302, 405 and 464 also stutter now and then. Four scenes (202, 217, 219 and 497) lose about one picture in a hundred more than on 1.0.2. In the heaviest scenes, the people around you change pose fewer times per second (the picture moves instead of being drawn again). In battle, an attack shows about 30 pictures per second (the speed of the fight is right). The Mega Drive processor does more work per picture than the SNES one, because the scroll, the tiles and the sprites of this game are built by the program. | `src/main.c`, `src/tela.c`, `src/rola.c`, `src/objetos.c` | `testes/mede_atraso.py` |
 | **Black screen 0.7 to 1 second longer when entering** scenes 6, 8, 92 to 95 and 439. In 482 of the 496 scenes measured, the difference is at most 10 pictures. | `src/main.c` | `testes/mede_atraso.py` |
 | **The menu opens slower than on the SNES.** | `src/menu_tela.c` | `testes/juiz_menus.py` |
 | **Pitch of a song changed by the script** (command `EC` 85, scene 178). Only the tempo changes. | `ferramentas/roteiros.py`, `src/som.c` | `ferramentas/cobertura.py` |

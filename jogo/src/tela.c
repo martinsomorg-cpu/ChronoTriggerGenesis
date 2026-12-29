@@ -1,6 +1,6 @@
 // Imagem: cortes no meio da tela, cores, brilho, cenario e o relogio do jogo.
 #include "jogo.h"
-static u8 so_conta, cor_deve;                // passo sem desenho (main.c): as cores sao refeitas uma vez so, no quadro que aparece
+static u8 cor_deve;                          // alguem pediu cores novas neste quadro (aplica_brilho)
 __attribute__((used, externally_visible)) vu8 conta_pal;       // boot/sega.s: console de 50 Hz: conta de 5 a 1; 0 = 60 Hz (main.c, ao ligar)
 #include "regras.h"
 #include "golpe.h"
@@ -8,7 +8,6 @@ __attribute__((used, externally_visible)) vu8 conta_pal;       // boot/sega.s: c
 vu16 atrasos, pior_linha, carga_ultima;                   // medicao: se um quadro atrasar, o jogo so engasga e conta
 vu32 quadros_jogo;
 __attribute__((used, externally_visible)) vu8 conta_pal;       // boot/sega.s: console de 50 Hz: conta de 5 a 1; 0 = 60 Hz (main.c, ao ligar)
-static u8 so_conta, cor_deve;                // passo sem desenho (main.c): as cores sao refeitas uma vez so, no quadro que aparece
 u8 cena_na_sombra;                          // o cenario da luta esta quase todo na sombra do video (golpe.c conta)
 bool sombra_ligada(void);
 static u8 luz_video, luz_cheia;                       // clarao forte: a sombra do video sai, senao o que esta nela fica cinza em vez de branco
@@ -55,7 +54,7 @@ void *fita_memoria(void);                           // contagem por pedaco de 64
 #define PERFIL_PASSO "4"
 #endif
 void perfil_hint(void);
-// anel de 44 amostras (endereco / 16) no fim da memoria dos golpes: so na luta; testes/perfil_luta.py le a cada quadro
+// anel de 44 amostras (endereco / 16) no fim da memoria dos golpes: so na luta; quem mede le a cada quadro
 __asm__(".globl perfil_hint\nperfil_hint:\n movem.l %d0/%a0,-(%sp)\n move.l 10(%sp),%d0\n lsr.l #" PERFIL_PASSO ",%d0\n move.l perfil,%a0\n adda.w (%a0),%a0\n move.w %d0,(%a0)\n move.l perfil,%a0\n addq.w #2,(%a0)\n cmpi.w #90,(%a0)\n bcs 1f\n move.w #2,(%a0)\n1: movem.l (%sp)+,%d0/%a0\n rte");
 #endif
 
@@ -154,7 +153,7 @@ HINTERRUPT_CALLBACK corte_linha(void)
     {
         case 0:
             if (corte_on) CONTA(corte_on - 5 - 2 * TERCO(corte_on));
-            else { apaga_no_fim_da_linha(); CONTA(255); }
+            else { while (*(vu8 *)0xC00008 < FIM_IMAGEM - 2); apaga_no_fim_da_linha(); CONTA(255); }
             break;
         case 1:
             CONTA(corte_off - corte_on - 1);
@@ -207,7 +206,7 @@ static void prepara_corte(void)             // dentro do apagamento: ate a linha
         arco_agora = arco[arco_fase]; arco_vez = 0;
         arco_falta = (FIM_IMAGEM + 1 - corte_off) / PASSO_ARCO - 1;
     }
-    CONTA(corte_on ? TERCO(corte_on) : FIM_IMAGEM - 2);
+    CONTA(corte_on ? TERCO(corte_on) : FIM_IMAGEM - 3);         // sem caixa, uma linha antes: um atraso de 1 linha (o som com as interrupcoes presas) mostrava 1 linha a mais do cenario na faixa preta de baixo, por 1 quadro
 }
 
 static void corte_quadro(void)              // no comeco de cada apagamento vertical
@@ -468,9 +467,13 @@ static u16 com_sobra(u16 t[3][8], u16 d, u16 e, const u8 *tab)      // a cor vai
     for (k = 0, s = 1; k < 3; k++, s += 4) { const u8 a = d >> s & 7, b = e >> s & 7, v = b > a ? tab[b] - (t[k][b - a] >> s) : tab[b] + (t[k][a - b] >> s); r |= (v > 7 ? 7 : v) << s; }
     return r;
 }
-void aplica_brilho(void)                    // chamar tambem depois de mudar 'paleta'
+// Chamar depois de mudar 'paleta', a luz ou a tinta. So anota: a conta leva 45 linhas de TV e e feita uma vez por quadro (cores_ja), antes de desenhar. Cada luz que piscava refazia
+// tudo, e com 6 delas no mesmo passo (268) iam 300 linhas, mais que um quadro inteiro
+void aplica_brilho(void) { cor_deve = TRUE; }
+static void cores_ja(void)
 {
-    if (so_conta) { cor_deve = TRUE; return; }
+    if (!cor_deve) return;
+    cor_deve = FALSE;
     luz_escolhe();
     { const u8 q = tinta & 31; if (!q || em_batalha || (q > tinta_firme ? q - tinta_firme : tinta_firme - q) > 2) tinta_firme = q; }      // luz que treme (tochas): menos que meio degrau do Mega nao mexe; antes virava um pisca de 75% onde o SNES treme 18%
     u8 luz_t[8]; const u8 *tab = luz_le(luz_t);
@@ -559,7 +562,6 @@ void cor_livre(u8 k, u16 c)                 // 62 e 63: nos bonecos sao os coman
     paleta[k] = c; pal_tela[k] = tab[(c >> 1) & 7] << 1 | tab[(c >> 5) & 7] << 5 | tab[(c >> 9) & 7] << 9; cores_novas = TRUE;
 }
 
-void cores_depois(bool espera) { so_conta = espera; if (!espera && cor_deve) { cor_deve = FALSE; aplica_brilho(); } }     // golpe.c: junta os pedidos de cor de varios passos num so
 void pinta_tela(u8 cor, u8 ritmo)           // F1 cor ritmo; cor 0 = desliga. ritmo: bit 7 = tirar; 0 = na hora
 {
     if (!cor) { tinta = tinta_alvo = tinta_ritmo = 0; aplica_brilho(); return; }
@@ -588,7 +590,7 @@ void clareia(u8 para, u8 passo)
 {
     alvo = para; ritmo = conta_brilho = passo;
     if (passo) return;
-    brilho = para; aplica_brilho();
+    brilho = para; aplica_brilho(); cores_ja();
     // preto na hora: vai direto a memoria de cor. A copia do fim do quadro pode so vir depois de a tela ser desligada, montada e religada, e a cena nova
     // aparecia 1 ou 2 quadros com o resto das cores da velha (medido em 77 cenas: acontecia em 59)
     if (!para) { SYS_disableInts(); PAL_setColors(0, palette_black, 64, CPU); SYS_enableInts(); }
@@ -786,7 +788,7 @@ static u16 de_tres(u16 v)
 // Em qualquer tela (corte_quadro) e no menu, um quadro pode demorar mais que um quadro de TV (o texto de um arquivo, uma lista nova): o toque dado nessa hora fica guardado aqui e vale no quadro seguinte.
 static vu16 toque;
 void menu_toque(void) { if (fechando) return; Z80_enableBusProtection(); toque |= seis_botoes(); Z80_disableBusProtection(); }
-vu8 espera_copia;                           // o quadro acabou e so falta o apagamento: as copias entram nele (menu_jogo.c)
+vu8 espera_copia;                           // o quadro acabou e so falta o apagamento: as copias entram nele (menu_tela.c)
 extern u32 t_quadro;                        // o menu: o intervalo ja comecou enquanto ele desenhava? entao nao espera o proximo
 u8 acao_ctl, acao_nova;
 static u8 acoes(u16 b)                      // C2:8529: cada acao vale se todos os botoes escolhidos para ela estao apertados
@@ -797,54 +799,17 @@ static u8 acoes(u16 b)                      // C2:8529: cada acao vale se todos 
     for (i = 0; i < 8; i++) { const u8 m = config[3 + qual[i]]; if ((h & m) == m) r |= 1 << i; }
     return r;
 }
-void fecha_quadro(void)                     // espera o intervalo da TV, manda tudo para o video e le o controle
+extern u32 t_copia;
+// O quadro acabou com o intervalo da TV ja comecado: se as copias ainda cabem no que resta dele, vao agora. Antes se esperava o intervalo seguinte, e passar do tempo por uma linha
+// custava um quadro inteiro. O que passou sai do tempo do quadro seguinte: so se perde um quadro quando a media passa do que a TV da (a luta e o menu ja faziam assim).
+// O contador de linhas do Mega Drive vai de 224 a 234 e volta a 229 ate 255: 254 - v e sempre menos do que resta de verdade.
+static bool ainda_da(u16 fila) { const u16 v = GET_VCOUNTER; return !fita_on && vtimer != t_copia && v >= 224 && v < 252 && fila + ((faltam_copias + 8) << 4) <= mulu(254 - v, PARTE); }
+u32 t_copia;                                // o quadro de TV da ultima copia: se vtimer ja e outro, este quadro do jogo passou da hora
+// Manda tudo o que esta na fila para o video, no intervalo da TV. Com 'le', le o controle tambem.
+static u16 manda_quadro(const bool le)
 {
-    static u32 ultimo;
-    u16 v, carga, i, fila = 0;
-    u32 q;
-    if (cena->rola) rola_adianta();
-    pinta_antes(); chip_anda();             // quadro do jogo que leva dois da tela: o som do chip nao espera por ele
-    fechando = TRUE;
-    proxima_copia = dmaQueues; faltam_copias = DMA_getQueueSize();
-    if (n_cen_pecas)                        // as pecas do cenario (rola.c) vao depois das do SGDK, na mesma fila: cabe, a fila tem 320 lugares
-    {
-        DMAOpInfo *q = &dmaQueues[faltam_copias];
-        if (faltam_copias + n_cen_pecas > 320) n_cen_pecas = 320 - faltam_copias;
-        for (i = 0; i < n_cen_pecas; i++, q++)
-        {
-            const u32 de = cen_pecas_de[i] & 0xFFFFFF; const u16 para = cen_pecas_para[i];
-            q->regLenL = 0x9300 | cen_pecas_de[i] >> 24; q->regLenH = 0x9400;
-            q->regAddrMStep = 0x96008F02 | ((de << 7) & 0xFF0000);
-            q->regAddrHAddrL = 0x97009500 | ((de >> 1) & 0x7F00FF);
-            q->regCtrlWrite = VDP_DMA_VRAM_ADDR((u32)para);
-        }
-        faltam_copias += n_cen_pecas; n_cen_pecas = 0;
-    }
-    for (i = 0; i < faltam_copias; i++) { fila += tamanho(&dmaQueues[i]); }
-    fila_agora = fila;
-    if (cedo_luta) fila += faltam_copias * 24;               // golpe com camada 3: dezenas de copias pequenas, e so preparar cada uma leva 0,3 linha
-    v = GET_VCOUNTER;
-    carga = v < 224 ? v + 38 : 0;           // linhas de TV usadas, de 262 (0 = acabou antes de a imagem comecar)
-    if (carga > pior_linha && quadros_jogo > 2) pior_linha = carga;
-    carga_ultima = carga;
-    if ((copia_cedo || cedo_luta) && cortes_ligados && fila > CABE)
-    {                                       // a imagem acaba na linha 211: da para comecar a copiar antes
-        const u16 linhas = (fila - CABE) / PARTE + 2, de = linhas > 8 ? 214 : 222 - linhas;
-        while (GET_VCOUNTER >= 224);        // terminou tudo ainda no intervalo anterior: espera a imagem comecar
-        while (GET_VCOUNTER < de - 12);
-        // Avisa o motor de som 12 linhas antes (ele termina a leitura do cartucho que estiver fazendo, ~0,75 ms) e segue tocando do que
-        // guardou. Antes o Z80 era parado aqui: o som gravado ficava mudo um pedaco de cada quadro, e o mar e as gaivotas do voo arranhavam.
-        Z80_enableBusProtection(); vezes_cedo++;
-        while (corte_fase < 5 && GET_VCOUNTER < 214);
-        while (GET_VCOUNTER < de);
-        q = vtimer;
-        SYS_disableInts();
-        copia_cedo_o_que_sobra();
-        SYS_enableInts();
-        while (vtimer == q);
-    }
-    else { espera_copia = TRUE; if (regras_estado != R_PARADA) { extern u16 golpe_sobra_manda(DMAOpInfo *q); regras_corre(); { const u16 mais = golpe_sobra_manda(&dmaQueues[faltam_copias]); faltam_copias += mais; fila += mais * 64; } v = GET_VCOUNTER; if (v < 224 || (v > 236 && fila > (254 - v) * PARTE)) { q = vtimer; passou++; while (vtimer == q); } } else if (!(menu_aberto && vtimer != t_quadro && (u16)(GET_VCOUNTER - 223) < 24)) { som_sobra(); VDP_waitVInt(); } espera_copia = FALSE; }      // o trabalho extra da luta passou do intervalo: copiar com a imagem na tela para o 68000 e perde os cortes de linha (a caixa some e o cenario entorta por um quadro)    // nao usar SYS_doVBlankProcess: com a tela apagada na linha 211 ele acorda antes da hora
-    ini_copia = GET_VCOUNTER | carga << 8;
+    u16 v, i;
+    ini_copia = GET_VCOUNTER;
     // Avisado, o motor de som segue tocando do que ja tem guardado e nao usa o cartucho: nao e preciso parar o Z80 (o SGDK para)
     Z80_enableBusProtection();
     // Um quadro atrasado copia com a imagem na tela: um corte de linha no meio de uma ordem deixava o tamanho em zero (= 128 KB) e a copia apagava a memoria de video inteira.
@@ -880,9 +845,9 @@ void fecha_quadro(void)                     // espera o intervalo da TV, manda t
         *(vu16 *)0xC00004 = ordem >> 16; *(vu16 *)0xC00004 = ordem;
         SYS_enableInts(); cores_novas = FALSE; if (luz_video != luz_cheia) { luz_video = luz_cheia; *(vu16 *)0xC00004 = luz_video ? 0x8C00 : 0x8C08; }
     }
-    const u16 lidos = seis_botoes();
+    const u16 lidos = le ? seis_botoes() : 0;
     Z80_disableBusProtection();
-    DMA_clearQueue();
+    if (le) DMA_clearQueue();
     *(vu16 *)0xC00004 = 0x8F02;
     if (cores_novas)                        // antes da linha 232, cada cor trocada deixa um pontinho na faixa preta ou na borda (so o BlastEm e o aparelho mostram)
     {
@@ -893,8 +858,122 @@ void fecha_quadro(void)                     // espera o intervalo da TV, manda t
         cores_novas = FALSE; if (luz_video != luz_cheia) { luz_video = luz_cheia; *(vu16 *)0xC00004 = luz_video ? 0x8C00 : 0x8C08; }
     }
     efeito_quadro();                        // o que o SYS_doVBlankProcessEx chamava
-    if (quadros_jogo > 2 && vtimer - ultimo > 1) atrasos += vtimer - ultimo - 1;
-    ultimo = vtimer;
+    if (quadros_jogo > 2 && vtimer - t_copia > 1) { const u16 n = vtimer - t_copia - 1; atrasos += n; perdidos_q = min(perdidos_q + n, 200); }
+    t_copia = vtimer;
+    return lidos;
+}
+
+// O quadro ficou pronto antes de a imagem da TV acabar: em vez de esperar parado, o jogo ja faz as contas do quadro seguinte (o passo do lider, os roteiros e o andar de todos, main.c), e a copia vai
+// assim que o intervalo comeca. O tempo que sobra num quadro leve passa para o pesado que vem depois: so se perde uma imagem quando a media passa do que a TV da (29/12/2026).
+// Nada que mexa no video ou na fila pode rodar com a copia pendente: rola_quadro() e os comandos do roteiro que fazem isso chamam copia_ja() antes.
+extern u8 saindo;
+u8 pendente, perdidos_q, pode_adiantar, leve_modo;    // pode_adiantar: so no quadro do passeio (main.c)
+static u32 pend_t; static u16 pend_fila, *pend_fim, *pend_ini;
+#define PEND_LUGAR 160                      // a fila pendente mora na segunda metade da fila do SGDK (320 lugares); a do quadro seguinte ja enche a primeira
+u16 *rola_temp(u16 n)                       // memoria do SGDK para a rolagem: nunca por cima do que a copia pendente ainda vai ler
+{
+    u16 *const p = DMA_allocateTemp(n);
+    if (pendente && (!p || (p < pend_fim && p + n > pend_ini))) copia_ja();
+    return p;
+}
+u16 pronto_em;                             // quando o ultimo desenho ficou pronto, em linhas de TV
+u16 linhas_agora(void) { const u16 v = GET_VCOUNTER; return mulu(vtimer, 262) + (v < 224 ? v + 38 : v - 224); }
+void copia_ja(void)
+{
+    if (!pendente) return;
+    if (vtimer == pend_t) { som_sobra(); while (vtimer == pend_t); }        // chegou agora: copia, mesmo que passe um pouco do intervalo
+    else if (!ainda_da(pend_fila) && (u16)(GET_VCOUNTER - 224) > 4) { som_sobra(); VDP_waitVInt(); }
+    pendente = FALSE; fechando = TRUE; manda_quadro(FALSE); fechando = FALSE;
+}
+void copia_se_der(u16 linhas)               // antes de um trabalho que leva estas linhas: se o intervalo comeca no meio dele, copia primeiro
+{
+    const u16 v = GET_VCOUNTER;
+    if (pend_fila < 800 && linhas <= 16) linhas = 1;         // copia pequena: cabe ate no meio do intervalo
+    if (vtimer == pend_t && (v >= 224 ? v - 224 : v + 38) + linhas < 262) return;
+    if (vtimer != pend_t && !ainda_da(pend_fila) && (u16)(v - 224) > 4) { pend_t = vtimer; return; }      // perdeu este intervalo: o jogo segue ate o proximo, sem esperar parado
+    copia_ja();
+}
+void fecha_quadro(void)                     // espera o intervalo da TV, manda tudo para o video e le o controle
+{
+    #define ultimo t_copia
+    if (!em_batalha) pronto_em = linhas_agora() + 30;       // e o que vem ate o fim desta funcao
+    copia_ja();
+    u16 v, carga, i, fila = 0;
+    u32 q;
+    cores_ja();
+    if (cena->rola) rola_adianta();
+    if (!leve_modo) pinta_antes();          // na cena pesada a procura do que pintar antes custa mais do que ganha
+    chip_anda();             // quadro do jogo que leva dois da tela: o som do chip nao espera por ele
+    fechando = TRUE;
+    faltam_copias = DMA_getQueueSize();
+    DMAOpInfo *fila_ = dmaQueues; const u16 quantas = faltam_copias + n_cen_pecas + n_cen_col;
+    if (regras_estado != R_PARADA) pode_adiantar = FALSE;       // na luta o golpe ainda poe copias no fim da fila (golpe_sobra_manda): ela fica onde o SGDK a fez
+    if (pode_adiantar && quantas <= 320 - PEND_LUGAR && faltam_copias <= PEND_LUGAR) { fila_ += PEND_LUGAR; for (i = 0; i < faltam_copias; i++) fila_[i] = dmaQueues[i]; } else pode_adiantar = FALSE;
+    proxima_copia = fila_;
+    if (n_cen_pecas)                        // as pecas do cenario (rola.c) vao depois das do SGDK, na mesma fila: cabe, a fila tem 320 lugares
+    {
+        DMAOpInfo *q = &fila_[faltam_copias];
+        if (faltam_copias + n_cen_pecas > 320) n_cen_pecas = 320 - faltam_copias;
+        for (i = 0; i < n_cen_pecas; i++, q++)
+        {
+            const u32 de = cen_pecas_de[i] & 0xFFFFFF; const u16 para = cen_pecas_para[i];
+            q->regLenL = 0x9300 | cen_pecas_de[i] >> 24; q->regLenH = 0x9400;
+            q->regAddrMStep = 0x96008F02 | ((de << 7) & 0xFF0000);
+            q->regAddrHAddrL = 0x97009500 | ((de >> 1) & 0x7F00FF);
+            q->regCtrlWrite = VDP_DMA_VRAM_ADDR((u32)para);
+        }
+        faltam_copias += n_cen_pecas; n_cen_pecas = 0;
+    }
+    if (n_cen_col)                          // e as colunas novas
+    {
+        DMAOpInfo *q = &fila_[faltam_copias]; const Coluna *c = rola_colunas();
+        for (i = n_cen_col; i && faltam_copias < 320; i--, c++, q++, faltam_copias++)
+        {
+            const u32 de = (u32)c->de & 0xFFFFFF; const u16 para = c->para;
+            q->regLenL = 0x9300 | c->n; q->regLenH = 0x9400;
+            q->regAddrMStep = 0x96008F80 | ((de << 7) & 0xFF0000);
+            q->regAddrHAddrL = 0x97009500 | ((de >> 1) & 0x7F00FF);
+            q->regCtrlWrite = VDP_DMA_VRAM_ADDR((u32)para);
+        }
+        n_cen_col = 0;
+    }
+    cen_palavras = 0;
+    for (i = 0; i < faltam_copias; i++) { fila += tamanho(&fila_[i]); }
+    fila_agora = fila;
+    if (cedo_luta) fila += faltam_copias * 24;               // golpe com camada 3: dezenas de copias pequenas, e so preparar cada uma leva 0,3 linha
+    v = GET_VCOUNTER;
+    carga = vtimer != ultimo ? 262 : v < 224 ? v + 38 : 0;           // linhas de TV usadas, de 262 (0 = acabou antes de a imagem comecar)
+    if (carga > pior_linha && quadros_jogo > 2) pior_linha = carga;
+    carga_ultima = carga;
+    u16 lidos;
+    if (pode_adiantar && !em_batalha && !saindo && !recomecar && !acende && !fala_estado && !cedo_luta && !copia_cedo && regras_estado == R_PARADA && quadros_jogo > 3 && (vtimer == ultimo ? v < 216 || v >= 224 : !ainda_da(fila)))       // atrasou e ja nao cabe neste intervalo: vai no proximo, sem esperar parado
+    {
+        static u16 *era;                    // onde comecou a memoria do SGDK deste quadro
+        pend_t = vtimer; pend_fila = fila; pendente = TRUE;
+        pend_fim = DMA_allocateTemp(0); DMA_clearQueue(); { u16 *const ini = DMA_allocateTemp(0); pend_ini = era && era < pend_fim ? era : ini; era = ini; if (pend_fim - ini <= 1536) { DMA_allocateTemp(pend_fim - ini); era = pend_fim; } }
+        Z80_enableBusProtection(); lidos = seis_botoes(); Z80_disableBusProtection();
+    }
+    else
+    {
+    if ((copia_cedo || cedo_luta) && cortes_ligados && fila > CABE)
+    {                                       // a imagem acaba na linha 211: da para comecar a copiar antes
+        const u16 linhas = (fila - CABE) / PARTE + 2, de = linhas > 8 ? 214 : 222 - linhas;
+        while (GET_VCOUNTER >= 224);        // terminou tudo ainda no intervalo anterior: espera a imagem comecar
+        while (GET_VCOUNTER < de - 12);
+        // Avisa o motor de som 12 linhas antes (ele termina a leitura do cartucho que estiver fazendo, ~0,75 ms) e segue tocando do que
+        // guardou. Antes o Z80 era parado aqui: o som gravado ficava mudo um pedaco de cada quadro, e o mar e as gaivotas do voo arranhavam.
+        Z80_enableBusProtection(); vezes_cedo++;
+        while (corte_fase < 5 && GET_VCOUNTER < 214);
+        while (GET_VCOUNTER < de);
+        q = vtimer;
+        SYS_disableInts();
+        copia_cedo_o_que_sobra();
+        SYS_enableInts();
+        while (vtimer == q);
+    }
+    else { espera_copia = TRUE; if (regras_estado != R_PARADA) { extern u16 golpe_sobra_manda(DMAOpInfo *q); regras_corre(); { const u16 mais = golpe_sobra_manda(&fila_[faltam_copias]); faltam_copias += mais; fila += mais * 64; } v = GET_VCOUNTER; if (v < 224 || (v > 236 && fila > (254 - v) * PARTE)) { q = vtimer; passou++; while (vtimer == q); } } else if (!(menu_aberto && vtimer != t_quadro && (u16)(GET_VCOUNTER - 223) < 24) && !ainda_da(fila)) { som_sobra(); VDP_waitVInt(); } espera_copia = FALSE; }      // o trabalho extra da luta passou do intervalo: copiar com a imagem na tela para o 68000 e perde os cortes de linha (a caixa some e o cenario entorta por um quadro)    // nao usar SYS_doVBlankProcess: com a tela apagada na linha 211 ele acorda antes da hora
+    lidos = manda_quadro(TRUE);
+    }
     quadros_jogo++;
     v = lidos | toque; toque = 0; fechando = FALSE;
     // L + R + Select + Start reinicia o jogo, como no SNES; no controle de 3 botoes, A + B + C + Start
@@ -914,7 +993,7 @@ void fecha_sprites(u16 n)                   // n sprites prontos, ligados um no 
     n_sprites = n; cortina_sprites(n);
     if (n) VDP_setSpriteLink(n - 1, 0);
     else { VDP_setSpriteFull(0, -64, -64, 0, 0, 0); n = 1; }
-    VDP_updateSprites(n, DMA_QUEUE);
+    poe_copia(vdpSpriteCache, VDP_SPRITE_TABLE, n << 2);
     fecha_quadro();
 }
 
@@ -923,24 +1002,63 @@ void marca(u8 k);
 #else
 #define marca(k)
 #endif
-void tela_passo(void) { extern void facho_passo(void); so_conta = TRUE; atualiza_brilho(); atualiza_tinta(); atualiza_mat(); atualiza_seca(); so_conta = FALSE; facho_passo(); cortina_quadro(); creditos_quadro(); quadros_jogo++; }       // passo do jogo que nao e desenhado (main.c): as luzes andam assim mesmo
+void tela_passo(void) { extern void facho_passo(void); copia_ja(); atualiza_brilho(); atualiza_tinta(); atualiza_mat(); atualiza_seca(); facho_passo(); cortina_quadro(); creditos_quadro(); quadros_jogo++; }       // passo do jogo que nao e desenhado (main.c): as luzes andam assim mesmo
 
 u16 neve_sprites(u16 n);
+static s16 leve_cx, leve_cy, leve_x[3], leve_y[3]; static u8 leve_ini, leve_fim, leve_vai;       // onde tudo estava na ultima imagem inteira; leve_vai: a imagem leve ainda espera o intervalo
 void quadro(void)
 {
-    u16 n; static u8 pulou;
+    u16 n; static u8 pulou; u8 k;
     if (em_batalha && !pulou && luta_pressa()) { pulou = TRUE; atualiza_brilho(); atualiza_tinta(); atualiza_mat(); fecha_quadro(); return; }
     pulou = FALSE;
-    if (cor_deve) { cor_deve = FALSE; aplica_brilho(); }
+    if (!leve_vai) copia_ja();
     atualiza_brilho();
     atualiza_tinta();
     atualiza_mat();
     atualiza_seca();
+    cores_ja();
+    if (pendente) copia_se_der(8);
     facho_quadro(); creditos_quadro(); cortina_quadro(); n = facho_sprites(creditos_sprites(mascara_caixa(desenha_texto(batalha_sprites(0)))));
     marca(4);
-    { extern u16 desenha_linhas; const u16 v0 = GET_VCOUNTER; n = desenha_objetos(n); { extern u16 facho_atras(u16 n); n = facho_atras(n); } if (em_batalha) n = golpe_sprites(n, TRUE); n = luz_sprites(neve_sprites(n)); desenha_linhas = (GET_VCOUNTER - v0) & 255; }
+    { extern u16 desenha_linhas; const u16 v0 = GET_VCOUNTER; leve_ini = n; n = desenha_objetos(n); leve_fim = n; { extern u16 facho_atras(u16 n); n = facho_atras(n); } if (em_batalha) n = golpe_sprites(n, TRUE); n = luz_sprites(neve_sprites(n)); desenha_linhas = (GET_VCOUNTER - v0) & 255; }
     marca(5);
-    fecha_sprites(n);
+    if (!em_batalha) for (leve_cx = cam_x, leve_cy = cam_y, k = 0; k < 3; k++) { const u8 q = k ? seguidor[k - 1] : lider; if (q != NADA) { leve_x[k] = OBJP(q)->x >> 4; leve_y[k] = OBJP(q)->y >> 4; } }
+    fecha_sprites(n); leve_vai = FALSE;
+}
+
+// Cena pesada (a Feira cheia, com o Crono correndo): desenhar todo mundo de novo nao cabe em cada quadro da TV. Entao, num quadro sim e num nao, a imagem e a anterior levada para o lugar
+// certo: o cenario rola, as pessoas vao junto com ele, e quem o jogador leva (o lider e os dois que o seguem) anda o que andou de verdade. O olho ve o movimento a 60 por segundo; so a troca
+// de pose fica para o quadro seguinte. A lista de sprites vai de uma memoria a parte, porque o desenho do quadro seguinte ja comeca enquanto esta espera o intervalo (29/12/2026)
+void quadro_leve(void)
+{
+    copia_ja();
+    u16 n = n_sprites ? n_sprites : 1; u16 *const b = rola_temp(n << 2);
+    if (b)
+    {
+        const u16 *s = (const u16 *)vdpSpriteCache; u16 *d = b, i, de[3], n_[3]; s16 dx[3], dy[3]; const s16 cx = leve_cx - cam_x, cy = leve_cy - cam_y; u8 k, q = 0;
+        for (k = 0; k < 3; k++)
+        {
+            const u8 z = k ? seguidor[k - 1] : lider; const Objeto *o; if (z == NADA) continue;
+            o = OBJP(z); de[q] = o->tile; n_[q] = o->pedacos; dx[q] = cx + (o->x >> 4) - leve_x[k]; dy[q] = cy + (o->y >> 4) - leve_y[k];
+            if ((u16)(dx[q] - cx + 12) > 24 || (u16)(dy[q] - cy + 12) > 24) continue;      // nao foi um passo: trocou o lider, ou alguem foi posto em outro lugar
+            q++;
+        }
+        for (i = 0; i < n; i++)
+        {
+            u16 y = *s++, l = *s++, a = *s++, x = *s++;
+            if (i >= leve_ini && i < leve_fim)
+            {
+                const u16 t = a & 0x7FF; s16 mx = cx, my = cy;
+                for (k = 0; k < q; k++) if ((u16)(t - de[k]) < n_[k]) { mx = dx[k]; my = dy[k]; break; }
+                y += my; x += mx;
+            }
+            *d++ = y; *d++ = l; *d++ = a; *d++ = x;
+        }
+        asm volatile("" : : "a" (b) : "memory");
+        poe_copia(b, VDP_SPRITE_TABLE, n << 2);
+    }
+    fecha_quadro(); quadros_jogo--;        // o passo ja foi contado em tela_passo()
+    leve_vai = pendente;
 }
 
 void tela_inicia(void)

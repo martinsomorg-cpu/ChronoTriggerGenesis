@@ -9,7 +9,7 @@ extern u8 corrida_volta[4]; extern u16 musica_anda(void);
 extern u16 m7_cena(u16 n, u16 era, u16 abertas); extern bool m7_abre(void); extern void m7_fecha(void); extern u16 m7_pontos(void);
 extern u16 filme_pula; extern void (*filme_toca)(u16);
 extern void fita_solta(void);
-// bancos (integra_m7.py): corrida, tunel e objeto em BANCO(70) e BANCO(71); filmes em BANCO(76), BANCO(77) e BANCO(78); FF 9B em BANCO(72)
+// bancos (ferramentas/m7_dados.py): corrida, tunel e objeto em BANCO(70) e BANCO(71); filmes em BANCO(76), BANCO(77) e BANCO(78); FF 9B em BANCO(72)
 static const u8 vagas_corrida[4] = {0, 0, 70, 71}, vagas_filme[4] = {76, 77, 78, 0}, vagas_gate[4] = {72, 0, 0, 0};
 extern const u8 *gate_grupo;
 __attribute__((used, externally_visible)) vu16 m7_vezes, m7_livre, m7_erro;     // para os testes: cenas tocadas, memoria livre depois, 1 = faltou memoria
@@ -41,7 +41,16 @@ void m7_some(u16 de, u16 ate, u16 quadros, bool solto)       // as cores vao a p
 
 extern void regras_premio(u16 vence, u16 metade, u8 *volta);      // 7E0380 a 0383: quem ganhou, o premio e os pontos (da ROM: ferramentas/corrida_regras.py)
 
-void memoria_dma(u16 fila, u16 dados) { MEM_pack(); DMA_setMaxQueueSize(fila); MEM_pack(); DMA_setBufferSize(dados); MEM_pack(); }
+// A fila e a memoria das copias, no comeco do monte e sem buraco: devolve as duas antes de pedir. Antes cada uma era trocada por vez, a nova entrava atras da outra, e a chamada ia repetida para
+// a memoria assentar. No tunel sobrava assim mesmo um buraco de 514 bytes, e ele cabia por 2: umas variaveis a mais no jogo, m7_abre recusava e a viagem pulava o tunel [CERTO: 82 e 107, 29/12/2026]
+void memoria_dma(u16 fila, u16 dados)
+{
+
+    if (dmaQueues) MEM_free(dmaQueues);
+    if (dmaDataBuffer) MEM_free(dmaDataBuffer);
+    dmaQueues = NULL; dmaDataBuffer = NULL; MEM_pack();
+    DMA_setMaxQueueSize(fila); DMA_setBufferSize(dados); MEM_pack();
+}
 
 extern u32 demo_desde;
 u16 m7_passa(u16 n)                        // com a tela ja preta. Na volta a tela esta apagada e quem chama abre a cena seguinte
@@ -50,7 +59,7 @@ u16 m7_passa(u16 n)                        // com a tela ja preta. Na volta a te
     liga_cortes(FALSE); DMA_flushQueue(); DMA_waitCompletion();
     SYS_setHIntCallback(NULL); SYS_setVIntCallback(NULL);
     objetos_solta(); fita_solta();
-    memoria_dma(32, 2048); memoria_dma(32, 2048);        // os dois vao para o comeco do monte (na primeira vez cada um entra atras do outro)
+    memoria_dma(32, 2048);
     VDP_setHorizontalScroll(BG_A, 0); VDP_setHorizontalScroll(BG_B, 0); VDP_setVerticalScroll(BG_A, 0); VDP_setVerticalScroll(BG_B, 0);      // o jogo mostra as cenas uma linha acima
     abre_cena(n == 0x9B ? vagas_gate : n == 0 || n == 9 || n == 0x24 || n == 0x60 || n >= 0x80 ? vagas_corrida : vagas_filme);
     if (m7_abre())
@@ -69,7 +78,7 @@ u16 m7_passa(u16 n)                        // com a tela ja preta. Na volta a te
     m7_vezes++;
     if (n == 7 || r == 0xFFFE) SYS_hardReset();          // a derrota para Lavos (e as telas que so a demonstracao usa) voltam ao comeco de tudo, como no SNES
     VDP_setEnable(FALSE);
-    memoria_dma(320, 6144); memoria_dma(320, 6144);      // de novo duas vezes, para a memoria voltar sem buraco
+    memoria_dma(320, 6144);
     fita_reserva(); MEM_pack(); m7_livre = MEM_getLargestFreeBlock();
     memset(menu_texto, 0, MENU_TEXTO); memset(paleta, 0, 128);
     VDP_setHInterrupt(FALSE); VDP_setHIntCounter(0); VDP_setBackgroundColor(0);

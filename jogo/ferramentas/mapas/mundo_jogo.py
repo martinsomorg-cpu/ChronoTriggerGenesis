@@ -133,7 +133,7 @@ if __name__=="__main__":
     import nave4; nt,nw=nave4.pronta(); assert len(nt)<=48,"nave4"; dado("nave4_tiles",quatro(np.array(nt)),BC,"u32"); dado("nave4_mapa",be(nw),BC,"u16"); H.append("#define NAVE4_TILES %d"%len(nt))
     import mapao_cores as MC; tb=[MC.pronto(n) for n in range(8)]; dado("mapao_tab",be(np.stack([t[0] for t in tb])),BC,"u16"); dado("mapao_cores",be([c for t in tb for c in t[1]]),BC,"u16")
     gr,mt,mp=MC.enfeites(); dado("mapao_degrau",quatro(gr),BC,"u32"); dado("mapao_marca",quatro(mt),BC,"u32"); dado("mapao_pal",be(mp),BC,"u16"); dado("mapao_kh",b"".join(bytes([(k>>4)*17]*4) for k in range(256)),BC,"u32"); dado("mapao_kl",b"".join(bytes([(k&15)*17]*4) for k in range(256)),BC,"u32")
-    import dial_dados as DD; pass         # as ondas e o mostrador: src/relogio.s (modo7/jogo/integra_m7.py)
+    import dial_dados as DD; pass         # as ondas e o mostrador: src/relogio.s (m7_dados.py)
     dado("dial_seno",np.round(256*np.sin(np.arange(1024)*np.pi/512)).astype(">i2").tobytes(),BD,"s16"); dado("dial_cores",DD.COR,BD); dado("dial_nivel",be([DD.lv(k)*2 for k in range(32)]+[(1 if k==3 else DD.lv(k))*2 for k in range(32)]),BD,"u16")
     import persp_dados as PD; pt,pm=PD.textura(); dado("persp_mapa",pt.tobytes(),BD); pc,pq=PD.ceu([min(31,9+y//7)*8+(min(31,9+y//7)>>2) for y in range(224)]); dado("persp_ceu",quatro(pc),BD,"u32")
     lv_=lambda c:MC.md_de(c); dado("persp_cores",be([0]+pm+[0]+pq+[0]*7+[0]+[lv_(c) for c in PD.SPR]+[0]*3),BD,"u16"); dado("persp_passos",bytes(list(__import__("runpy").run_path(JG+"/ferramentas/tabelas_rom.py")["tab"](0xC6EB23,24))+[0xFF]*8),BD)

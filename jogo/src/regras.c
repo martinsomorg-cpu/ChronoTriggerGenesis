@@ -238,7 +238,7 @@ static LUTA u8 bonus(u8 i)
     if (i < 0x94) return CC(0xCC098A + 6 * (i - 0x7B));
     return CC(0xCC052D + 4 * (i - 0x94)) & 0x40 ? CC(0xCC052E + 4 * (i - 0x94)) : 0;
 }
-static LUTA void refaz_ficha(u8 k)          // C2: a conta do original, provada nas fichas dos 16 saves (testes/ficha_saves.py)
+static LUTA void refaz_ficha(u8 k)          // C2: a conta do original, provada nas fichas dos 16 saves
 {
     static const u8 qual[4] = {3, 0, 1, 2};
     u8 mais[7], i, j, t; u16 m = ficha16(k, F_HPM), w; const u8 ac = FICHA(k, F_EQUIPO + 3), p = poder(FICHA(k, F_EQUIPO + 2));

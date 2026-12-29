@@ -1,4 +1,4 @@
-"""Imagem dos 8 mapas-mundi no Mega Drive -> banca/dados/mN_*.bin (saem da ROM do jogo: nao publicar).  Le out/paletas_N.pkl (busca9.py)
+"""Imagem dos 8 mapas-mundi no Mega Drive -> banca/dados/mN_*.bin (saem da ROM do jogo: nao publicar).  Le out/paletas_N.pkl
 Terreno: as duas camadas do SNES achatadas no plano B, tiles de 8 com 3 paletas, luz normal (prioridade 1) ou sombra (0). Mapa 5: ceu no plano B, terra no A."""
 from base8 import *
 from cores import palavra,MD

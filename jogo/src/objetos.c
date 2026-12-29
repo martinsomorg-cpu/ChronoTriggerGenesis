@@ -10,7 +10,7 @@ void marca(u8 k);
 #endif
 
 Objeto obj[MAX_OBJ];
-Objeto *const obj_em[MAX_OBJ] = {obj + 0, obj + 1, obj + 2, obj + 3, obj + 4, obj + 5, obj + 6, obj + 7, obj + 8, obj + 9, obj + 10, obj + 11, obj + 12, obj + 13, obj + 14, obj + 15, obj + 16, obj + 17, obj + 18, obj + 19, obj + 20, obj + 21, obj + 22, obj + 23, obj + 24, obj + 25, obj + 26, obj + 27, obj + 28, obj + 29, obj + 30, obj + 31, obj + 32, obj + 33, obj + 34, obj + 35, obj + 36, obj + 37, obj + 38, obj + 39, obj + 40, obj + 41, obj + 42, obj + 43, obj + 44, obj + 45, obj + 46, obj + 47, obj + 48, obj + 49, obj + 50, obj + 51, obj + 52, obj + 53, obj + 54, obj + 55, obj + 56, obj + 57, obj + 58, obj + 59, obj + 60, obj + 61, obj + 62, obj + 63};
+__attribute__((used, externally_visible)) Objeto *const obj_em[MAX_OBJ] = {obj + 0, obj + 1, obj + 2, obj + 3, obj + 4, obj + 5, obj + 6, obj + 7, obj + 8, obj + 9, obj + 10, obj + 11, obj + 12, obj + 13, obj + 14, obj + 15, obj + 16, obj + 17, obj + 18, obj + 19, obj + 20, obj + 21, obj + 22, obj + 23, obj + 24, obj + 25, obj + 26, obj + 27, obj + 28, obj + 29, obj + 30, obj + 31, obj + 32, obj + 33, obj + 34, obj + 35, obj + 36, obj + 37, obj + 38, obj + 39, obj + 40, obj + 41, obj + 42, obj + 43, obj + 44, obj + 45, obj + 46, obj + 47, obj + 48, obj + 49, obj + 50, obj + 51, obj + 52, obj + 53, obj + 54, obj + 55, obj + 56, obj + 57, obj + 58, obj + 59, obj + 60, obj + 61, obj + 62, obj + 63};
 u8 n_obj, lider, explora, encostado;
 u8 grupo[3] = {0, NADA, NADA}, seguidor[2] = {NADA, NADA}, reserva[6] = {NADA, NADA, NADA, NADA, NADA, NADA};   // reserva: 7E2983..2988  // herois no grupo (PT1 a PT3) e os objetos de quem vem atras
 u8 hist_ab, hist_ac, hist_ad, lider_andou;
@@ -24,7 +24,7 @@ typedef struct { u16 w, q; s8 dx, dy; u8 dono, vez; } Masc;      // chave: celul
 static Masc *masc;                          // na memoria da fita, depois do recorte do circulo (a memoria de trabalho nao tem folga)
 // Memoria de video dos objetos: depois das letras ate o mapa em branco (VAZIO), e as sobras: depois dos desenhos que se mexem da cena,
 // depois da janela (D800) e depois da lista de sprites (F680). Antes so havia a primeira e a 130 e a 131 passavam dela: sujavam o
-// mapa em branco (lixo na caixa da 198) e os desenhos que se mexem (out/md_vazio.py) [CERTO]
+// mapa em branco (lixo na caixa da 198) e os desenhos que se mexem [CERTO]
 static u16 sobra_de[3];
 static const u16 sobra_ate[3] = {TILE_MEXE + 128, 0xE000 / 32, 0x10000 / 32};
 static u16 tile_efeito = 0xFFFF, n_efeito;  // parte 12: vaga dos efeitos das tecnicas (batalha.c), uma por cena
@@ -105,6 +105,13 @@ _Static_assert(sizeof(Cobre) * MAX_OBJ <= 10240, "cobertura invade as vagas de c
 #define COB_LUTA 30                         // na luta, do 30 em diante todos usam a mesma vaga, sem guardar: o resto e a memoria das regras (regras.c)
 _Static_assert(sizeof(Cobre) * (COB_LUTA + 1) <= 5548 - REGRAS_PILHA && 5548 + REGRAS_MEM + 32 <= 10240, "a memoria das regras nao cabe depois das coberturas");
 #define cob_de(k) (&cob[em_batalha && (k) > COB_LUTA ? COB_LUTA : (k)])
+// Quem tem mais de COB_MAX celulas (a mascara de 96 da 325, o monte de 42 da 28) usa uma destas duas, na sobra depois das outras: sem guardar, a conta inteira ia de novo a cada
+// quadro (113 linhas de TV na 325). Na luta esse pedaco e das regras
+#define COB_GRANDE 0xFE                     // em Cobre.n: as celulas estao em grande_de()
+#define GRANDE_MAX 104
+typedef struct { u16 dono, n, cel[GRANDE_MAX], w[GRANDE_MAX]; } Grande;
+_Static_assert(sizeof(Cobre) * MAX_OBJ + sizeof(Grande) * 2 <= 10240, "as coberturas grandes nao cabem na memoria da fita");
+#define grande_de(k) ((Grande *)(cob + MAX_OBJ) + ((k) & 1))
 static Cobre *cob;                          // fica na memoria da fita, que nas cenas nao se usa (a memoria de trabalho nao tem folga)
 void *fita_memoria(void);
 _Static_assert(sizeof(Cobre) * MAX_OBJ <= 10240, "cobre nao cabe na memoria da fita (o resto e do perfil)");
@@ -160,10 +167,11 @@ static const u8 *celula(s16 x, s16 y)       // x,y em 1/16 de pixel
         if (areas_on && (a = area_bloco(x >> 8, y >> 8))) return META(r, a) + 1;
         else
         {
-            static const u8 *ja; static const Cena *ja_c; static u16 ja_l;       // o mesmo bloco e perguntado varias vezes seguidas
-            const u8 bx = *(const u8 *)&x, by = *(const u8 *)&y; const u16 l = (y & 0xFF00) | bx;
-            if (ja_l != l || ja_c != cena || !ja) { ja_l = l; ja_c = cena; a = (const u16 *)((const u8 *)r->blocos + (u32)bloco_em(r, bx, by)); ja = META(r, a) + 1; }
-            return ja;
+            static struct { const u8 *meta; u16 l; } ja[4]; static const Cena *ja_c;     // os mesmos blocos sao perguntados varias vezes seguidas: os dois lados do pe, a cada passo
+            const u8 bx = *(const u8 *)&x, by = *(const u8 *)&y; const u16 l = (y & 0xFF00) | bx; u8 k = (bx & 1) | (by & 1) << 1;
+            if (ja_c != cena) { ja_c = cena; ja[0].meta = ja[1].meta = ja[2].meta = ja[3].meta = NULL; }
+            if (ja[k].l != l || !ja[k].meta) { ja[k].l = l; a = (const u16 *)((const u8 *)r->blocos + (u32)bloco_em(r, bx, by)); ja[k].meta = META(r, a) + 1; }
+            return ja[k].meta;
         }
     }
     const u16 t = cena->colisao[mulu(y >> 8, cena->larg) + (x >> 8)];         // qual dos chaos de pisar da cena (3 bytes cada)
@@ -240,6 +248,7 @@ void objetos_luta(bool entra)               // a luta divide a memoria das cober
 {
     u8 i;
     antes_luta(entra);
+    grande_de(0)->dono = grande_de(1)->dono = NADA;
     if (entra) cob[COB_LUTA].n = 0xFF; else for (i = COB_LUTA; i < MAX_OBJ; i++) cob[i].n = 0xFF;
 }
 static void frente_jogador(Objeto *o)        // no comando do jogador vale sempre o bloco onde ele pisa, mesmo se o roteiro fixou outra coisa
@@ -284,21 +293,12 @@ u8 pisou, pisou_x, pisou_y;                 // o bloco onde o passo deste quadro
 
 static bool toca(s16 px, s16 py)            // os objetos antes das paredes: a porta da 120 abre ao ser tocada, com a parede na frente [CERTO]
 {                                           // do numero maior para o menor, so o primeiro tocado conta, e ele barra ou nao (C0:9923; as subtracoes sem SEC deixam a conta 1 menor) [CERTO]
-    u16 i;
-    const Objeto *o = OBJP(n_obj - 1);
-    encostado = NADA;
-    for (i = n_obj - 1; i; i--, o--)
-    {
-        s16 e;
-        if (!o->na_tela || o->tipo >= T_FORA || o->tipo < T_FIXO) continue;     // o grupo nao conta, nem quem esta longe da tela ($0F00)
-        e = o->y - py - (i < seguidor[1]);
-        if (abs(e) >= 224) continue;
-        e = o->x - px - 1;
-        if (abs(e) >= 224) continue;
-        encostado = i;
-        return o->solido & 1;
-    }
-    return FALSE;
+    extern u16 toca_comum(const Objeto *o, u32 i, u32 px, u32 py, u32 seg);      // gente.s. Roda duas ou tres vezes por passo do Crono, em qualquer cena
+    if (n_obj < 2) { encostado = NADA; return FALSE; }
+    const u16 i = toca_comum(OBJP(n_obj - 1), n_obj - 1, (u16)(px + 1), (u16)py, seguidor[1]);
+    if (!i) { encostado = NADA; return FALSE; }
+    encostado = i;
+    return OBJP(i)->solido & 1;
 }
 
 static void vale_o_passo(void)              // C0:9B9A
@@ -579,7 +579,7 @@ u8 desvia(Objeto *o)                        // alguem no caminho: da a volta. Co
 #define ESCONDIDO(o) ((o)->atras && (!circulo || abs(((o)->x >> 4) - cam_x - circulo_x) > circulo_r || abs(((o)->y >> 4) - 16 - cam_y - circulo_y) > circulo_r + 16))
 #define PERTO(o) ((u16)((o)->x - (cam_x << 4) + 1024) < 6144 && (u16)((o)->y - (cam_y << 4) + 512) < 5376)
 
-static void integra(Objeto *o)              // um quadro de movimento
+__attribute__((noinline, used, externally_visible)) void integra(Objeto *o)              // um quadro de movimento (gente.s chama)
 {
     s16 p;
     if (o->pulo)                            // 7A: em linha reta de lado, em arco de cima para baixo (C0:AAC7) [CERTO]
@@ -632,7 +632,7 @@ void anima_andar(Objeto *o)                 // parado, andando ou correndo, pela
 // O que decide o quadro: anim (ou extra, ou a pose), passo, dir e modo. Tres deles sao vizinhos na memoria (anim, passo, tempo, modo): uma palavra longa so
 #define CHAVE_ANIMA(o) (*(const u32 *)&(o)->anim)
 _Static_assert(__builtin_offsetof(Objeto, modo) == __builtin_offsetof(Objeto, anim) + 3 && __builtin_offsetof(Objeto, tempo) == __builtin_offsetof(Objeto, anim) + 2 && !(__builtin_offsetof(Objeto, anim) & 1), "a chave da animacao le anim, passo, tempo e modo juntos");
-static __attribute__((noinline)) void passa_animacao(Objeto *o, const bool acabou)
+__attribute__((noinline, used, externally_visible)) void passa_animacao(Objeto *o, const u32 acabou)
 {
     const Ficha *f = o->ficha;
     u16 a, n, i;
@@ -693,6 +693,10 @@ static bool irmao_na_tela(const Objeto *o)  // outro com a mesma paleta ja na ja
     if (cena->elenco[o->elenco].pal & 0x1C) for (i = n_obj; i--; p++) if (p != o && p->na_tela && p->ficha && !((cena->elenco[p->elenco].pal ^ cena->elenco[o->elenco].pal) & 0x1C)) return TRUE;
     return FALSE;
 }
+__attribute__((noinline, used, externally_visible)) void sai_da_janela(Objeto *o)
+{ o->passo = o->tempo = 0; if (o->tipo < T_SEM_IMAGEM) { const u32 b = 1UL << (o->num & 31); if (((u16)o->y >> 4) - cam_y & 0x80) alto_tela[o->num >> 5] |= b; else alto_tela[o->num >> 5] &= ~b; } fala_sai(o->num); }        // saiu da janela: a animacao recomeca quando voltar, e a que o roteiro espera fica por uma volta (C0:A8CD) [CERTO]
+__attribute__((noinline, used, externally_visible)) void entra_na_janela(Objeto *o)      // quem entra na janela ganha uma vaga de cor nova, com as cores do desenho (C0:7170, chamada por Obj_UpdateInView): o Crono da 429 clareia fora da tela e entra colorido
+{ if (mat.obj == o->num + 1 && !o->atras) { if (mat.ficou) mat.ficou = FALSE; else if (!irmao_na_tela(o)) cor_volta(o); } }
 void move_objetos(void)
 {
     Objeto *o = obj;
@@ -703,23 +707,29 @@ void move_objetos(void)
     const u16 x0 = ((xa + 1) >> 1) << 8, xl = (((xb + 1) >> 1) << 8) - x0, y0 = ((ya + 1) >> 1) << 8, yl = (((yb + 1) >> 1) << 8) - y0;
     const u16 perto_x = (cam_x - 64) << 4, perto_y = (cam_y - 32) << 4;     // PERTO() em posicoes: sem deslocar cada um
     if (circulo_muda && !--circulo_muda) circulo = circulo_vai;      // FF 90 / 91: a janela abre ou fecha depois de crescer (roteiro.c)
-    if (!em_batalha)                        // so os roteiros leem na_tela, e na luta eles esperam
-        for (i = n_obj; i--; o++)           // $0F00 (C0:A8CD): a celula de 16 (vezes 2) dentro da tela em celulas de 8, com 4 de folga dos lados, 2 em cima e 5 embaixo [CERTO: Hench 13 a 18 da 132, out/t1d0b.py]
-        {                                   // quem nao tem desenho tambem conta: o SNES poe $1A81 = 1 em todo objeto (C0:42A6), e os gatilhos da 119 e da 120 sao tocados
-            u8 v = FALSE;                   // os limites viram posicoes de uma vez (celula par: a conta por objeto e so uma subtracao por eixo)
-            if ((u16)(o->x - x0) < xl && (u16)(o->y - y0) < yl && o->tipo < T_FORA && o->visivel) v = TRUE;
-            if (!v) { if (o->na_tela) { o->passo = o->tempo = 0; if (o->tipo < T_SEM_IMAGEM) { const u32 b = 1UL << (o->num & 31); if (((u16)o->y >> 4) - cam_y & 0x80) alto_tela[o->num >> 5] |= b; else alto_tela[o->num >> 5] &= ~b; } fala_sai(o->num); } if (o->vezes) o->vezes = 2; }       // saiu da janela: a animacao recomeca quando voltar, e a que o roteiro espera fica por uma volta (C0:A8CD) [CERTO]
-            else if (!o->na_tela && mat.obj == o->num + 1 && !o->atras) { if (mat.ficou) mat.ficou = FALSE; else if (!irmao_na_tela(o)) cor_volta(o); }     // quem entra na janela ganha uma vaga de cor nova, com as cores do desenho (C0:7170, chamada por Obj_UpdateInView): o Crono da 429 clareia fora da tela e entra colorido
-            o->na_tela = v;
-        }
     n_perto = 0; perto_cx = cam_x; perto_cy = cam_y;
-    for (i = n_obj, o = obj; i--; o++)
+    if (!em_batalha)                        // so os roteiros leem na_tela, e na luta eles esperam
+    {
+        // $0F00 (C0:A8CD): a celula de 16 (vezes 2) dentro da tela em celulas de 8, com 4 de folga dos lados, 2 em cima e 5 embaixo [CERTO: Hench 13 a 18 da 132]
+        // Quem nao tem desenho tambem conta: o SNES poe $1A81 = 1 em todo objeto (C0:42A6), e os gatilhos da 119 e da 120 sao tocados.
+        // Uma passada so para tudo: eram duas, e a Feira (29 a 60 pessoas, quase todas fora da tela) gastava aqui 30 das 262 linhas do quadro [CERTO: medido, 29/12/2026]
+        // Em maquina desde 29/12/2026 (gente.s). Quem esta longe da janela so anda (fora dela a animacao para, ate a que o roteiro espera acabar: C0:A810); quem esta nela anda, muda de
+        // desenho e entra na lista de quem esta perto da tela. Quem entra ou sai da janela passa por entra_na_janela() ou sai_da_janela(). So um pulo pode sair de perto num passo.
+        extern u8 *move_comum(Objeto *o, u32 quantos, const u16 *janela, u8 *lista);
+        const u16 janela[6] = {x0, xl, y0, yl, perto_x, perto_y};
+        u8 *lista = perto_lista; u16 k = n_obj; Objeto *q = obj;
+        if (pendente) { for (; k > 16; k -= 16, q += 16) { copia_se_der(8); lista = move_comum(q, 16, janela, lista); } copia_se_der(8); }      // de 16 em 16: a copia do quadro passado pode entrar no meio
+        lista = move_comum(q, k, janela, lista); asm volatile("" : : : "memory");
+        n_perto = lista - perto_lista;
+        return;
+    }
+    for (i = n_obj; i--; o++)
     {
         if (o->tipo >= T_SEM_IMAGEM) continue;
         if (o->falta || o->pulo) integra(o);
         if ((u16)(o->x - perto_x) >= 384 << 4 || (u16)(o->y - perto_y) >= 336 << 4 || !o->ficha) continue;
-        if (o->visivel && (o->na_tela || em_batalha)) perto_lista[n_perto++] = o->num;
-        if (o->na_tela || em_batalha) avanca_animacao(o);       // fora da janela a animacao para, ate a que o roteiro espera acabar (C0:A810)
+        if (o->visivel) perto_lista[n_perto++] = o->num;
+        avanca_animacao(o);
     }
 }
 
@@ -736,12 +746,13 @@ void move_objetos(void)
 #define ANTES_ATE 215                       // e so o que termina antes disto
 static u8 espera_q[8];
 static u32 (*monta)[MONTA_TAM * 8];         // no pedaco livre do SGDK que so o Battle Mode e o mapa do mundo usam (eles o pedem de volta com objetos_solta)
+u8 ha_atras;                                // algum objeto desta cena ja ficou atras de tudo (8E 0x, roteiro.c): sem nenhum, nem procura
 void objetos_solta(void) { retoma_solta(); if (monta) MEM_free(monta); monta = NULL; }
 u16 objeto_copia(u16 n, const Objeto *o, s16 x, s16 y);
 void objetos_limpa(void)
 {
     u16 i;
-    memset(obj, 0, sizeof(obj)); circulo = circulo_muda = FALSE;
+    memset(obj, 0, sizeof(obj)); circulo = circulo_muda = FALSE; ha_atras = FALSE;
     if (!monta) monta = MEM_alloc(sizeof(*monta) * MONTA_MAX);
     antes_limpa();
     cob = fita_memoria(); regras_base = (u8 *)fita_memoria() + 5548 + REGRAS_MEM - 1; regras_pilha = (u16 *)((u8 *)fita_memoria() + 5548 - REGRAS_PILHA);
@@ -1355,7 +1366,7 @@ static u8 recorta(Objeto *o, u8 de, u8 quantos)
                 }
             }
     }
-    DMA_queueDma(DMA_VRAM, buf + de * 8, (o->tile + de) * 32, (ate - de) * 16, 2);
+    poe_copia(buf + de * 8, (o->tile + de) * 32, (ate - de) * 16);
     rec_usado += ate - de;
     return ate >= n ? 255 : ate;
 }
@@ -1370,7 +1381,7 @@ static void portal_mostra(void)             // as duas metades prontas: vao junt
     for (k = 0, p = obj; k < n_obj; k++, p++) if (rec_fase[k] & 2)
     {
         rec_fase[k] &= 0x80;
-        if (p->visivel && p->ficha) { d = lista_de(p->ficha, p->quadro); DMA_queueDma(DMA_VRAM, rec_buf_de(p), p->tile * 32, (*d & 255) * 16, 2); }
+        if (p->visivel && p->ficha) { d = lista_de(p->ficha, p->quadro); poe_copia(rec_buf_de(p), p->tile * 32, (*d & 255) * 16); }
     }
     portal_de = FALSE; fase_ok++;
 }
@@ -1396,7 +1407,7 @@ static void portal_quadro(Objeto *o)
     for (e = 0, qi = 0, i = 0; i < n; qi++) { e |= q[qi]; i += 1 + (q[qi] >> 13); }
     pinta_pecas(tiles_de(o->ficha), q, n, buf, tabela(g->mapa, 0), e & 0x800 ? tabela(g->mapa, 1) : NULL);
     *f = (*f & 0x80) | 2; fase_feita = TRUE; rec_chave[o->num] = c;
-    if (nova) { DMA_queueDma(DMA_VRAM, buf, o->tile * 32, n * 16, 2); *f &= 0x80; }         // desenho novo: as pecas dele ja aparecem neste quadro
+    if (nova) { poe_copia(buf, o->tile * 32, n * 16); *f &= 0x80; }         // desenho novo: as pecas dele ja aparecem neste quadro
     portal_mostra();
 }
 
@@ -1406,12 +1417,12 @@ extern bool gente_baixa, c3_baixa(s16 x, s16 y, bool inimigo);
 // A prioridade dos tiles escolhe entre cor normal e sombra (o dobro de tons escuros). Por isso os personagens ficam
 // sempre por cima, e o que deve passar na frente deles (mesa, corrimao) e redesenhado como sprite, com o mesmo tile.
 
-static NO_INLINE u16 mostra_cobre(u16 n, const Cobre *k, s16 ox, s16 oy)     // as celulas guardadas, recortadas na tela
+static NO_INLINE u16 mostra_celulas(u16 n, const u16 *c, const u16 *w, u16 i, s16 ox, s16 oy)     // as celulas guardadas, recortadas na tela
 {
-    const u16 *c = k->cel, *w = k->w; const u16 pri = gente_baixa ? 0x7FFF : 0xFFFF;
-    u16 *s = (u16 *)&vdpSpriteCache[n], i;
+    const u16 pri = gente_baixa ? 0x7FFF : 0xFFFF;
+    u16 *s = (u16 *)&vdpSpriteCache[n];
     const s16 ax = 0x80 - ox, ay = 0x80 - 1 - oy;               // SPRITE() com o ponteiro andando: roda para toda gente, todo quadro
-    for (i = k->n; i--; c++, w++)
+    for (; i--; c++, w++)
     {
         const u16 v = *c, sx = ((v & 127) << 3) + ax, sy = ((v >> 4) & 0xFF8) + ay;
         if ((u16)(sx - 0x80 + 7) >= 263 || (u16)(sy - 0x80 + 7) >= 219) continue;
@@ -1421,6 +1432,25 @@ static NO_INLINE u16 mostra_cobre(u16 n, const Cobre *k, s16 ox, s16 oy)     // 
     return n;
 }
 
+// Lista feita por cobre(): as celulas dos blocos inteiros (2 x 2) em volta da pessoa, com lm = COB_BLOCOS. So aparecem as que estao no quadro dela (c0 a c1, l0 a l1), que muda a cada passo;
+// a lista so se refaz quando ela muda de bloco. Antes era a cada 8 pontos e a cada quadro do andar, e correndo na Feira isso levava 20 linhas de TV por imagem (29/12/2026)
+#define COB_BLOCOS 0x7FFF
+static NO_INLINE u16 mostra_dentro(u16 n, const Cobre *k, s16 ox, s16 oy)
+{
+    const u16 pri = gente_baixa ? 0x7FFF : 0xFFFF, *c = k->cel, *w = k->w, c0 = k->c0, dc = k->c1 - k->c0, l0 = k->l0 << 7, dl = (k->l1 - k->l0 + 1) << 7; u16 i = k->n;
+    u16 *s = (u16 *)&vdpSpriteCache[n]; const s16 ax = 0x80 - ox, ay = 0x80 - 1 - oy;
+    for (; i--; c++, w++)
+    {
+        const u16 v = *c, cc = v & 127; u16 sx, sy;
+        if ((u16)(cc - c0) > dc || (u16)(v - l0) >= dl) continue;
+        sx = (cc << 3) + ax; sy = ((v >> 4) & 0xFF8) + ay;
+        if ((u16)(sx - 0x80 + 7) >= 263 || (u16)(sy - 0x80 + 7) >= 219) continue;
+        if (n >= 60) break;
+        *s++ = sy; *s++ = SPRITE_SIZE(1, 1) << 8 | ++n; *s++ = *w & pri; *s++ = sx;
+    }
+    return n;
+}
+static inline u16 mostra_cobre(u16 n, const Cobre *k, s16 ox, s16 oy) { return k->lm == COB_BLOCOS ? mostra_dentro(n, k, ox, oy) : mostra_celulas(n, k->cel, k->w, k->n, ox, oy); }
 // Os blocos b0 a b1 da fileira y do mapa (y contado desde o alto da cena), uma vez so por fileira: metade A, metade B, quem cobre << 8 | chao
 #define FILA_MAX 20                         // a tela tem 17; quem passa disso e cortado pelo mapa ou pela tela
 static __attribute__((noinline)) void fila_blocos(const Rola *r, u16 y, u16 b, u16 b1, u8 rem, const u16 **d)
@@ -1459,7 +1489,7 @@ static __attribute__((noinline)) u16 cobre_geral(u16 n, const Objeto *o, s16 mx,
     if (em_batalha && o->num >= COB_LUTA) k->n = 0xFF;
     const u8 tipo = o->cima | o->baixo << 1 | ((estado ^ areas_ver) & 15) << 2 | o->some << 6;     // areas_ver: uma copia do roteiro mudou o mapa
     if (!r) { mx -= cam_x; my -= cam_y; }   // sem rolagem o mapa e a propria tela, a partir da camera (o quarto comeca em 256, 16)
-    if (o->x == k->px && o->y == k->py && NA_TELA(o) == k->pq && tipo == k->tipo && k->n <= COB_MAX) goto mostra;     // parado: o mesmo de antes
+    if (o->x == k->px && o->y == k->py && NA_TELA(o) == k->pq && tipo == k->tipo && (k->n <= COB_MAX || (k->n == COB_GRANDE && grande_de(o->num)->dono == o->num))) goto mostra;     // parado: o mesmo de antes
     s16 c0 = (mx + (s8)(canto >> 8)) >> 3, c1 = (mx + (s8)(fim >> 8)) >> 3, c, l, l0, l1;
     const s16 lm = (my - (r ? r->topo << 3 : 0) - 16) >> 3;      // a celula que pega cabeca e pes segue a cabeca; o cenario aparece 1 linha acima
     if (o->cima && o->baixo) return n;
@@ -1469,7 +1499,7 @@ static __attribute__((noinline)) u16 cobre_geral(u16 n, const Objeto *o, s16 mx,
     l0 = (my + (s8)canto + 1) >> 3; l1 = (my + (s8)fim + 1) >> 3;
     if (l0 < 0) l0 = 0;
     if (l1 >= alt) l1 = alt - 1;
-    if (k->n > COB_MAX || k->c0 != c0 || k->c1 != c1 || k->l0 != l0 || k->l1 != l1 || k->lm != lm || k->tipo != tipo)
+    if ((k->n > COB_MAX && !(k->n == COB_GRANDE && grande_de(o->num)->dono == o->num)) || k->c0 != c0 || k->c1 != c1 || k->l0 != l0 || k->l1 != l1 || k->lm != lm || k->tipo != tipo)
     {
         const u16 plano = r ? 0 : mulu(larg, alt);
         const u32 e = r ? 0 : mulu(estado, plano);
@@ -1482,7 +1512,9 @@ static __attribute__((noinline)) u16 cobre_geral(u16 n, const Objeto *o, s16 mx,
         u8 meio = 0, cq = 0;
         k->c0 = c0; k->c1 = c1; k->l0 = l0; k->l1 = l1; k->lm = lm; k->tipo = tipo; k->n = 0;
         // as contas de linha uma vez so, antes do laco: dentro dele cada linha custava 4 multiplicacoes
-        u16 quantas = 0, *onde = k->cel, *qual = k->w;
+        Grande *const g = !em_batalha && c1 >= c0 && l1 >= l0 && mulu(c1 - c0 + 1, l1 - l0 + 1) > COB_MAX ? grande_de(o->num) : NULL;
+        u16 quantas = 0, *onde = g ? g->cel : k->cel, *qual = g ? g->w : k->w; const u16 cabem = g ? GRANDE_MAX : COB_MAX;
+        if (g) g->dono = NADA;
         u16 j = 0, par = 0, impar = 0; u8 velha = TRUE;              // quais celulas das duas linhas do bloco cobrem gente
         if (!r) j = mulu(l0, larg); else ly = ((l0 + r->topo) >> 1) - 1;
         for (l = l0; l <= l1; l++, j += larg)
@@ -1519,13 +1551,15 @@ static __attribute__((noinline)) u16 cobre_geral(u16 n, const Objeto *o, s16 mx,
                 if (!f) continue;
                 // tudo: a celula vazia (desenho 0) nao tem o que cobrir
                 #define POE_COB(q) do { const u16 w = (q); if (tudo && !(w & 0x7FF)) break; \
-                    if (quantas < COB_MAX) { *onde++ = c | l << 7; *qual++ = w; } quantas++; } while (0)
+                    if (quantas < cabem) { *onde++ = c | l << 7; *qual++ = w; } quantas++; } while (0)
                 if (f & 1) POE_COB(r ? cob_palavra(r, METADE(r, bl, 0), cq) : cel[0]);
                 if (f & 2) POE_COB(r ? cob_palavra(r, METADE(r, bl, 1), cq) : cel[fundo]);
             }
         }
-        k->n = quantas;
-        if (quantas > COB_MAX)              // nao coube: desenha direto e refaz no proximo quadro
+        k->n = min(quantas, 0xFF);
+        if (g && quantas <= COB_MAX) { memcpy(k->cel, g->cel, quantas << 1); memcpy(k->w, g->w, quantas << 1); }
+        else if (g && quantas <= GRANDE_MAX) { g->dono = o->num; g->n = quantas; k->n = COB_GRANDE; }
+        else if (quantas > COB_MAX)              // nao coube: desenha direto e refaz no proximo quadro
         {
             for (l = l0; l <= l1; l++)
             {
@@ -1555,6 +1589,7 @@ static __attribute__((noinline)) u16 cobre_geral(u16 n, const Objeto *o, s16 mx,
     }
     k->px = o->x; k->py = o->y; k->pq = NA_TELA(o);
 mostra:
+    if (k->n == COB_GRANDE) { const Grande *const g = grande_de(o->num); return mostra_celulas(n, g->cel, g->w, g->n, ox, oy); }
     return mostra_cobre(n, k, ox, oy);
 }
 // O caso comum (cena com rolagem, sem copia do roteiro por perto): so os blocos que cobrem a gente, que sao os do fim da tabela (Rola.cobre_de).
@@ -1598,12 +1633,26 @@ static u16 cobre(u16 n, const Objeto *o, s16 mx, s16 my, u16 canto, u16 fim)
 {
     const Rola *const r = cena->rola; s16 c0, c1, l0, l1, lm;
     if (o->cima && o->baixo) return n;
-    if (!r || o->some || (em_batalha && o->num >= COB_LUTA)) return cobre_geral(n, o, mx, my, canto, fim);
+    if (!r || o->some || (em_batalha && o->num >= COB_LUTA) || cob_de(o->num)->n == COB_GRANDE) return cobre_geral(n, o, mx, my, canto, fim);
     Cobre *const k = cob_de(o->num); const u8 tipo = o->cima | o->baixo << 1 | ((estado ^ areas_ver) & 15) << 2;
     my -= r->topo << 3;
     c0 = (mx + (s8)(canto >> 8)) >> 3; c1 = (mx + (s8)(fim >> 8)) >> 3; if (c0 < 0) c0 = 0; if (c1 >= r->larg) c1 = r->larg - 1;
     l0 = (my + (s8)canto + 1) >> 3; l1 = (my + (s8)fim + 1) >> 3; if (l0 < 0) l0 = 0; if (l1 >= r->alt) l1 = r->alt - 1;
     lm = (my - 16) >> 3;
+    if (!em_batalha)
+    {                                       // o caso comum: a lista e dos blocos inteiros
+        s16 a0 = l0, a1 = l1;
+        if (o->cima && a0 <= lm) a0 = lm + 1;       // a metade de cima ou a de baixo fica na frente do cenario
+        if (o->baixo && a1 > lm) a1 = lm;
+        if (k->n <= COB_MAX && k->lm == COB_BLOCOS && k->tipo == tipo && !(((k->c0 ^ c0) | (k->c1 ^ c1) | (k->l0 ^ a0) | (k->l1 ^ a1)) & ~1)) { k->c0 = c0; k->c1 = c1; k->l0 = a0; k->l1 = a1; goto pronta; }
+        if (a0 <= a1 && c0 <= c1 && !(k->n <= COB_MAX && k->lm == lm && k->c0 == c0 && k->c1 == c1 && k->l0 == l0 && k->l1 == l1 && k->tipo == tipo)
+            && !(areas_on && area_perto(c0 >> 1, (a0 + r->topo) >> 1, c1 >> 1, (a1 + r->topo) >> 1)))
+        {
+            const u16 q = cobre_junta(r, k, c0 & ~1, c1 | 1, a0 & ~1, a1 | 1);
+            if (q <= COB_MAX) { k->n = q; k->tipo = tipo; k->lm = COB_BLOCOS; k->c0 = c0; k->c1 = c1; k->l0 = a0; k->l1 = a1; goto pronta; }
+            k->n = 0xFF;                    // nao couberam: so as do quadro dela, como antes
+        }
+    }
     if (k->n > COB_MAX || k->c0 != c0 || k->c1 != c1 || k->l0 != l0 || k->l1 != l1 || k->lm != lm || k->tipo != tipo)
     {
         const u16 topo = r->topo;
@@ -1618,6 +1667,7 @@ static u16 cobre(u16 n, const Objeto *o, s16 mx, s16 my, u16 canto, u16 fim)
             k->n = q;
         }
     }
+pronta:
     k->px = o->x; k->py = o->y; k->pq = NA_TELA(o);
     return k->n ? mostra_cobre(n, k, cam_x, cam_y - (r->topo << 3)) : n;
 }
@@ -1629,7 +1679,7 @@ static const u8 tiles_do_tam[16] = {1, 2, 3, 4, 2, 4, 6, 8, 3, 6, 9, 12, 4, 8, 1
 // depois na lista (mais acima na tela), ate onde o dono e transparente. No SNES so o ponto do dono perde para o cenario.
 // Celula da capa que encosta em alguem que vem depois na lista: vira um tile novo so com os pontos em que o dono tem desenho.
 static u8 masc_q;
-volatile u8 masc_desliga;                             // teste: 1 = capa sem recorte (mede o custo: out/atraso_de.py)
+volatile u8 masc_desliga;                             // teste: 1 = capa sem recorte (mede o custo)
 static u8 masc_feitos;                      // tiles novos neste quadro (no maximo MASC_POR_QUADRO: o resto espera o proximo)
 #define MASC_POR_QUADRO 3
 #define MASC_LINHA 150                      // passou desta linha da TV no desenho: a capa fica inteira neste quadro
@@ -1709,11 +1759,17 @@ static u16 masc_faz(u16 w, const Objeto *o, const u16 *d, s16 sx, s16 sy, s16 x,
     masc[best] = (Masc){w, NA_TELA(o), dx, dy, o->num, masc_q};
     return t;
 }
-static u8 tem_celula(const Cobre *k, u16 cel) { u8 j; if (k->n > COB_MAX) return FALSE; for (j = 0; j < k->n; j++) if (k->cel[j] == cel) return TRUE; return FALSE; }
+static u8 tem_celula(const Cobre *k, u16 cel) { u8 j; if (k->n > COB_MAX || (k->lm == COB_BLOCOS && ((u16)((cel & 127) - k->c0) > (u16)(k->c1 - k->c0) || (u16)((cel >> 7) - k->l0) > (u16)(k->l1 - k->l0)))) return FALSE; for (j = 0; j < k->n; j++) if (k->cel[j] == cel) return TRUE; return FALSE; }
+// Nenhum desenho de gente de ate 15 pedacos passa disto em volta dos pes (a montagem confere: ferramentas/cobertura.py, gente_pequena)
+#define GENTE_PEQ 15
+#define GENTE_LADO 27
+#define GENTE_ALTO 68
+#define GENTE_PE 9
 static NO_INLINE void masc_capa(u16 c0, u16 c1, const Objeto *o, const u16 *d, s16 x, s16 y, u16 i, u16 q, const u8 *ordem, s16 ox, s16 oy)
 {
-    u8 perto[MAX_OBJ], np = 0;
-    s16 px0[MAX_OBJ], px1[MAX_OBJ], py0[MAX_OBJ], py1[MAX_OBJ];
+    enum { PERTO = 20 };                    // encostados na mesma capa ao mesmo tempo. Com MAX_OBJ eram 576 bytes de pilha no ponto mais fundo do programa, e ela pisava no fim da memoria (329)
+    u8 perto[PERTO], np = 0;
+    s16 px0[PERTO], px1[PERTO], py0[PERTO], py1[PERTO];
     u16 c, j;
     if (c0 == c1 || masc_desliga == 1) return;
     { const u16 v = GET_VCOUNTER; if (v >= MASC_LINHA && v < 224) return; }      // o quadro ja vai tarde: sem recorte, para nao atrasar (o SNES nunca atrasa aqui)
@@ -1725,11 +1781,12 @@ static NO_INLINE void masc_capa(u16 c0, u16 c1, const Objeto *o, const u16 *d, s
             const u16 *e;
             s16 bx, by;
             if (b->carregado == 0xFFFF) continue;
-            e = lista_de(b->ficha, NA_TELA(b));
             bx = (b->x >> 4) - cam_x; by = (b->y >> 4) - cam_y;
+            if (b->pedacos <= GENTE_PEQ && (bx + GENTE_LADO < x0 || bx - GENTE_LADO > x1 || by + GENTE_PE < y0 || by - GENTE_ALTO > y1)) continue;      // longe: nem abre o banco do desenho dele
+            e = lista_de(b->ficha, NA_TELA(b));
             if (bx + (s8)(e[2] >> 8) < x0 || bx + (s8)(e[1] >> 8) > x1 || by + (s8)e[2] < y0 || by + (s8)e[1] > y1) continue;
             px0[np] = bx + (s8)(e[1] >> 8) - 8; px1[np] = bx + (s8)(e[2] >> 8); py0[np] = by + (s8)e[1] - 8; py1[np] = by + (s8)e[2];
-            perto[np++] = ordem[j];
+            perto[np++] = ordem[j]; if (np == PERTO) break;
         }
     }
     tiles_de(o->ficha);                     // as listas dos outros abriram o banco deles: a do dono (d) continua a ser lida, aqui e em poe_pecas
@@ -1758,21 +1815,13 @@ static NO_INLINE void masc_capa(u16 c0, u16 c1, const Objeto *o, const u16 *d, s
 
 // As pecas de um desenho na lista do video. Fora de desenha_objetos e com ponteiros que andam: e o laco que roda para toda gente, todo quadro (medido: metade do tempo)
 bool gente_baixa;                           // quem esta sendo desenhado fica atras do efeito de tela de um golpe, que esta no plano da frente (camada3.c)
-static NO_INLINE u16 poe_pecas(u16 n, const u16 *d, u16 s, s16 x, s16 y, u16 atr)
+extern u16 pecas_poe(u32 s, u32 x, u32 y, u32 atr, u32 n, u16 *para, const u16 *d);     // gente.s
+static inline u16 poe_pecas(u16 n, const u16 *d, u16 s, s16 x, s16 y, u16 atr)
 {
     if (gente_baixa) atr &= 0x7FFF;
-    const s8 *a = (const s8 *)d;            // por peca: dx, dy, 0, tamanho
-    u16 *p = (u16 *)&vdpSpriteCache[n];
     if (n + s > 63) s = n < 63 ? 63 - n : 0;
-    x += 0x80; y += 0x80;
-    while (s--)
-    {
-        const s16 px = x + *a++; u8 t;
-        *p++ = y + *a++; a++; t = *a++;
-        ((u8 *)p)[0] = t; ((u8 *)p)[1] = ++n; p++;
-        *p++ = atr; *p++ = px;
-        atr += tiles_do_tam[t & 15];
-    }
+    n = pecas_poe(s, (u16)(x + 0x80), (u16)(y + 0x80), atr, n, (u16 *)&vdpSpriteCache[n], d);
+    asm volatile("" : : : "memory");
     return n;
 }
 
@@ -1804,18 +1853,93 @@ static inline bool tem_mascara(const Objeto *o)
 static void acha_mascaras(Tapa *onde)
 {
     u8 i; n_mascs = 0; mascs = onde;
-    if (em_batalha || circulo || circulo_vai) return;
+    if (!ha_atras || em_batalha || circulo || circulo_vai) return;
     for (i = 0; i < n_obj && n_mascs < 8; i++) { const Objeto *const o = OBJP(i); if (o->atras && o->visivel && o->tipo < T_SEM_IMAGEM && o->ficha && PERTO(o)) { Tapa *const q = &mascs[n_mascs++]; q->x = o->x; q->y = o->y; q->z = lista_z(o); q->num = o->num; q->i = i; } }
 }
 
+// A gente desta tela, ja em ordem, na lista do video. Fora de desenha_objetos: la faltavam registradores, e cada pessoa parada custava mais de 2 linhas de TV por quadro
+static NO_INLINE u16 cobre_refaz(u16 n, const Objeto *o, const u16 *d) { return cobre(n, o, o->x >> 4, o->y >> 4, d[1], d[2]); }
+typedef struct { const Objeto *const *lo, *const *fim; VDPSprite *sprites; const Cobre *cob; u16 cx, cy, n; u8 tipo, banco; } Gente;
+extern void gente_comum(Gente *g);          // gente.s
+#define LUGAR_E(t, c, n) _Static_assert(__builtin_offsetof(t, c) == n, "gente.s tem este numero")
+LUGAR_E(Objeto, x, 0); LUGAR_E(Objeto, y, 2); LUGAR_E(Objeto, num, 14); LUGAR_E(Objeto, cima, 39); LUGAR_E(Objeto, baixo, 40); LUGAR_E(Objeto, ficha, 60); LUGAR_E(Objeto, pal, 68); LUGAR_E(Objeto, tile, 72); LUGAR_E(Objeto, carregado, 76); LUGAR_E(Objeto, some, 85);
+LUGAR_E(Cobre, px, 0); LUGAR_E(Cobre, py, 2); LUGAR_E(Cobre, pq, 4); LUGAR_E(Cobre, tipo, 16); LUGAR_E(Cobre, n, 17); _Static_assert(sizeof(Cobre) == 146, "gente.s tem este numero");
+LUGAR_E(Ficha, quadros, 4); LUGAR_E(Ficha, dados, 8); LUGAR_E(Ficha, banco, 24);
+LUGAR_E(Gente, lo, 0); LUGAR_E(Gente, fim, 4); LUGAR_E(Gente, sprites, 8); LUGAR_E(Gente, cob, 12); LUGAR_E(Gente, cx, 16); LUGAR_E(Gente, cy, 18); LUGAR_E(Gente, n, 20); LUGAR_E(Gente, tipo, 22); LUGAR_E(Gente, banco, 23);
+static NO_INLINE u16 poe_gente(u16 n, const Objeto *const *lo, const u16 q)
+{
+    static const u16 atr_linha[4] = {0x8000, 0xA000, 0xC000, 0xE000};
+    const Objeto *const *const de = lo, *const *const fim = lo + q;
+    const s16 ox = cena->rola ? cam_x : 0, oy = cena->rola ? cam_y - (cena->rola->topo << 3) : 0;
+    const u16 cx = cam_x + abalo_x, cy = cam_y + abalo_y; const u8 desenho = ((estado ^ areas_ver) & 15) << 2; const bool luta = em_batalha;
+    const Cobre *const cb = cob;
+    Tapa mascs_[8]; acha_mascaras(mascs_);
+    const bool raro = luta || n_mascs || circulo;
+    marca(6); gente_baixa = FALSE;
+    Gente g; u8 aberto = NADA;
+    g.fim = fim; g.sprites = vdpSpriteCache; g.cob = cb; g.cx = cx; g.cy = cy; g.tipo = desenho; g.banco = NADA;
+    for (; lo < fim; lo++)
+    {
+        if (pendente) copia_se_der(10);
+        if (!raro)                          // quem esta parado e sem nada por cima (quase todos) vai em maquina; aqui, um de cada vez, o resto
+        {
+            g.lo = lo; g.n = n; g.banco = aberto != NADA && SYS_getBank(4) == banco_fisico[aberto] ? aberto : NADA;
+            gente_comum(&g); asm volatile("" : : : "memory");
+            lo = g.lo; n = g.n; if (lo >= fim || n > 62) return n;
+            if ((*lo)->ficha->banco) aberto = (*lo)->ficha->banco;
+        }
+        const Objeto *const o = *lo; const Ficha *f; const Cobre *k; const u16 *d; u16 x, y, qd, n_capa; u8 t;
+        x = ((s16)o->x >> 4) - cx; if ((u16)(x + 64) > 384) continue;
+        y = ((s16)o->y >> 4) - cy; if ((u16)(y + 16) > 316 || (qd = o->carregado) == 0xFFFF) continue;
+        n_capa = n; k = &cb[o->num];
+        if (raro)
+        {
+            if (luta) { gente_baixa = c3_baixa(x, y, o->tipo == T_INIMIGO); k = cob_de(o->num); }
+            if (n_mascs && tem_mascara(o)) n_capa = n = tapa_mascara(n, o);      // antes: ela abre o banco do desenho da mascara
+        }
+        f = o->ficha; qd &= 0x7FFF;
+        d = lista_de(f, qd);
+        marca(8);
+        t = desenho; if (o->cima) t |= 1; if (o->baixo) t |= 2; if (o->some) t |= o->some << 6;
+        // parado: mostra o que ja tinha (a chamada custa mais que a conta)
+        if (raro && o->atras && circulo) ;  // dentro do circulo do portal o SNES esconde o cenario (janela): nada do cenario por cima
+        else if (*(const u32 *)&o->x == *(const u32 *)&k->px && qd == k->pq && t == k->tipo && k->n <= COB_MAX && !(luta && o->num >= COB_LUTA)) { if (k->n) n = mostra_cobre(n, k, ox, oy); }
+        else n = cobre_refaz(n, o, d);
+        marca(9);
+        if (n != n_capa) masc_capa(n_capa, n, o, d, x, y, lo - de, q, ordem, ox, oy);
+        if (n > 62) return n;
+        n = poe_pecas(n, d + 3, *(const u8 *)d, x, y, atr_linha[linha_de((Objeto *)o) & 3] | o->tile);
+        if (n > 62) return n;
+    }
+    return n;
+}
+
+typedef struct { const u8 *perto; u8 *visto, *ordem; const Objeto **lo; u32 *chave; const u32 *rec; u16 n_perto, q, cam16; u8 lider, seg; } Arruma;      // gente.s
+LUGAR_E(Arruma, perto, 0); LUGAR_E(Arruma, visto, 4); LUGAR_E(Arruma, ordem, 8); LUGAR_E(Arruma, lo, 12); LUGAR_E(Arruma, chave, 16); LUGAR_E(Arruma, rec, 20); LUGAR_E(Arruma, n_perto, 24); LUGAR_E(Arruma, q, 26); LUGAR_E(Arruma, cam16, 28); LUGAR_E(Arruma, lider, 30); LUGAR_E(Arruma, seg, 31);
+LUGAR_E(Objeto, tipo, 6); LUGAR_E(Objeto, visivel, 7); LUGAR_E(Objeto, dir, 8); LUGAR_E(Objeto, chave_q, 10); LUGAR_E(Objeto, falta, 16); LUGAR_E(Objeto, atraso, 18); LUGAR_E(Objeto, conta, 19); LUGAR_E(Objeto, dorme, 20); LUGAR_E(Objeto, anim, 28); LUGAR_E(Objeto, tempo, 30); LUGAR_E(Objeto, vezes, 33);
+LUGAR_E(Objeto, pedacos, 69); LUGAR_E(Objeto, quadro, 74); LUGAR_E(Objeto, atras, 78); LUGAR_E(Objeto, lista, 79); LUGAR_E(Objeto, pulo, 80); LUGAR_E(Objeto, na_tela, 84); LUGAR_E(Ficha, pedacos, 22); _Static_assert(sizeof(Objeto) == 88 && T_SEM_IMAGEM == 7 && T_FORA == 0x80, "gente.s tem estes numeros");
+// Numa funcao a parte: as chaves (260 bytes) saem da pilha antes de poe_gente, que e de onde ela desce mais
+static NO_INLINE bool arruma_em_maquina(const Objeto **lo)
+{
+    extern u16 arruma_comum(Arruma *a); u32 chaves[MAX_OBJ + 1]; Arruma a; bool muda;
+    a.perto = perto_lista; a.visto = visto; a.ordem = ordem; a.lo = lo; a.chave = chaves; a.rec = rec_chave; a.n_perto = n_perto; a.q = q_ant; a.cam16 = (u16)cam_y << 4; a.lider = lider; a.seg = seguidor[0];
+    muda = arruma_comum(&a); asm volatile("" : : : "memory"); q_ant = a.q; perto_vale = FALSE; return muda;
+}
 u16 desenha_objetos(u16 n)
 {
     const Objeto *lo[MAX_OBJ];              // os desta tela, ja em ordem
     static u8 vez;
     u16 i, j, k, q = 0, feitos = 0, palavras = 0;
-    const u16 antes = (DMA_getQueueTransferSize() >> 1) + (n_cen_pecas << 4); u16 fila = antes;
+    const u16 antes = (DMA_getQueueTransferSize() >> 1) + cen_palavras; u16 fila = antes;
     const Objeto *o = obj;
-    if (em_batalha && q_ant && vtimer & 1)      // na luta (as regras dividem o quadro com o desenho) a ordem se refaz um quadro sim, um nao; no outro so saem os que sumiram
+    bool muda = FALSE;                      // alguem com desenho novo para copiar?
+    if (!em_batalha && perto_vale && !ha_atras && (u16)(cam_x - perto_cx + 16) <= 32 && (u16)(cam_y - perto_cy + 16) <= 32)
+    {                                       // o caso comum, em maquina (gente.s): a mesma conta do C mais abaixo
+        muda = arruma_em_maquina(lo); q = q_ant;
+        goto pronta;
+    }
+    // na luta (as regras dividem o quadro com o desenho) a ordem se refaz um quadro sim, um nao; no outro so saem os que sumiram
+    if (em_batalha && q_ant && vtimer & 1)
     {
         for (j = 0; j < q_ant; j++)
         {
@@ -1835,7 +1959,7 @@ u16 desenha_objetos(u16 n)
             for (i = n_perto; i--; )
             {
                 k = *p++;
-                if (OBJP(k)->atras && ESCONDIDO(OBJP(k))) continue;
+                if (ha_atras && OBJP(k)->atras && ESCONDIDO(OBJP(k))) continue;
                 if (!visto[k]) novos[nn++] = k;
                 visto[k] = 2;
             }
@@ -1849,6 +1973,7 @@ u16 desenha_objetos(u16 n)
         {
             visto[k] = 1; ordem[q++] = k;
         }
+        const u16 cam16 = (u16)cam_y << 4;
         u8 posto[MAX_OBJ];                  // na luta, a ordem de entrada na lista: inimigos pela vaga, depois os tres do grupo
         if (em_batalha) { memset(posto, 0, sizeof(posto)); for (i = 3; i < 14; i++) { const u8 v = i < 11 ? i : i - 11; k = quem_luta[v].obj; if (k < MAX_OBJ) posto[k] = i; } }
         for (i = 0; i < q; i++)             // chave unica: lista, faixa de 4 pontos na tela, ordem de entrada e numero (C0:A9CD;
@@ -1858,21 +1983,24 @@ u16 desenha_objetos(u16 n)
             // 8E bits 2-3 (C0:B334): o SNES monta tres listas de sprites, a do 8 na frente, a comum e a do 4 atras; o brilho do pingente
             // (objeto 15, 8E 3B) fica na frente da Marle (8E 33) mesmo estando mais acima [CERTO, OAM do SNES no quadro 1900 de out/snes_tp]
             const u8 m = ordem[i]; const Objeto *b = OBJP(m);
-            union { u32 l; u16 w[2]; } c; c.w[0] = no_alto[b->atras ? 0 : b->lista & 8 ? 3 : b->lista & 4 ? 1 : 2] | (((((u16)b->y >> 4) - cam_y) & 0xFC) << 4) | (em_batalha ? posto[m] : m == lider ? 2 : m == seguidor[0]); c.w[1] = m;
+            union { u32 l; u16 w[2]; } c; c.w[0] = (*(const u16 *)&b->atras ? no_alto[b->atras ? 0 : b->lista & 8 ? 3 : b->lista & 4 ? 1 : 2] : 0x8000) | (((u16)b->y - cam16) & 0xFC0) | (em_batalha ? posto[m] : m == lider ? 2 : m == seguidor[0]); c.w[1] = m;
             for (j = i; j && chave[j - 1].l < c.l; j--) { chave[j].l = chave[j - 1].l; ordem[j] = ordem[j - 1]; }
             chave[j].l = c.l; ordem[j] = m;
         }
         q_ant = q;
     }
-    for (i = 0; i < q; i++) lo[i] = OBJP(ordem[i]);
+    for (i = 0; i < q; i++) { const Objeto *const b = lo[i] = OBJP(ordem[i]); if (b->carregado != b->quadro || b->pedacos < b->ficha->pedacos || rec_chave[b->num]) muda = TRUE; }
+pronta:
+    if (pendente) copia_se_der(8);
     rec_usado = 0; fase_feita = FALSE; masc_q++; antes_q++; antes_ok = TRUE;
     { static u16 atr0; masc_feitos = atrasos != atr0 ? MASC_POR_QUADRO : 0; atr0 = atrasos; }     // o quadro anterior atrasou: so os recortes ja feitos
     if (++vez >= q) vez = 0;
-    const bool luz = luz_ha();
-    for (i = 0, k = vez; i < q; i++, k = k + 1 < q ? k + 1 : 0)
+    const bool luz = luz_ha(), direto = !luz && !circulo;
+    if (muda || !direto) for (i = 0, k = vez; i < q; i++, k = k + 1 < q ? k + 1 : 0)
     {
         Objeto *o = (Objeto *)lo[k];
         const u16 *d;
+        if (o->carregado == o->quadro && direto && !rec_chave[o->num] && o->pedacos >= o->ficha->pedacos) continue;      // o caso comum: o desenho certo ja esta la
         if (o->pedacos < o->ficha->pedacos)     // sem lugar na memoria de video: toma o de quem esta fora da tela
         {
             const u16 t = cede_lugar(o->ficha->pedacos);
@@ -1899,6 +2027,7 @@ u16 desenha_objetos(u16 n)
         if (rec_chave[o->num]) { rec_chave[o->num] = 0; o->carregado = 0xFFFF; }      // tinha ido recortado: copia de novo inteiro
         if (o->carregado == o->quadro) continue;
         if (feitos == MONTA_MAX || (feitos && TARDE(150))) break;
+        if (pendente) copia_se_der(16);
         d = lista_de(o->ficha, o->quadro);
         const u8 blocos = (*d & 255) > 2 * MONTA_TAM ? 3 : (*d & 255) > MONTA_TAM ? 2 : 1;       // desenho grande (chefes) ocupa mais de um lugar seguido
         if (feitos + blocos > MONTA_MAX) break;
@@ -1910,7 +2039,7 @@ u16 desenha_objetos(u16 n)
             const u16 v = GET_VCOUNTER, g = (v < 224 ? v + 38 : v - 224) + (*d & 255) * 2;
             if (a >= 0)                     // ja pintado num quadro folgado
             {
-                if (*d & 255) DMA_queueDma(DMA_VRAM, ANTES_BUF(a), o->tile * 32, (*d & 255) << 4, 2);
+                if (*d & 255) poe_copia(ANTES_BUF(a), o->tile * 32, (*d & 255) << 4);
                 antes_t[a].uso = antes_q; o->carregado = o->quadro; espera_q[o->num & 7] = 0; PAL_CHEGA(o)
                 continue;
             }
@@ -1928,12 +2057,12 @@ u16 desenha_objetos(u16 n)
                 u8 *p = (u8 *)monta[feitos]; const u8 *const t = tabela(g->mapa, 0);
                 u16 k = n << 1;
                 while (k--) *p++ = t[*a++];
-                DMA_queueDma(DMA_VRAM, monta[feitos], o->tile * 32, n, 2);
+                poe_copia(monta[feitos], o->tile * 32, n);
                 feitos += blocos; o->carregado = o->quadro;
                 continue;
             }
             if (palavras && palavras + n > PRONTAS_MAX) break;        // um maior que o limite vai sozinho: antes nunca ia, e o Gato e os chefes grandes ficavam invisiveis
-            if (n) DMA_queueDma(DMA_VRAM, (void *)(o->ficha->tiles + ((u32)d[3 + (*d >> 8) * 2] << 3)), o->tile * 32, n, 2);
+            if (n) poe_copia((void *)(o->ficha->tiles + ((u32)d[3 + (*d >> 8) * 2] << 3)), o->tile * 32, n);
             palavras += n; o->carregado = o->quadro;
             continue;
         }
@@ -1949,41 +2078,13 @@ u16 desenha_objetos(u16 n)
                 para = ANTES_BUF(0);
             }
             monta_quadro(o, d, para);
-            DMA_queueDma(DMA_VRAM, para, o->tile * 32, (*d & 255) * 16, 2);
+            poe_copia(para, o->tile * 32, (*d & 255) * 16);
             feitos += blocos;
         }
         o->carregado = o->quadro; PAL_CHEGA(o)
     }
-    marca(6);
-    const s16 ox = cena->rola ? cam_x : 0, oy = cena->rola ? cam_y - (cena->rola->topo << 3) : 0;
-    Tapa mascs_[8]; acha_mascaras(mascs_);
-    for (i = 0; i < q; i++)
-    {
-        const Objeto *o = lo[i];
-        const u16 *d;
-        s16 x = (o->x >> 4) - cam_x - abalo_x, y = (o->y >> 4) - cam_y - abalo_y;
-        u16 s;
-        if (o->carregado == 0xFFFF || x < -64 || x > 320 || y < -16 || y > 300) continue;
-        gente_baixa = em_batalha && c3_baixa(x, y, o->tipo == T_INIMIGO);
-        if (n_mascs && tem_mascara(o)) n = tapa_mascara(n, o);       // antes: ela abre o banco do desenho da mascara
-        d = lista_de(o->ficha, NA_TELA(o));
-        s = *d >> 8;
-        marca(8);
-        const u16 n_capa = n;
-        {
-            const Cobre *k = cob_de(o->num);      // parado: mostra o que ja tinha (a chamada custa mais que a conta)
-            if (o->atras && circulo) ;          // dentro do circulo do portal o SNES esconde o cenario (janela): nada do cenario por cima
-            else if (o->x != k->px || o->y != k->py || NA_TELA(o) != k->pq || k->tipo != (o->cima | o->baixo << 1 | ((estado ^ areas_ver) & 15) << 2 | o->some << 6) || k->n > COB_MAX || (em_batalha && o->num >= COB_LUTA))
-                n = cobre(n, o, o->x >> 4, o->y >> 4, d[1], d[2]);
-            else if (k->n) n = mostra_cobre(n, k, ox, oy);
-        }
-        marca(9);
-        if (n != n_capa) masc_capa(n_capa, n, o, d, x, y, i, q, ordem, ox, oy);
-        if (n > 62) return n;
-        n = poe_pecas(n, d + 3, s, x, y, TILE_ATTR_FULL(linha_de(o), 1, 0, 0, o->tile));
-        if (n > 62) return n;
-    }
-    return n;
+    if (pendente) copia_se_der(16);
+    return poe_gente(n, lo, q);
 }
 u16 objeto_copia(u16 n, const Objeto *o, s16 x, s16 y)      // o desenho de agora do objeto noutro ponto da tela (o rastro dos golpes)
 {

@@ -3,7 +3,7 @@
 #include "jogo.h"
 #include "cartucho.h"
 
-const u8 banco_fisico[] = {BANCOS_FISICOS};       // o lugar de cada banco na ROM (cartucho.py)
+__attribute__((used, externally_visible)) const u8 banco_fisico[] = {BANCOS_FISICOS};       // o lugar de cada banco na ROM (cartucho.py)
 void bancos_inicia(void) { SYS_resetBanks(); }
 
 void abre_cena(const u8 *bancos)            // 0 = vaga que a cena nao usa
