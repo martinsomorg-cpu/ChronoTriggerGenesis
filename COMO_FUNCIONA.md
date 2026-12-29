@@ -189,7 +189,7 @@ A água nos ensinou uma lição. Ela é feita de três ou quatro tons quase igua
 A TV mostra 60 imagens por segundo e não espera ninguém: se uma imagem não fica pronta, a velha continua na tela, e você sente um engasgo. O processador do Mega Drive tem muito o que fazer nesse tempo, porque é ele quem monta o cenário e as pessoas. Num lugar cheio, como a Feira do Milênio, não cabia. Desde a versão 1.0.3, o motor faz assim:
 
 - **Trabalha adiantado.** Enquanto você anda, ele prepara as próximas faixas do mapa, um pouco antes de elas entrarem pelas beiradas da tela. Na hora certa, é só copiar.
-- **Não fica parado na fila.** Uma imagem pronta só pode ir para a tela na pequena pausa entre uma imagem da TV e a outra. Antes o motor esperava essa pausa sem fazer nada. Agora ele deixa a imagem pronta e já começa a seguinte.
+- **Não fica parado na fila.** Uma imagem pronta só pode ir para a tela na pequena pausa entre uma imagem da TV e a outra. Antes o motor esperava essa pausa sem fazer nada. Agora ele deixa a imagem pronta e já começa a seguinte. Isso tem um preço: os botões são lidos mais cedo, e você vê a resposta uma imagem depois. Por isso, desde a versão 1.0.4, só vale para os lugares pesados, que precisam. Nos outros, o Crono responde tão rápido quanto no SNES.
 - **Em lugar pesado, desenha uma imagem inteira e só move a seguinte.** Desenhar trinta pessoas de novo demora mais que uma imagem da TV. Então, entre duas imagens inteiras, o jogo mostra uma ou duas "leves": os mesmos desenhos, levados para o lugar novo. O cenário rola, e o Crono e os amigos andam. O olho acompanha o movimento, e ele é liso.
 - **Se mesmo assim atrasar, recupera aos poucos,** um passo por vez, para ninguém dar pulo.
 

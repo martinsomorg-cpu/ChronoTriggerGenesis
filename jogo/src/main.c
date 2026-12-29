@@ -235,9 +235,9 @@ static bool segurado(u16 b)                 // apertado por 0,3 segundo ao ligar
     return TRUE;
 }
 #ifndef APERTADO
-#define APERTADO 180
+#define APERTADO 215
 #endif
-static u16 passo_custo, comecou;           // o mesmo para o passo inteiro, com a historia e o movimento
+u16 comecou;                                // quando o passo comecou, sem contar a espera pelo intervalo da TV (copia_ja, em tela.c)
 static u16 custo;                           // linhas de TV do ultimo passo com o desenho inteiro (262 = um quadro)
 static bool passo_a_mais(u16 c)             // um passo do jogo sem desenho; FALSE: a cena mudou ou vai mudar
 {
@@ -345,9 +345,10 @@ int main(bool reinicio)
         if (cena_atual != c || recomecar || (parou && em_batalha)) continue;
         for (; passos; passos--) tela_passo();
         // So a cena pesada comeca o passo seguinte antes de a imagem ir para a tela: na leve nao ha o que ganhar, e o jogo leria o controle mais cedo a toa
-        if (leve_modo || devo || passo_custo > APERTADO) aperto = 120; else if (aperto) aperto--;
+        if (leve_modo || devo) aperto = 120; else if (aperto) aperto--;
         perto_vale = TRUE; pode_adiantar = aperto; quadro(); perto_vale = pode_adiantar = FALSE;
-        custo = pronto_em - t; passo_custo = pronto_em - comecou;
+        custo = pronto_em - t;
+        if ((u16)(pronto_em - comecou) > APERTADO) aperto = 120;        // o passo inteiro, com a historia e o movimento, sem a espera pelo intervalo (copia_ja): com ela todo passo parecia pesado, o modo nunca mais desligava, e o que se aperta aparecia 1 quadro depois (29/12/2026)
         botoes_novos |= bl; acao_nova |= al;
     }
 }

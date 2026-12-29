@@ -1,6 +1,6 @@
 # Roadmap
 
-The whole game is ported. This page lists what still differs from the SNES game in version 1.0.3, and what could get better. Every item says what you see, where the code is, and which judge proves the fix. **small** = a good first change.
+The whole game is ported. This page lists what still differs from the SNES game in version 1.0.4, and what could get better. Every item says what you see, where the code is, and which judge proves the fix. **small** = a good first change.
 
 The whole list, scene by scene, is made from your ROM. Inside `jogo`, `python ferramentas\cobertura.py` writes `out\cobertura.txt`, and `python testes\judge.py` writes the score of the scenes you built. The paths in the tables start in `jogo` too.
 
@@ -64,6 +64,7 @@ What the judges accused when the whole game was measured, on version 1.0, by kin
 | --- | --- | --- |
 | **Speed of the busiest scenes**: 205 loses four pictures in ten; 85 (the portal at night) and 494, two in ten; 167 (Magus's Castle), 321 and 496, one in ten; 27, 66, 89 (the bridge at night), 280, 450 and 500, one in fifteen or twenty. Some places of 5 (the Fair), 80, 81, 131, 203, 256, 268, 279, 282, 291, 292, 302, 405 and 464 also stutter now and then. Four scenes (202, 217, 219 and 497) lose about one picture in a hundred more than on 1.0.2. In the heaviest scenes, the people around you change pose fewer times per second (the picture moves instead of being drawn again). In battle, an attack shows about 30 pictures per second (the speed of the fight is right). The Mega Drive processor does more work per picture than the SNES one, because the scroll, the tiles and the sprites of this game are built by the program. | `src/main.c`, `src/tela.c`, `src/rola.c`, `src/objetos.c` | `testes/mede_atraso.py` |
 | **Black screen 0.7 to 1 second longer when entering** scenes 6, 8, 92 to 95 and 439. In 482 of the 496 scenes measured, the difference is at most 10 pictures. | `src/main.c` | `testes/mede_atraso.py` |
+| **In the heaviest scenes, the movement appears one picture (1/60 of a second) after the SNES.** The engine starts the next picture before the finished one is shown (`aperto`, in `main.c`): without that, these scenes stutter. The entrance of the Fair is one of them. | `src/main.c`, `src/tela.c` | none yet: compare the picture with and without the button, from the same saved state |
 | **The menu opens slower than on the SNES.** | `src/menu_tela.c` | `testes/juiz_menus.py` |
 | **Pitch of a song changed by the script** (command `EC` 85, scene 178). Only the tempo changes. | `ferramentas/roteiros.py`, `src/som.c` | `ferramentas/cobertura.py` |
 | **Loading.** The SNES stays black longer, probably while it sends a song to its sound chip (scene 79, about 4 seconds). Here the song is already in the cartridge, so the next scene comes sooner. Not a defect. | | |

@@ -878,12 +878,15 @@ u16 *rola_temp(u16 n)                       // memoria do SGDK para a rolagem: n
 }
 u16 pronto_em;                             // quando o ultimo desenho ficou pronto, em linhas de TV
 u16 linhas_agora(void) { const u16 v = GET_VCOUNTER; return mulu(vtimer, 262) + (v < 224 ? v + 38 : v - 224); }
+extern u16 comecou;                         // main.c: quando o passo comecou. A espera pelo intervalo com a imagem pronta nao e peso do passo: aqui o comeco anda junto com ela
 void copia_ja(void)
 {
     if (!pendente) return;
+    const u16 antes = leve_modo ? 0 : linhas_agora();      // com imagem leve a conta nao serve para nada, e ali cada linha faz falta
     if (vtimer == pend_t) { som_sobra(); while (vtimer == pend_t); }        // chegou agora: copia, mesmo que passe um pouco do intervalo
     else if (!ainda_da(pend_fila) && (u16)(GET_VCOUNTER - 224) > 4) { som_sobra(); VDP_waitVInt(); }
     pendente = FALSE; fechando = TRUE; manda_quadro(FALSE); fechando = FALSE;
+    if (!leve_modo) comecou += linhas_agora() - antes;
 }
 void copia_se_der(u16 linhas)               // antes de um trabalho que leva estas linhas: se o intervalo comeca no meio dele, copia primeiro
 {
