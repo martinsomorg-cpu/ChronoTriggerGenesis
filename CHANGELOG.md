@@ -2,6 +2,22 @@
 
 The version is in `jogo/src/versao.h`. The game shows it on the scene chooser (hold C while turning on) and on the error screen.
 
+## 1.0.7 (December 2026)
+
+**The Reset button works.** If you pressed Reset in the middle of the game, it came back broken: the title in the wrong colors, the list of saved games scrambled. A player told us on Reddit, and it was true. It had been like this since the first version.
+
+- **What it was.** The Reset button of the Mega Drive does not turn the console off. The memory stays as it was, and it is the game that has to clean it. Ours did not: the library that we use cleans the memory only when the console is turned on. So the new game started with pieces of the old one.
+- **What changed.** Reset now goes through the same door as turning the console on, and everything starts from zero. Your saved games stay where they are.
+- **How we checked.** A new test presses Reset in 40 moments: in the demo, in battles, with the menu open, on the world map, in the Mode 7 scenes, in the middle of a change of scene, and right after saving. Then it compares the picture and the sound of the next 20 seconds with a game that has just been turned on. They are the same in all of them. In version 1.0.6, 36 of the 40 were wrong.
+
+Nothing else changed: the two versions differ in 5 bytes, and two of them are the version number.
+
+### The technical side of 1.0.7
+
+| What | Why it broke | How it was fixed | Where | Measured |
+| --- | --- | --- | --- | --- |
+| Reset in the middle of the game | On a warm reset, the start code of SGDK jumps to `_reset_entry`, which starts the drivers again and calls `main`, but does not clear the variables. The game expects them at zero | The warm reset jumps to `_start_entry`, which clears the 64 KB and copies the initial values, as on power on. The code is in the first 1 MB, which never changes bank, so it does not matter which banks were in use | `src/boot/sega.s` (`SkipInit`) | `testes/reinicio.py`: 40 of 40 moments in Genesis Plus GX (4 of 40 in 1.0.6). In BlastEm, with its own reset key: on the title, in a scene and in a battle |
+
 ## 1.0.6 (December 2026)
 
 Most of this version came from people who watched the video or played the game and wrote to us. Each report was checked beside the SNES game before anything was changed. The technical details are in the table at the end.

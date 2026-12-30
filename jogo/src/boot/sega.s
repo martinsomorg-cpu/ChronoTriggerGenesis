@@ -82,8 +82,10 @@ _Entry_Point:
 NoTMSS:
         jmp     _start_entry
 
+* The Reset button of the console: memory, video chip and cartridge banks stay as they were. The library went on with the old variables (_reset_entry), and the
+* game mixed two games on the screen. It has to start from zero, as when you turn it on: _start_entry clears the memory first (testes/reinicio.py).
 SkipInit:
-        jmp     _reset_entry
+        jmp     _start_entry
 
 
 *------------------------------------------------

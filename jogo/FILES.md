@@ -297,6 +297,7 @@ Some of them start from saved games made on the SNES (`referencia/saves`), which
 | `prova.sh` | prova das rotinas das regras refeitas a mao contra as traduzidas; no fim volta a ROM normal. bash testes/prova.sh [quadros] |
 | `prova_nativas.py` | Prova das funcoes escritas a mao contra as traduzidas (regras.py, PROVA). Precisa da ROM feita com MEDIR=-DPROVA; depois, refazer a normal. |
 | `recomeco.py` | FF 96 (cena 172): o jogo recomeca do logotipo? python testes/recomeco.py PASTA (poe o roteiro no comando e fotografa; a memoria tem de voltar ao comeco) |
+| `reinicio.py` | O botao Reset no meio do jogo: aperta em 40 momentos e compara a imagem, o som e os saves dos 20 segundos seguintes com os de um jogo que acabou de ligar. |
 | `robo.py` | Robo que joga ao acaso, para achar travamento: entra em cada lugar das cenas, em cada momento da historia que o roteiro dela distingue, e aperta botoes sorteados (anda, fala, corre, menu, luta, sai po |
 | `rota.py` | Mesmo caminho nas duas ROMs: python testes/rota.py s/m nome estado_in estado_out pontos.... |
 | `segura.py` | Segura botoes N quadros nas duas ROMs e anota cena, musica e posicao, com fotos de 30 em 30 quadros. |
