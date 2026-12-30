@@ -508,8 +508,43 @@ def mancha(d):
             if fica: feitas += [(z * 64 + l * 16 + novo, None) for z in (0, 1)]; antes = depois; fez = True; break
         if not fez: break
     return feitas
+FOLHA, SOBRA = 141, 300.                                      # o verde das folhas das flores (cor do Mega, em octal de 3 casas) e quanto, em media, a cor da vaga pode mudar
+def folhas(d):
+    """O verde das flores da montanha (@codelyok1389, 29/12/2026): nenhuma paleta o tinha e a folha saia da cor do gramado. A vaga que menos falta faz numa paleta do cenario vira esse verde, e a celula da flor usa os dois
+    planos: atras o desenho que ja estava la, e na frente so os pontos verdes. Uma celula com gente atras (frente) fica como estava."""
+    if not any(c.n in ARCO for c in d.cs): return {}
+    from cores import MD
+    k = next(i for i in range(512) if int("%d%d%d" % tuple(MD[i])) == FOLHA); t, mexe, tem = paletas(d); T = lab(t) * LM; V = lab(CLARO[k]) * LM; x = np.asarray(d.tiles)[:, 0].reshape(len(d.tiles), 64).copy(); onde = np.zeros((len(d.tiles), 4), bool); vezes = np.zeros(len(d.tiles)); P = {}
+    for c in d.cs:
+        w = np.asarray(c.mapa).reshape(2, -1); P[c.n] = c, w, pontos(c)[0], None
+        for q in w: onde[cg.peca(q), q >> 13 & 3] = True; np.add.at(vezes, cg.peca(q), 1)
+    op = []
+    for l in (0, 1):
+        for j in range(1, len(d.pal[l]) + 1):
+            quem = onde[:, l] & (x == j).any(1); r = [m for m in range(1, len(d.pal[l]) + 1) if m != j and not mexe[l, m]]
+            if mexe[l, j] or (onde[quem].sum(1) > 1).any(): continue
+            e = np.stack([((T[z, l, r] - T[z, l, j]) ** 2).sum(-1) for z in (0, 1)]).max(0); op.append((float(e.min()) * float(((x[quem] == j).sum(1) * vezes[quem]).sum()), float(e.min()), l, j, r[int(e.argmin())]))
+    if not op or min(op)[1] > SOBRA: return {}
+    _, e, l, j, para = min(op); feitos, novos, ja, ganha = {}, [], {}, {}
+    for n, (c, w, alvo, _) in P.items():
+        if c.z.solta is not None: continue
+        o = lab(alvo); verde = (o[..., 1] < -18) & (o[..., 2] > 0) & (o[..., 2] < 32) & (o[..., 0] > 28); s = (w[0] | w[1]) & 0x8000 == 0; f = np.asarray(c.frente).ravel()
+        for i in np.nonzero((verde.sum(1) >= 4) & (cg.peca(w[1]) == 0) & (cg.peca(w[0]) > 0) & ~s & (f == 0))[0]:
+            a = T[0, w[0, i] >> 13 & 3, le(d, w[0, i:i + 1]).reshape(64)]; L = o[i] * LM; y = np.where(((L - V) ** 2).sum(-1) < .8 * ((L - a) ** 2).sum(-1), j, 0).reshape(8, 8).astype(d.tiles.dtype); pontos_ = int((y > 0).sum())
+            if pontos_ < 3: continue
+            for vira, z in ((0, y), (0x800, y[:, ::-1]), (0x1000, y[::-1]), (0x1800, y[::-1, ::-1])):
+                if z.tobytes() in ja: break
+            else: vira = 0; ja[y.tobytes()] = len(d.tiles) + len(novos); novos.append(y); z = y
+            ganha[n, int(w[0, i])] = ganha.get((n, int(w[0, i])), 0) + pontos_; feitos.setdefault((n, int(w[0, i])), []).append((n, int(i), cg.palavra(ja[z.tobytes()]) | l << 13 | vira | int(w[0, i]) & 0x8000, int(w[0, i])))
+    if not novos: return {}
+    for i in np.nonzero(onde[:, l] & (x == j).any(1))[0]: y = np.asarray(d.tiles[i][0]).copy(); y[y == j] = para; troca(d, i, y)
+    print("  folhas: paleta", l, "cor", "%d%d%d" % tuple(MD[d.pal[l][j - 1]]), "->", FOLHA, "perde", round(e, 1), "| desenhos novos", len(novos)); d.pal[l][j - 1] = k
+    antes = {n: (c.mapa, c.lugar) for n, (c, _, _, _) in P.items()}; r = poe(d, P, [(float(ganha[q]), L) for q, L in feitos.items()], novos, {}, .2, .2, 0.)
+    for n in list(r):                                       # nao coube quase tudo: melhor nenhuma do que umas verdes e outras nao (205)
+        if len(r[n]) < .7 * sum(len(L) for (m, _), L in feitos.items() if m == n): c = P[n][0]; c.mapa, c.lugar = antes[n][0], np.append(antes[n][1], np.zeros(len(novos), np.asarray(antes[n][1]).dtype)); del r[n]
+    return r
 def acaba(d):
-    f = acorda(d); g = len(d.tiles); antes = d.tiles.copy(), [np.copy(p) if isinstance(p, np.ndarray) else list(p) for p in d.pal], d.anda.copy(), list(d.rec), set(d.junto), [(c.mapa, c.lugar) for c in d.cs]; q = enfeite(d)
+    f = acorda(d); g = len(d.tiles); v = folhas(d); print("  folhas das flores", {k: len(x) for k, x in v.items()}) if v else None; antes = d.tiles.copy(), [np.copy(p) if isinstance(p, np.ndarray) else list(p) for p in d.pal], d.anda.copy(), list(d.rec), set(d.junto), [(c.mapa, c.lugar) for c in d.cs]; q = enfeite(d)
     if q or len(d.tiles) > g or any(list(a) != list(b) for a, b in zip(antes[1], d.pal)):      # so fica se as cenas do grupo, somadas, chegaram mais perto do SNES
         e1 = erro_todo(d); novo = d.tiles, d.pal, d.anda, d.rec, d.junto, [(c.mapa, c.lugar) for c in d.cs]
         def poe_(z):
@@ -521,5 +556,5 @@ def acaba(d):
     r = duas_paletas(d); f |= set(range(g, len(d.tiles))); e = escuro(d, f)
     for _, i, y in e: troca(d, i, y.astype(d.tiles.dtype))
     print("  duas paletas na celula", {k: len(v) for k, v in r.items()}, "| enfeites", {k: len(v) for k, v in q.items()}, "| escuro com cor", len(f), "| trama no escuro", len(e), "desenhos, ganho", round(sum(f[0] for f in e)))
-    acende(d); mancha(d); mau = do_facho(d); assert not mau, ("o cenario usa a cor do facho", mau)
+    acende(d); mancha(d); import tons; tons.tons(d); tons.chao(d); mau = do_facho(d); assert not mau, ("o cenario usa a cor do facho", mau)
     return r, e

@@ -2,6 +2,37 @@
 
 The version is in `jogo/src/versao.h`. The game shows it on the scene chooser (hold C while turning on) and on the error screen.
 
+## 1.0.6 (December 2026)
+
+Most of this version came from people who watched the video or played the game and wrote to us. Each report was checked beside the SNES game before anything was changed. The technical details are in the table at the end.
+
+**The music of the demo does not stop any more.** If you leave the title screen alone, the game plays by itself, and the main theme should go from beginning to end. Here it stopped in the middle and started again. The demo asks for song number 255, which does not exist. The SNES ignores it, and our game understood it as "stop". Now it ignores it too.
+
+**The black bar at the bottom does not flicker.** Two things made it blink during battles. Sometimes one line of the scenery appeared inside the bar, for one picture. And when a heavy spell sent too many drawings to the video chip, a whole picture came out wrong. We looked at 9,810 pictures of the demo, one by one, and found neither of them. The bar itself is still there: it is the time that the console needs to receive new drawings.
+
+**In battle, everybody waits for the attack.** On the SNES, while someone attacks, the characters and enemies that are not part of it stand still. Here they kept moving. Now they stop too. The rules of the battle are the ones of the original, so it is not easier or harder than before.
+
+**The text of the battle is in its place.** The text at the bottom was two dots too high, and the numbers of HP, MP and items used letters that were too wide. Now both are as on the SNES.
+
+**The window style that you choose is used everywhere.** The menu has eight styles of window, and until now the choice changed only the menus. Now the dialogue boxes and the windows of the battle change too.
+
+**The flowers in the mountains have green leaves again.** They had taken the color of the grass around them.
+
+**The End of Time looks like a stone place again.** Outside the light of the lamp post, the floor had blue and green dots, brighter than on the SNES. The bricks of the bridge had almost disappeared, and the door had lost its brown. Three shades of stone had become one, because the Mega Drive has very few dark colors. Now the dark floor is dark, and you can see the bricks and the round stones under the light. Two more scenes had the same problem and were fixed too: the night party of Ayla's village, where parts of the ground were black blocks, and a dark forest, where the ground was full of gray dots. They are closer to the SNES now, but not equal: the sea of the End of Time is bluer, the edge of the light is less soft, and the ground of the party is still grayer than it should be.
+
+### The technical side of 1.0.6
+
+| What | Why it broke | How it was fixed | Where | Measured |
+| --- | --- | --- | --- | --- |
+| Demo music stops | Command `EA FF` in a script. The original ignores songs from 83 on; ours read 255 as silence | `toca_musica` returns when the number is 255 | `src/som.c` | The song plays from start to end in two loops of the demo |
+| A line of scenery in the bar | The screen split that closes the picture ran one line late in heavy battles | More room before the last split | `src/tela.c` | 30 pictures before, 0 now, in 9,810 |
+| A whole picture without its splits | The copy to video memory was timed before knowing everything that was still waiting, and ran into the visible picture | In battle, the rules run first, and the start of the copy is chosen by the real amount left. If a copy still arrives late, the first split measures the delay and takes it out of the next ones, so the end of the picture stays in its line | `src/tela.c` (`corte_linha`, `fecha_quadro`) | 3 pictures before, 0 now. With the copy forced to be late, the bar blinks without the correction and does not with it. The heaviest battle of the demo is about 1% longer, the others are the same |
+| Enemies move during attacks | The animation of the scene did not look at the state of the battle | It stops while an action is running | `src/batalha.c` (`luta_para`), `src/objetos.c` | 9 attacks beside the SNES |
+| Battle text | Text drawn at line 188 instead of 190; digits taken from the dialogue font | Right line; the small digits of the battle font (`73` to `7C`) | `src/batalha.c`, `ferramentas/batalha.py` | The item list is equal, dot by dot |
+| Window style | Only the default style was in the cartridge for boxes and battles | A new tool makes the eight styles from the ROM. The tiles stay in the bank of the battle rules, and only the colors in the fixed part. What repeats is stored once, because the game has to stay in 15 MB, the limit of the Mega EverDrive X7 | `ferramentas/janelas.py`, `src/tela.c`, `src/batalha.c` | Dialogue in styles 1, 3, 5 and 7 and battle in 5 and 7, beside the SNES |
+| Green of the flowers | No palette of these scenes had it | One color was twice in a palette. The second one is now the green, and the flowers use both layers: the old drawing behind, and only the green dots in front | `ferramentas/fino.py` (`folhas`) | Scenes 142, 143 and 144. It did not fit in 205 |
+| Dark scenes | Each color of the SNES went to the nearest color of the Mega Drive, one by one. In the dark, three shades of stone became the same one, and almost black became gray | The colors of the two scenery palettes, the palette of each tile, and what each SNES color becomes are now chosen together, and two shades that touch on the SNES must stay different. Where it helps, two colors of similar brightness are mixed dot by dot. In the party, many dark tiles had become a single black one: each has its own drawing again, and the room came from joining tiles that look almost the same | `ferramentas/tons.py` (`tons`, `chao`) | End of Time (84, 379, 464 and 465), the forest (474) and the party (280), beside the SNES. In the dark floor, the average red, green and blue was 10, 17, 15 and is now 3, 3, 2; on the SNES it is 5, 10, 8. They still fit in the video memory. Walking beside the lamp post for 360 pictures, 6 times, the game loses about 10 of them; before, about 9 |
+
 ## 1.0.5 (December 2026)
 
 What you will notice comes first, in plain words. After it, "The technical side of 1.0.5" says what broke, why, how it was fixed and in which file.

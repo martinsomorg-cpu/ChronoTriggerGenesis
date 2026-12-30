@@ -127,7 +127,11 @@ const u8 *abre_som(u32 onde);
 
 // tela.c
 extern vu16 caixa_on, caixa_off, caixa2_on, caixa2_off;
-void desenha_caixas(void);
+void desenha_caixas(void); void caixa_mapa(u16 *d);
+extern u8 config[]; extern const u16 pal_janela[];
+#define pal_cx (pal_janela + ((config[1] & 7) << 9))      // as cores da caixa no estilo escolhido no Config: em cada brilho da tela e no clarao forte (janelas.py)
+#define pal_caixa_b pal_cx
+#define pal_caixa_c (pal_cx + 256)
 extern u16 paleta[64];
 extern u8 facho_on; u8 tinta_agora(void); void facho_limpa(void); void facho_refaz(void); u8 facho_prende(void); void facho_pontos(const u8 *a); void facho_circulo(u8 x, u8 y, u8 r); void facho_encolhe(void); void facho_eclipse(bool cheio); void facho_empurra(s8 x, s8 y, u8 quadros); void solta_salta(s16 y); void facho_apaga(void); void facho_quadro(void); u16 facho_sprites(u16 n);      // facho.c: a cor do F1 so dentro de uma forma
 void cor_solta(u8 vaga); void cor_viva(u8 vaga, u16 c); void rola_cor(u8 k, u8 estado); void rola_cores(void);

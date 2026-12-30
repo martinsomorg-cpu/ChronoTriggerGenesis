@@ -48,7 +48,7 @@ void cortina_fim(void) { if (!cortina_on) return; cortina_on = 0; cortina_tab = 
 bool cortina_vem(void) { u16 i; for (i = 0; i < sizeof(COM_CORTINA) / 2; i++) if (COM_CORTINA[i] == cena_atual) return TRUE; return FALSE; }        // a cena abre com ela
 static void solta(void)                     // a janela sai e a caixa de fala volta para o lugar dela, no apagamento seguinte
 {
-    u16 i; cortina_on = 0; cortina_tab = NULL; for (i = 0; i < 22 * 32; i++) K->caixa[i] = mapa_caixa[i] + TILE_CAIXA;
+    cortina_on = 0; cortina_tab = NULL; caixa_mapa(K->caixa);
     DMA_queueDma(DMA_VRAM, K->caixa, VDP_getWindowAddress() + 64, 320, 2); DMA_queueDma(DMA_VRAM, K->caixa + 11 * 32, VDP_getWindowAddress() + 16 * 64, 352, 2);
 }
 bool cortina(u8 modo)                       // chamada a cada quadro pelo comando; TRUE quando acabou

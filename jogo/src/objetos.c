@@ -723,13 +723,14 @@ void move_objetos(void)
         n_perto = lista - perto_lista;
         return;
     }
+    extern bool luta_para(void); const bool para = luta_para();      // no SNES o golpe tem o laco dele (C1:40B0): so o roteiro do golpe troca o desenho de alguem, e quem nao participa fica parado [CERTO: cena 132, 3 golpes, 29/12/2026]
     for (i = n_obj; i--; o++)
     {
         if (o->tipo >= T_SEM_IMAGEM) continue;
         if (o->falta || o->pulo) integra(o);
         if ((u16)(o->x - perto_x) >= 384 << 4 || (u16)(o->y - perto_y) >= 336 << 4 || !o->ficha) continue;
         if (o->visivel) perto_lista[n_perto++] = o->num;
-        avanca_animacao(o);
+        if (!para) avanca_animacao(o); else if (((CHAVE_ANIMA(o) ^ o->chave_q) & 0xFFFF00FF) || o->dir != ((const u8 *)&o->chave_q)[2]) passa_animacao(o, FALSE);
     }
 }
 

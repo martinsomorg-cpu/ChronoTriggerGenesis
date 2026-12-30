@@ -73,6 +73,7 @@ void toca_musica(u8 n)                      // a mesma musica continua de uma ce
     // quadros de silencio antes de a musica comecar: no original, o tempo de mandar os instrumentos para o chip de som (medido; as outras levam uns 14)
     static const u8 demora[][2] = {{48, 40}, {17, 8}, {18, 4}, {6, 46}};
     u16 j;
+    if (n == 255) return;                   // numero que nao existe: o SNES deixa a que esta tocando (C7:01A5). As cenas da demonstracao pedem (EA FF em 28, 102 a 107, 134 e 135) [CERTO]
     if (n > 100) n -= 100;                  // 124: a 24 com o final, na lista antiga
     if (n == tocando && !troca) return;
     troca = 0;

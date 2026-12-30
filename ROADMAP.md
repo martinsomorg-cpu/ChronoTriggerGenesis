@@ -1,6 +1,6 @@
 # Roadmap
 
-The whole game is ported. This page lists what still differs from the SNES game in version 1.0.5, and what could get better. Every item says what you see, where the code is, and which judge proves the fix. **small** = a good first change.
+The whole game is ported. This page lists what still differs from the SNES game in version 1.0.6, and what could get better. Every item says what you see, where the code is, and which judge proves the fix. **small** = a good first change.
 
 The whole list, scene by scene, is made from your ROM. Inside `jogo`, `python ferramentas\cobertura.py` writes `out\cobertura.txt`, and `python testes\judge.py` writes the score of the scenes you built. The paths in the tables start in `jogo` too.
 
@@ -36,14 +36,13 @@ The whole list, scene by scene, is made from your ROM. Inside `jogo`, `python fe
 | **Some battle moves.** The blue disc of the healing moves and of Rocket Roll is solid; the pillar of Sword Stream comes about 24 pictures late; the colors of Ice Toss, Antipode 2 and Super Volt differ. | battles | `ferramentas/golpe_dados.py`, `src/efeito_tela.c` | `testes/juizes/juiz_golpes.py` |
 | **Crowded scenes with simplified graphics.** The scene asks for more tiles than fit in video memory, so some are replaced by similar ones. | 292 (asks for 1,064, and 624 fit), 279, 282, 331, 332, 347, 349 and others | `ferramentas/converter.py` | `testes/juizes/juiz_cenas.py` |
 | **The hero does not get lighter with the light of the sky.** The light of the fog is only applied to the scenery. | 395 | `src/tela.c`, `ferramentas/converter.py` | `testes/juiz_tinta.py` |
-| **The window style changes the menus only.** Text boxes and battle windows keep the default style. The eight styles need about 39 KB of graphics, and the scenes do not load them yet. | everywhere | `src/fala.c`, `src/batalha.c` | none yet |
 | **The stereo/mono option does nothing.** The game always plays in stereo, with each voice at the left, center or right. | options menu | `src/menu_tela.c` | none yet |
 | **People can show in front of very dark parts in foggy scenes.** There the dark tiles are cut out so the moving fog shows, and a cut-out tile cannot hide anybody. About 500 tiles that a character can reach, out of 661,911 in the whole game. | 209 to 218, 220, 226, 241, 242, 344 | `ferramentas/cena_grande.py` (`escuras`) | `testes/juiz_cobre.py` |
 | **Color steps between squares of 8 dots** where the SNES has a smooth change: the same SNES color falls on two near colors, one in each palette. | 279 (grass), 196 and 264 (cave edges), weaker in others | `ferramentas/cores.py`, `ferramentas/cena_grande.py` | none yet |
 | **The front edge of an elevator shows over its frame.** On the SNES the frame hides it. | 127 | `ferramentas/cena_grande.py` | `testes/juizes/juiz_cenas.py` |
 | **The fog comes back 20 to 30 pictures early** after a spell. | the 14 scenes with fog and battles | `src/camada3.c` | `testes/juizes/juiz_golpes.py` |
 | **The night fair: floor and lamps.** The stones are slightly less blue than on the SNES, and a little under half of the lamps shine at half brightness. Lighting more of them needs more tiles than fit in video memory. | 80, 81 | `ferramentas/fino.py` (`mancha`, `acende`) | `testes/juizes/juiz_cenas.py` |
-| **Colors that turn another shade.** The orange floor turns brown, the pink sky turns purple, the green of the flowers in the mountains turns yellow, and the brown columns of the throne room turn gray. | 204, 301, 143, 206 | `ferramentas/refina.py` | `testes/juiz_imagem.py` |
+| **Colors that turn another shade.** The orange floor turns brown, the pink sky turns purple, the green of the flowers in one mountain scene turns yellow (in the others it was fixed in 1.0.6), the brown columns of the throne room turn gray, and the dark sea of the End of Time is a purer blue (the stone, the door and the floor there were fixed in 1.0.6). The ground of the night party of Ayla's village is still grayer and more dotted. | 204, 301, 205, 206, 280, 464 | `ferramentas/refina.py` | `testes/juiz_imagem.py` |
 | **World maps.** Mode 7 rocks a little more yellow, blocks of 8 dots in some shadows, black squares where mountain meets sea in 600 A.D. The names of the places are white and stay in front of the clouds; on the SNES they are light gray, and the clouds pass over them. | maps 1, 3 and 7 | `ferramentas/mapas/` | `testes/juizes/juiz_mapas.py` |
 
 ## Scenes to look at

@@ -32,6 +32,7 @@ jogo/src/dados*.[ch]
 jogo/src/cenario_*
 jogo/src/rola_*
 jogo/src/batalha_dados.*
+jogo/src/janelas_dados.*
 jogo/src/creditos_dados.c
 jogo/src/fita_dados.*
 jogo/src/golpe_dados.*

@@ -40,6 +40,7 @@ The data files next to the programs hold addresses, measures and choices made fo
 | `golpes_rom.py` | Roteiros dos golpes do jogo inteiro, lidos da ROM (o interpretador original fica em C1:4C9E, com a tabela de comandos em C1:7A6B). |
 | `gravar_efeitos.py` | Grava do SNES os efeitos sonoros (comando E8 dos roteiros), um a um, sem musica. |
 | `igual_rom.py` | Duas ROMs nossas tocam a mesma coisa? Compara imagem (todos os quadros) e som, com os mesmos botoes. Para mudancas que nao deviam aparecer. |
+| `janelas.py` | As caixas de fala e as janelas da luta nos oito estilos do menu Config, tirados da ROM (src/janelas_dados.c/h). O batalha.py a chama no fim. |
 | `junta_regras.py` | Junta o que se repete no codigo traduzido do SNES (saida de traduz_regras.py, em C), sem mudar o que ele faz. |
 | `letras.py` | As falas saem em codigos de Huffman que dependem da letra anterior: metade do cartucho, e o jogo le uma letra por vez (fala.c, decifra). As contagens saem de todas as falas da ROM. |
 | `lugares.py` | Uma lista de lugares na memoria de video para varias cenas do mesmo grupo. Cada cena precisa saber em que lugar entra cada desenho (cena_grande.lugares). Quando as contas de duas cenas cabem |
@@ -121,6 +122,7 @@ The data files next to the programs hold addresses, measures and choices made fo
 | `testar.py` | Joga a ROM sozinho (emulador sem janela) e confere o resultado. |
 | `timbres.py` | Timbres do Mega Drive para cada instrumento do original, escolhidos pelos harmonicos medidos na amostra da ROM. |
 | `tomada.py` | Primeira metade da 'fita': olha o original quadro a quadro e anota, para cada cena sem jogador (titulo, demonstracao, voo), |
+| `tons.py` | Os tons das cenas escuras escolhidos pelo conjunto (464 e o grupo dela, 474), e o chao da festa da Ayla (280) que tinha virado blocos pretos. O fino.py a chama no fim. |
 | `traduz_regras.py` | O tradutor das regras: le o programa do SNES (65816) na ROM e escreve o mesmo em C, para o Mega Drive, e em JavaScript, para a conferencia. |
 | `trava.py` | A trava: a ROM so sai como pronta se nada nela estiver reprovado, sem comparar ou sem conversao. |
 | `ver_cena.py` | Entra direto em qualquer cena, no original e na nossa ROM, e poe as duas telas lado a lado. Serve para uma cena nova, antes de haver caminho jogado ate ela. |

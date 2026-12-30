@@ -14,6 +14,7 @@ void marca(u8 k);
 #endif
 #include "golpe_dados.h"
 #include "efeito_tela.h"
+#include "janelas_dados.h"
 
 #define T_CARGA (golpe_efeito ? 51 : 23)       // quadros de relogio entre montar o golpe e o primeiro comando: no original ele carrega os desenhos nesse tempo (medido nas 111 tecnicas: 47 a 56 com efeito de tela, 22 a 27 sem)
 #define T_JANELA 78                         // da D8 (musica 69 em 2252) ate as janelas comecarem a abrir (2330) [CERTO]
@@ -27,6 +28,8 @@ u8 em_batalha;
 static u8 fase, acabou, musica_antes, embaixo, msg_vis, aberto, sujo;
 static u16 t;
 static u32 *buf;
+extern u8 config[];
+#define fundo (&fundos[config[1] & 7])       // as janelas no estilo escolhido no Config. Sem variavel: a memoria fixa esta no fim (juiz: _bend)
 static u8 insc_id[MAX_OBJ], insc_vaga[MAX_OBJ];     // 83 de cada objeto: qual inimigo e a vaga (bit 7: nao sai do lugar); NADA = nenhum
 static u8 insc[MAX_OBJ / 8];
 u8 luta_pede[3];                            // o que o roteiro deixou para a luta: 7E:29AC, 29AE (0xFF = nada) e 2A21
@@ -69,7 +72,7 @@ static LUTA void pede(u32 bits) { pend |= bits; }
 
 static LUTA __attribute__((optimize("O2"))) void janela_(u8 r, u8 c0, u8 c1, u8 ini, u8 fim)     // fundo e borda da janela na linha r, colunas c0 a c1 (batalha.py, janelas): so as colunas ini a fim
 {
-    const u32 *const m = b_jan + mulu(r <= 6 ? r - 1 : r - 23 + 6, 48), *f = m; u32 *d = tile_de(r, ini); s16 n = fim - ini, k = 0;
+    const u32 *const m = fundo->jan + mulu(r <= 6 ? r - 1 : r - 23 + 6, 48), *f = m; u32 *d = tile_de(r, ini); s16 n = fim - ini, k = 0;
     if (ini > c0) { k = (ini - c0 - 1) & 3; f = m + 8 + (k << 3); k = 3 - k; }
     for (;;)
     {
@@ -94,6 +97,7 @@ static LUTA __attribute__((optimize("O2"))) void escreve(s16 x, s16 y, const u8 
         if (!c) return;
         if (c >= 0xA0) { if (c == 0xEF) continue; k = c - 0xA0; }
         else if (c >= 0x7E) { if (c > 0x7F) continue; k = c - 0x7E + 114; }                   // 7E e 7F: a seta de rolar, para cima e para baixo
+        else if (c >= 0x73) { if (c > 0x7C) continue; k = c - 0x73 + 116; }                   // os algarismos de HP, MP e quantidade: mais estreitos que os das falas (D4 a DD)
         else if (c >= 0x5B) { if (c > 0x5C) continue; k = c - 0x5B + 96; }
         else { if (c < 0x20 || c > 0x2F) continue; k = c - 0x20 + 98; }
         for (g = &b_glifos[(k << 4) + (k << 3)] + de; r; r--) { const u32 m = *g++, f = *g++; *d = (*d & ~m) | f | (*g++ & cor); d++; }
@@ -105,11 +109,11 @@ static LUTA void numero_dir(s16 x, s16 y, u16 v, u8 cor)     // alinhado a direi
 {
     u8 d[4], i = 4;
     if (FORA(y)) return;
-    do { d[--i] = 0xD4 + v % 10; v /= 10; } while (v && i);
+    do { d[--i] = 0x73 + v % 10; v /= 10; } while (v && i);
     escreve(x - ((4 - i) << 3), y, d + i, cor, 4 - i);
 }
 
-// Rotulos HP (x 152) e MP (x 183), 6 linhas a partir de y 12, ja em grupos de 8 pontos (b_rot, de batalha.py)
+// Rotulos HP (x 152) e MP (x 183), 6 linhas a partir de y 12, ja em grupos de 8 pontos (janelas.py)
 static LUTA u32 nib(u32 x) { return ((x | x >> 1 | x >> 2 | x >> 3) & 0x11111111UL) * 15; }    // 15 em cada ponto que nao e 0
 static LUTA void rotulo(u8 k, s16 x)
 {
@@ -120,7 +124,7 @@ static LUTA void rotulo(u8 k, s16 x)
         u32 *d;
         if ((y >> 3) != lin) continue;
         d = tile_de(lin, x >> 3) + (y & 7);
-        for (g = 0; g < 3; g++, d += 8) *d = (*d & ~nib(b_rot[k][j][g])) | b_rot[k][j][g];
+        { const u32 *const q = fundo->rot[k][j]; for (g = 0; g < 3; g++, d += 8) *d = (*d & ~nib(q[g])) | q[g]; }
     }
 }
 
@@ -138,12 +142,12 @@ static const u8 b_tipo[4] LUTAD = {0, 2, 1, 1};    // CC:FBC5: o tipo da barra (
 static u8 barra_v[3];                       // quanto da barra esta cheio (0 a 32); 33 = o tempo chegou: so ai ela fica branca (C1:06F0)
 static LUTA __attribute__((optimize("O2"))) void barra_faixa(u32 *d, u8 k, u8 j, s16 n, u8 g0, u8 g1)       // n linhas de pontos da barra, de j em diante, dentro de uma linha de tiles
 {
-    const s16 barra = barra_v[k]; u8 g; const u32 *a = (barra > 32 ? b_g_cheia : b_g_meia)[j][g0], *b = b_g_vazia[j][g0];
-    for (g = g0; g <= g1; g++, a += 2, b += 2, d += 8)       // ponto i da barra = ponto i + 4 do grupo; cheia de 4 a 4 + barra
+    const s16 barra = barra_v[k]; u8 g; const u32 *a = &(barra > 32 ? fundo->cheia : fundo->meia)[j][g0], *b = &fundo->vazia[j][g0], *ta = &barra_tapa[0][j][g0], *tb = &barra_tapa[1][j][g0];
+    for (g = g0; g <= g1; g++, a++, b++, ta++, tb++, d += 8)       // ponto i da barra = ponto i + 4 do grupo; cheia de 4 a 4 + barra
     {
         const u32 c = barra >= 32 ? 0xFFFFFFFFUL : faixa(8 - g * 8, 8 + barra - g * 8); u32 *e = d; s16 q = n;
-        if (!c || c == 0xFFFFFFFFUL) { const u32 *p = c ? a : b; for (; q; q--, p += 12, e++) *e = (*e & ~p[0]) | p[1]; }
-        else { const u32 *p = a, *v = b, z = ~c; for (; q; q--, p += 12, v += 12, e++) *e = (*e & ~((p[0] & c) | (v[0] & z))) | (p[1] & c) | (v[1] & z); }
+        if (!c || c == 0xFFFFFFFFUL) { const u32 *p = c ? a : b, *m = c ? ta : tb; for (; q; q--, p += 6, m += 6, e++) *e = (*e & ~*m) | *p; }
+        else { const u32 *p = a, *v = b, *m = ta, *w = tb, z = ~c; for (; q; q--, p += 6, v += 6, m += 6, w += 6, e++) *e = (*e & ~((*m & c) | (*w & z))) | (*p & c) | (*v & z); }
     }
 }
 static LUTA void barra_desenha(u8 k, u8 g0, u8 g1)            // barra do heroi k: linhas de pontos 18 + 12k a 26 + 12k do buffer, na linha de tiles que esta sendo refeita (ou nas duas)
@@ -182,6 +186,44 @@ static LUTA s16 solto(s16 x, s16 y0, const u8 *s, u8 n)
     return x;
 }
 
+// As letras da caixa de baixo vao da linha 190 a 201, como no SNES [CERTO: medido em 29/12/2026]: as pernas (g, j, p, q, y) entram 2 linhas na 25, que nao tem
+// copia na memoria do 68000. Cada coluna dela tem o seu tile, no lugar das pecas da caixa das falas, e so essas 2 linhas sao escritas, direto no video.
+#define T_PERNA (T_NUM + 56)
+static LUTA const u32 *perna_fundo(u8 c) { return fundo->jan + 8 * 48 + (!c ? 0 : c == 31 ? 40 : 8 + (((c - 1) & 3) << 3)); }
+static LUTA void perna_grava(u8 c, const u32 *v, u8 n)
+{
+    u16 sr; SEM_CORTE(sr); *(vu16 *)0xC00004 = 0x8F02; *(vu32 *)0xC00004 = VDP_WRITE_VRAM_ADDR((u32)(T_PERNA + c) * 32);
+    for (; n; n--) *(vu32 *)0xC00000 = *v++;
+    COM_CORTE(sr);
+}
+static LUTA void perna(s16 x, u8 l)
+{
+    const u32 *g; u8 i, r, n = x >> 3; const u8 k = (x & 7) << 2;
+    l -= 0xA0; if (l >= 84) return;
+    g = &letras[(u16)l * 48 + 40]; if (!(g[0] | g[1] | g[2] | g[3] | g[4] | g[5] | g[6] | g[7])) return;
+    for (i = 0; i < 3 && n < 32; i++, n++)
+    {
+        u32 a[2], b[2];
+        for (r = 0; r < 2; r++)
+        {
+            const u32 *q = g + 4 * r;
+            a[r] = !i ? q[0] >> k : i == 1 ? (k ? q[0] << (32 - k) : 0) | q[1] >> k : k ? q[1] << (32 - k) : 0;
+            b[r] = !i ? q[2] >> k : i == 1 ? (k ? q[2] << (32 - k) : 0) | q[3] >> k : k ? q[3] << (32 - k) : 0;
+        }
+        if (!(a[0] | a[1] | b[0] | b[1])) continue;
+        u32 v[2]; u16 sr;                   // o que ja ha na coluna (o fim da letra anterior) se le do proprio video: guardar pedia memoria fixa
+        SEM_CORTE(sr); *(vu16 *)0xC00004 = 0x8F02; *(vu32 *)0xC00004 = VDP_READ_VRAM_ADDR((u32)(T_PERNA + n) * 32); v[0] = *(vu32 *)0xC00000; v[1] = *(vu32 *)0xC00000; COM_CORTE(sr);
+        for (r = 0; r < 2; r++) v[r] = (v[r] & ~(a[r] | b[r])) | (a[r] & 0x22222222) | (b[r] & 0x66666666);
+        perna_grava(n, v, 2);
+    }
+}
+static LUTA void pernas(void)               // o texto mudou: tira as antigas e poe as das letras que ja aparecem
+{
+    s16 x = 8; u8 c; u16 i;
+    for (c = 0; c < 32; c++) perna_grava(c, perna_fundo(c), 2);
+    for (i = 0; i < baixo_q && baixo[i]; i++) { const u8 l = baixo[i] - 0xA0; perna(x, baixo[i]); x += l >= 84 ? 4 : letra_larg[l]; }
+}
+
 // ------------------------------------------------------------------ o quadro a partir da memoria das regras
 enum {V_NADA, V_MENU, V_TEC, V_ITEM};
 static u8 tela_v, tec_lin[3], tec_topo[3], it_lin, it_topo, it_reg;
@@ -189,7 +231,7 @@ static u8 tela_v, tec_lin[3], tec_topo[3], it_lin, it_topo, it_reg;
 #define SUB S(0x95DB)
 #define ALVO S(0x9609)
 // A memoria do cursor (menu Config; 2991, bit 6 = Battle, bit 7 = Skill/Item): fica por heroi, de uma luta para outra e no save (CC:E8D2, C1:1638, CF:FC78)
-extern u8 config[], cursor_luta[30], resto_arq[7];
+extern u8 cursor_luta[30], resto_arq[7];
 #define FICA_LINHA (config[1] & 0x40)
 #define FICA_LISTA (config[1] & 0x80)
 static LUTA u8 *cursor_de(u8 p) { return cursor_luta + 4 * quem_luta[p].id; }
@@ -222,7 +264,7 @@ static LUTA void refaz(u8 r, u8 parte)
 {
     MEMORIA; u8 i;
     lin = r;
-    if (r >= 23) { janela(r, 0, 31); baixo_x = solto(8, 188, baixo, baixo_q); }
+    if (r >= 23) { janela(r, 0, 31); baixo_x = solto(8, 190, baixo, baixo_q); }
     else if (tela_v == V_TEC)               // Tech: nome a esquerda, MP de cada heroi e o custo a direita (foto 129_tec145)
     {
         const u8 p = ATIVO;
@@ -260,7 +302,7 @@ static LUTA void refaz(u8 r, u8 parte)
             f = nomes_itens[item_num[v]];
             for (j = 0; j < 10 && f[j] != 0xFF; j++) nm[j] = f[j] + 0xA0;   // as letras das falas seguem a ordem do SNES (+ 0xA0 = a da batalha)
             nm[j] = 0;
-            escreve(24, y, nm, 2, 10); letra(112, y, 0xE3, 2); numero_dir(136, y, item_qtd[v], 2); escreve(176, y, titulo, 2, 4);
+            escreve(24, y, nm, 2, 10); letra(112, y, 0x2D, 2); numero_dir(136, y, item_qtd[v], 2); escreve(176, y, titulo, 2, 4);
         }
         if (it_topo) letra(240, LINHA_TXT, 0x7E, 2);
         if (it_topo < 0xFA) letra(240, LINHA_TXT + 24, 0x7F, 2);
@@ -297,7 +339,7 @@ static LUTA void refaz(u8 r, u8 parte)
             }
             i = fraco[k] ? 8 : 2;
             if (parte == 1 || !tipo) numero_dir(hx, y, hp_v[k], i);
-            if ((parte == 1) == (tipo == 1)) { letra(hx, y, tipo ? 0xE3 : 0xE0, i); if (!tipo) numero_dir(216, y, S16X(0x5E32, 0x80 * k), i); numero_dir(mx, y, mp_v[k], i); }
+            if ((parte == 1) == (tipo == 1)) { letra(hx, y, tipo ? 0x2D : 0xE0, i); if (!tipo) numero_dir(216, y, S16X(0x5E32, 0x80 * k), i); numero_dir(mx, y, mp_v[k], i); }
         }
         if (parte == 1) comandos(r, 1);
     }
@@ -426,7 +468,7 @@ static LUTA void solta_letras(void)              // a dica sai aos poucos, como 
     x0 = x = baixo_x;
     while (k < 3 && baixo_q < baixo_n && x < 12 + (s16)min(vtimer - baixo_t, 80) * 4)
     {
-        lin = 23; solto(x, 188, baixo + baixo_q, 1); lin = 24; x = solto(x, 188, baixo + baixo_q, 1); lin = 0; baixo_q++; k++; info_fim = vtimer + tempo_msg();
+        perna(x, baixo[baixo_q]); lin = 23; solto(x, 190, baixo + baixo_q, 1); lin = 24; x = solto(x, 190, baixo + baixo_q, 1); lin = 0; baixo_q++; k++; info_fim = vtimer + tempo_msg();
     }
     if (!k) return;
     baixo_x = x; c = x0 >> 3; n = min(32, ((x + 12) >> 3) + 1) - c;
@@ -444,7 +486,7 @@ static LUTA void envia(void)                     // manda as linhas prontas (1 K
         if (m & (1 << r))
         {
             DMA_queueDma(DMA_VRAM, tile_de(r < 6 ? r + 1 : r + 17, 0), (r < 6 ? TILE_TEXTO + (r << 5) : LIVRE + ((r - 6) << 5)) * 32, 32 * 16, 2);
-            sujo &= ~(1 << r); n++; cabe -= 1024;
+            sujo &= ~(1 << r); n++; cabe -= 1024; if (r == 7) pernas();
         }
     if (!(pend & 0x3F3F3F) && !(sujo & 0x3F)) na_tela = tela_v;
 }
@@ -549,7 +591,7 @@ static LUTA void poe_janelas(void)               // camada da caixa: quadro de c
     {
         poe_cel(TILE_ATTR_FULL(PAL3, 1, 0, 0, LIVRE + c), c, m);
         poe_cel(TILE_ATTR_FULL(PAL3, 1, 0, 0, LIVRE + 32 + c), c, m + 1);
-        poe_cel(mapa_caixa[9 * 32 + c] + TILE_CAIXA, c, m + 2);
+        perna_grava(c, perna_fundo(c), 8); poe_cel(TILE_ATTR_FULL(PAL3, 1, 0, 0, T_PERNA + c), c, m + 2);
     }
 }
 
@@ -573,6 +615,7 @@ static LUTA void fixa(Objeto *o, u8 n) { o->modo = A_LIVRE; anima(o, n, A_FIXA);
 static bool pose_acabou(const Objeto *o) { return o->modo != A_VEZES || o->vezes <= 1; }
 static u8 acao;                             // 0 nada, 1 o golpe roda, 2 acabou (faltam os numeros)
 #define golpe_anda() (acao == 1)
+bool luta_para(void) { return acao != 0; }     // do golpe montado ate os numeros sumirem o relogio das animacoes para para todos (objetos.c, move_objetos)
 static u8 pose_v[3], pose_presa;            // a pose de estado de cada heroi; pose_presa: abertura, vitoria e derrota mandam nas poses
 static u16 lr;                              // quadros com L e R apertados (99CF)
 static LUTA u8 pose_estado(u8 p)            // tabela CC:F77F: 4 bytes por estado (byte, bits, cor, pose)

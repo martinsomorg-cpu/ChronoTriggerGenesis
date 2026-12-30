@@ -96,8 +96,8 @@ def vigia():
     if not var("caixa_on") or var("em_batalha", u8): return
     if "certo" not in v:
         t = (RAIZ / "src/dados.h").read_text("utf8"); livre, n = (int(re.search(rf"{k} (\d+)", t)[1]) for k in ("TILE_LIVRE", "N_TILES_CAIXA"))
-        e = int(re.search(r"^([0-9a-f]+) \w tiles_caixa$", Path(os.environ.get("CTMD_SIMB", RAIZ / "out/symbol.txt")).read_text(), re.M)[1], 16)
-        d = ROM[e:e + n * 32]; core.retro_serialize_size.restype = C.c_size_t; k = core.retro_serialize_size()
+        import struct, batalha; d = batalha.dados_c()[1]; d = struct.pack(f">{len(d)}I", *d)      # os do estilo 0 (janelas.py)
+        core.retro_serialize_size.restype = C.c_size_t; k = core.retro_serialize_size()
         v.update(livre=livre, n=n, certo=b"".join(d[i:i + 2][::-1] for i in range(0, len(d), 2)), tam=k, buf=C.create_string_buffer(k), vram=None)
     core.retro_serialize(v["buf"], C.c_size_t(v["tam"])); b = v["buf"].raw
     if v["vram"] is None:

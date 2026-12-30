@@ -7,7 +7,7 @@ from pula import *
 from cenas_feitas import CENAS
 from rom import ROM as S, CENAS as T, Cena
 h = Path('src/dados.h').read_text('utf8'); LIVRE = int(re.search(r'TILE_LIVRE (\d+)', h)[1]); N = int(re.search(r'N_TILES_CAIXA (\d+)', h)[1])
-rom = Path('out/rom.bin').read_bytes(); ender = int(re.search(r'^([0-9a-f]+) \w tiles_caixa$', Path('out/symbol.txt').read_text(), re.M)[1], 16); certo = rom[ender:][:N * 32]
+import struct, batalha; certo = struct.pack(f'>{N * 8}I', *batalha.dados_c()[1])        # os do estilo 0 (janelas.py)
 core.retro_serialize_size.restype = C.c_size_t; tam = core.retro_serialize_size(); buf = C.create_string_buffer(tam)
 troca = b''.join(certo[i:i + 2][::-1] for i in range(0, len(certo), 2))
 onde_vram = None

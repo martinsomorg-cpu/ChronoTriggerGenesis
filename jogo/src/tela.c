@@ -4,6 +4,7 @@ static u8 cor_deve;                          // alguem pediu cores novas neste q
 __attribute__((used, externally_visible)) vu8 conta_pal;       // boot/sega.s: console de 50 Hz: conta de 5 a 1; 0 = 60 Hz (main.c, ao ligar)
 #include "regras.h"
 #include "golpe.h"
+#include "janelas_dados.h"
 
 vu16 atrasos, pior_linha, carga_ultima;                   // medicao: se um quadro atrasar, o jogo so engasga e conta
 vu32 quadros_jogo;
@@ -24,7 +25,8 @@ u16 botoes, botoes_novos, botoes_desde;
 // Como no original: a imagem acaba na linha 211 e a caixa de dialogo aparece em qualquer linha, com paleta propria.
 // Interrupcoes por quadro: linhas 2 e 5 (so preparam), comeco da caixa, fim da caixa, fim da imagem.
 #define FIM_IMAGEM 211
-const u16 *pal_corte = pal_caixa_b + 240;      // as cores da caixa, no brilho da tela
+#define cor_de_caixa(p) ((u32)(p) - (u32)pal_janela < 8 * 512 * 2)     // aponta para as cores da caixa, em qualquer estilo?
+const u16 *pal_corte = pal_janela + 240;      // as cores da caixa, no brilho da tela
 vu16 caixa_on, caixa_off;            // linhas pedidas pelo jogo (0 = sem caixa)
 vu16 caixa2_on, caixa2_off;          // segunda faixa, mais abaixo (a batalha usa: quadro de cima e caixa de baixo ao mesmo tempo)
 static u16 corte_on, corte_off, corte2_on, corte2_off;
@@ -128,16 +130,19 @@ static const u16 *pal_vai;
 static void cores_da_caixa(void)
 {
     const u16 *p = pal_corte;
-    if (p >= pal_caixa_b && p < pal_caixa_b + 256) { if (luz_video) p += pal_caixa_c - pal_caixa_b; }
-    else if (p >= pal_caixa_c && p < pal_caixa_c + 256 && !luz_video) p -= pal_caixa_c - pal_caixa_b;
+    if (cor_de_caixa(p)) p = pal_cx + ((p - pal_janela) & 255) + (luz_video ? 256 : 0);
     pal_vai = p;
 }
+// O corte do fim da imagem chega 2 linhas antes e espera a hora certa. Em cima da hora, um atraso de 1 linha (o som com as interrupcoes presas) deixava aparecer uma linha do cenario na faixa preta
+// por 1 quadro: 21 vezes em 1.050 quadros da luta da 125 [CERTO: medido em 29/12/2026, relato da comunidade]. Sem janela ja era assim (prepara_corte)
+#define ATE_FIM(de) ((de) < FIM_IMAGEM - 2 ? FIM_IMAGEM - 2 - (de) : 0)
+#define ESPERA_FIM() { while (*(vu8 *)0xC00008 < FIM_IMAGEM - 2); apaga_no_fim_da_linha(); }
 HINTERRUPT_CALLBACK corte_linha(void)
 {
     asm volatile("ori.w #0x0700,%sr");          // o fim do quadro espera esta acabar: se ele a interrompe, o SGDK nao tira a vez da tarefa das regras e a cena perde um quadro inteiro (medido)
     if (corte_fase == 4 && arco && arco_falta)      // primeiro o caso que se repete muito
     {
-        if (!--arco_falta) CONTA(255);
+        if (!--arco_falta) CONTA(255); else if (arco_falta == 1) CONTA(PASSO_ARCO - 3);      // o ultimo pedaco tambem chega 2 linhas antes (ESPERA_FIM)
         troca_arco();
         passa_arco();
         return;
@@ -156,22 +161,25 @@ HINTERRUPT_CALLBACK corte_linha(void)
             else { while (*(vu8 *)0xC00008 < FIM_IMAGEM - 2); apaga_no_fim_da_linha(); CONTA(255); }
             break;
         case 1:
-            CONTA(corte_off - corte_on - 1);
+            {                               // a copia de uma carga pesada entrou na imagem e segurou as primeiras interrupcoes: o atraso sai do tamanho da caixa, e o fim dela e o da imagem ficam no lugar.
+                const u8 b = corte_off - corte_on - 1, l = *(vu8 *)0xC00008; const s16 d = l - 2 * TERCO(corte_on) - 1;       // Sem isto a corrente toda ia d linhas para baixo e a faixa preta mostrava o cenario por 1 quadro
+                CONTA(l < 200 && d > 2 ? (d < b ? b - d : 0) : b);                                                          // [CERTO: medido em 29/12/2026, magia da luta da 125: 24 e 40 linhas]
+            }
             cores_da_caixa();
             break;
         case 2:
             troca_cores(pal_vai, 0x92808400 | VAZIO >> 13, 0x8174);
             if (corte2_on) { CONTA(corte2_on - corte_off - 1); corte_fase = 5; break; }    // segunda faixa: fases 5 a 8 (a 3 fica como era: o tempo dela acerta o arco)
-            CONTA(arco ? PASSO_ARCO - 1 : corte_off < FIM_IMAGEM ? FIM_IMAGEM - corte_off : 255);
+            CONTA(arco ? PASSO_ARCO - 1 : corte_off < FIM_IMAGEM ? ATE_FIM(corte_off) : 255);
             break;
         case 3:
             if (arco && arco_dois) { pal_tela[62] = arco_agora[1]; pal_tela[63] = arco_agora[0]; }
             else if (arco) { pal_tela[49] = arco_agora[0]; pal_tela[50] = arco_agora[1]; pal_tela[51] = arco_agora[2]; }
             troca_cores(&pal_tela[48], 0x92008400 | fundo_reg, corte_off < FIM_IMAGEM ? 0x8174 : 0x8134); if (corte_off >= FIM_IMAGEM) FUNDO_PRETO;
-            if (arco) passa_arco(); else CONTA(255);
+            if (arco) { if (arco_falta == 1) CONTA(PASSO_ARCO - 3); passa_arco(); } else CONTA(255);
             break;
         case 4:
-            apaga_no_fim_da_linha();
+            ESPERA_FIM();
             break;
         case 5:                             // fecha a primeira faixa e conta ate a segunda
             troca_cores(&pal_tela[48], 0x92008400 | fundo_reg, 0x8174);
@@ -179,14 +187,14 @@ HINTERRUPT_CALLBACK corte_linha(void)
             break;
         case 6:
             troca_cores(pal_vai, 0x92808400 | VAZIO >> 13, 0x8174);
-            CONTA(corte2_off < FIM_IMAGEM ? FIM_IMAGEM - corte2_off : 255);
+            CONTA(corte2_off < FIM_IMAGEM ? ATE_FIM(corte2_off) : 255);
             break;
         case 7:
             troca_cores(&pal_tela[48], 0x92008400 | fundo_reg, corte2_off < FIM_IMAGEM ? 0x8174 : 0x8134); if (corte2_off >= FIM_IMAGEM) FUNDO_PRETO;
             CONTA(255);
             break;
         case 8:
-            apaga_no_fim_da_linha();
+            ESPERA_FIM();
             break;
     }
 }
@@ -478,7 +486,7 @@ static void cores_ja(void)
     luz_escolhe();
     { const u8 q = tinta & 31; if (!q || em_batalha || (q > tinta_firme ? q - tinta_firme : tinta_firme - q) > 2) tinta_firme = q; }      // luz que treme (tochas): menos que meio degrau do Mega nao mexe; antes virava um pisca de 75% onde o SNES treme 18%
     u8 luz_t[8]; const u8 *tab = luz_le(luz_t);
-    const bool da_caixa = (pal_corte >= pal_caixa_c && pal_corte < pal_caixa_c + 256) || (pal_corte >= pal_caixa_b && pal_corte < pal_caixa_b + 256);
+    const bool da_caixa = cor_de_caixa(pal_corte);
     if (da_caixa) pal_corte = pal_caixa_b + (brilho << 4);
     u16 t[3][8]; const u16 *a = paleta; u16 *b = pal_tela; u8 i, p;
     if (menu_aberto) { for (i = 0; i < 64; i++) { const u16 c = *a++; *b++ = tab[(c >> 1) & 7] << 1 | tab[(c >> 5) & 7] << 5 | tab[(c >> 9) & 7] << 9; } cores_novas = TRUE; return; }     // o menu nao leva a tinta da cena
@@ -639,29 +647,44 @@ resto:
     desenha_caixas();
 }
 
+// A caixa de fala no estilo escolhido no Config (janelas.py): os desenhos ficam no banco das regras da luta, aberto so enquanto sao copiados
+static void caixa_estilo(void)
+{
+    if (cor_de_caixa(pal_corte)) pal_corte = pal_cx + ((pal_corte - pal_janela) & 511);
+}
+void caixa_mapa(u16 *d)                     // o mapa das duas posicoes: 10 linhas em cima, 11 embaixo (a do meio nao e usada)
+{
+    extern u8 config[]; const u8 b = banco5(TRUE); const u16 *m = caixas[config[1] & 7].mapa; u8 y, x;
+    for (y = 0; y < 22; y++, m += 6) for (x = 0; x < 32; x++) *d++ = m[COLUNA_CAIXA(x)] + TILE_CAIXA;
+    banco5(b);
+}
 void desenha_caixas(void)                   // a batalha usa a camada da caixa e as letras dela; depois poe de volta
 {
-    u16 x, y;
+    extern u8 config[]; const Caixa *const c = &caixas[config[1] & 7]; u8 b; u16 *d;
+    caixa_estilo();
     if (VDP_getEnable())                    // tela ligada: pela fila; copiar na hora parava o processador e a imagem ficava 1 quadro preta (fim de toda luta)
     {
-        u16 *d = DMA_allocateTemp(21 * 32);
-        DMA_queueDma(DMA_VRAM, (void *)tiles_caixa, TILE_CAIXA * 32, N_TILES_CAIXA * 16, 2);
-        DMA_queueDma(DMA_VRAM, (void *)tiles_mao, TILE_MAO * 32, 4 * 16, 2);
-        if (d)
+        d = DMA_allocateTemp(22 * 32);
+        if (em_batalha)                     // so a luta troca os desenhos. Eles passam pela memoria das letras, livre com a caixa fechada: quando a copia acontece o banco ja e outro
         {
-            for (x = 0; x < 320; x++) d[x] = mapa_caixa[x] + TILE_CAIXA;
-            for (; x < 672; x++) d[x] = mapa_caixa[x + 32] + TILE_CAIXA;
-            DMA_queueDma(DMA_VRAM, d, VDP_WINDOW + (1 << 6), 320, 2); DMA_queueDma(DMA_VRAM, d + 320, VDP_WINDOW + (16 << 6), 352, 2);
-            return;
+            u32 *const t = fala_memoria(); b = banco5(TRUE);
+            memcpy(t, c->tiles, N_TILES_CAIXA * 32); memcpy(t + N_TILES_CAIXA * 8, caixa_mao, 128); banco5(b);
+            DMA_queueDma(DMA_VRAM, t, TILE_CAIXA * 32, N_TILES_CAIXA * 16, 2); DMA_queueDma(DMA_VRAM, t + N_TILES_CAIXA * 8, TILE_MAO * 32, 4 * 16, 2);
         }
-        goto mapa;
+        if (d) { caixa_mapa(d); DMA_queueDma(DMA_VRAM, d, VDP_WINDOW + (1 << 6), 320, 2); DMA_queueDma(DMA_VRAM, d + 352, VDP_WINDOW + (16 << 6), 352, 2); return; }
     }
-    VDP_loadTileData(tiles_caixa, TILE_CAIXA, N_TILES_CAIXA, DMA);
-    VDP_loadTileData(tiles_mao, TILE_MAO, 4, DMA);
-mapa:
-    for (y = 0; y < 22; y++)                // a caixa fica desenhada nas duas posicoes; os cortes de tela mostram uma delas
-        for (x = 0; x < 32; x++)
-            if (y != 10) VDP_setTileMapXY(WINDOW, mapa_caixa[y * 32 + x] + TILE_CAIXA, x, y < 10 ? 1 + y : 5 + y);
+    else
+    {
+        b = banco5(TRUE); VDP_loadTileData(c->tiles, TILE_CAIXA, N_TILES_CAIXA, DMA); VDP_loadTileData(caixa_mao, TILE_MAO, 4, DMA); VDP_waitDMACompletion(); banco5(b);
+    }
+    {
+        u16 x, y; b = banco5(TRUE);
+        for (y = 0; y < 22; y++)            // a caixa fica desenhada nas duas posicoes; os cortes de tela mostram uma delas
+        {
+            if (y != 10) for (x = 0; x < 32; x++) VDP_setTileMapXY(WINDOW, c->mapa[y * 6 + COLUNA_CAIXA(x)] + TILE_CAIXA, x, y < 10 ? 1 + y : 5 + y);
+        }
+        banco5(b);
+    }
 }
 
 void tira_caixa(void)                       // limpa a camada da caixa (a fita usa para o quadro de batalha)
@@ -959,9 +982,21 @@ void fecha_quadro(void)                     // espera o intervalo da TV, manda t
     }
     else
     {
-    if ((copia_cedo || cedo_luta) && cortes_ligados && fila > CABE)
+    const u16 cabe = copia_cedo ? CABE : 29 * PARTE;         // na luta, sem as 5 a 7 linhas que o comeco do intervalo gasta: com 34 a copia comecava so 2 linhas antes e ainda invadia a imagem (medido)
+    bool cedo = (copia_cedo || cedo_luta) && cortes_ligados && fila > cabe; const bool luta = !cedo && regras_estado != R_PARADA;
+    if (luta)                               // as pecas que o golpe poe por ultimo entram na conta ANTES de escolher quando copiar. Fora dela, a copia de uma magia pesada invadia a imagem e, por um
+    {                                       // quadro, a janela sumia e a faixa preta de baixo mostrava o cenario (luta da 125: 3 vezes em 2.500 quadros) [CERTO: medido em 29/12/2026, relato da comunidade]
+        extern u16 golpe_sobra_manda(DMAOpInfo *q); u16 mais;
+        espera_copia = TRUE; regras_corre(); mais = golpe_sobra_manda(&fila_[faltam_copias]); faltam_copias += mais; fila += mais * (cedo_luta ? 88 : 64);
+        // linhas que a copia leva: o tamanho, 0,3 por copia e de 9 a 14 de preparo (o motor de som termina antes a leitura do cartucho) [CERTO: medido em 169 quadros da 125]
+        const u16 leva = divu(cedo_luta ? fila : fila + faltam_copias * 24, PARTE); v = GET_VCOUNTER;
+        cedo = cortes_ligados && !cortina_agora && leva + (v > 235 && v < 253 && vtimer - t_copia > 3 ? 14 : 0) > (v >= 224 ? 253 - v : 17);      // ja dentro do intervalo, esperar custa um quadro: a folga e menor. No fim dele, com 3 quadros ou
+        espera_copia = !cedo;               // mais de atraso, mais um nao se nota, e a copia ali leva ate 14 linhas alem da conta
+        if (cedo && !cedo_luta) fila += faltam_copias * 24;
+    }
+    if (cedo)
     {                                       // a imagem acaba na linha 211: da para comecar a copiar antes
-        const u16 linhas = (fila - CABE) / PARTE + 2, de = linhas > 8 ? 214 : 222 - linhas;
+        const u16 linhas = (fila > cabe ? (fila - cabe) / PARTE : 0) + 2, de = linhas > 8 ? 214 : 222 - linhas;
         while (GET_VCOUNTER >= 224);        // terminou tudo ainda no intervalo anterior: espera a imagem comecar
         while (GET_VCOUNTER < de - 12);
         // Avisa o motor de som 12 linhas antes (ele termina a leitura do cartucho que estiver fazendo, ~0,75 ms) e segue tocando do que
@@ -975,7 +1010,7 @@ void fecha_quadro(void)                     // espera o intervalo da TV, manda t
         SYS_enableInts();
         while (vtimer == q);
     }
-    else { espera_copia = TRUE; if (regras_estado != R_PARADA) { extern u16 golpe_sobra_manda(DMAOpInfo *q); regras_corre(); { const u16 mais = golpe_sobra_manda(&fila_[faltam_copias]); faltam_copias += mais; fila += mais * 64; } v = GET_VCOUNTER; if (v < 224 || (v > 236 && fila > (254 - v) * PARTE)) { q = vtimer; passou++; while (vtimer == q); } } else if (!(menu_aberto && vtimer != t_quadro && (u16)(GET_VCOUNTER - 223) < 24) && !ainda_da(fila)) { som_sobra(); VDP_waitVInt(); } espera_copia = FALSE; }      // o trabalho extra da luta passou do intervalo: copiar com a imagem na tela para o 68000 e perde os cortes de linha (a caixa some e o cenario entorta por um quadro)    // nao usar SYS_doVBlankProcess: com a tela apagada na linha 211 ele acorda antes da hora
+    else { espera_copia = TRUE; if (luta) { v = GET_VCOUNTER; if (v < 224 || (v > 236 && fila > (254 - v) * PARTE)) { q = vtimer; passou++; while (vtimer == q); } } else if (!(menu_aberto && vtimer != t_quadro && (u16)(GET_VCOUNTER - 223) < 24) && !ainda_da(fila)) { som_sobra(); VDP_waitVInt(); } espera_copia = FALSE; }      // o trabalho extra da luta passou do intervalo: copiar com a imagem na tela para o 68000 e perde os cortes de linha (a caixa some e o cenario entorta por um quadro)    // nao usar SYS_doVBlankProcess: com a tela apagada na linha 211 ele acorda antes da hora
     lidos = manda_quadro(TRUE);
     }
     quadros_jogo++;
