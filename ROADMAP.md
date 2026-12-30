@@ -1,6 +1,6 @@
 # Roadmap
 
-The whole game is ported. This page lists what still differs from the SNES game in version 1.0.7, and what could get better. Every item says what you see, where the code is, and which judge proves the fix. **small** = a good first change.
+The whole game is ported. This page lists what still differs from the SNES game in version 1.0.8, and what could get better. Every item says what you see, where the code is, and which judge proves the fix. **small** = a good first change.
 
 The whole list, scene by scene, is made from your ROM. Inside `jogo`, `python ferramentas\cobertura.py` writes `out\cobertura.txt`, and `python testes\judge.py` writes the score of the scenes you built. The paths in the tables start in `jogo` too.
 

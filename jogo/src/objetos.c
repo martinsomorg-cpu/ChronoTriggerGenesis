@@ -1187,7 +1187,7 @@ static const Cena *luz_vista;
 static const LuzCena *luz_c;
 static bool luz_ha(void)                    // esta cena tem sala clara e escura?
 {
-    if (luz_vista != cena) { u16 i; luz_vista = cena; luz_c = NULL; for (i = 0; i < N_LUZ_CENAS; i++) if (luz_cenas[i].cena == cena->numero) luz_c = &luz_cenas[i]; }
+    if (luz_vista != cena) { u16 i; luz_vista = cena; luz_c = NULL; for (i = 0; i < N_LUZ_CENAS; i++) if ((luz_cenas[i].cena & 0x7FFF) == cena->numero) luz_c = &luz_cenas[i]; }
     return luz_c != NULL;
 }
 static void luz_ve(Objeto *o)
@@ -1199,9 +1199,10 @@ static void luz_ve(Objeto *o)
     base = base_de(o);
     bx = o->x >> 8; by = ((o->y >> 4) - 16) >> 4;      // o meio do corpo: 16 pontos acima dos pes (pessoa de 32)
     if (bx >= 0 && by >= 0 && bx < cena->larg && by < cena->alt) { const u16 n = mulu(by, cena->larg) + bx; a = luz_c->mapa[n >> 3] >> (n & 7) & 1; }
+    if (luz_c->cena >> 15 && o->cima && o->baixo) a = 0;      // a luz e a camada 1 ou 2: quem tem prioridade 3 fica na frente dela e nao clareia (Fim dos Tempos)
     { extern bool c3_ativa(void); if (em_batalha && c3_ativa()) a = 0; }      // a magia com camada 3 tira a luz e a sombra da cena de cima da gente
-    if (a && o->troca == base) { o->troca = lt; SUJA(o); rec_chave[o->num] = 0; }
-    else if (!a && o->troca == lt) { o->troca = base; SUJA(o); rec_chave[o->num] = 0; }
+    if (a && o->troca == base) { o->troca = lt; if (lt[16]) o->pal = (o->pal & 0x23) | lt[16]; SUJA(o); rec_chave[o->num] = 0; }      // lt[16]: ali ele usa outra linha de cores (linha_de espera o desenho novo chegar)
+    else if (!a && o->troca == lt) { o->troca = base; if (lt[16]) o->pal &= ~16; SUJA(o); rec_chave[o->num] = 0; }
 }
 
 static bool so_copia(const Objeto *o, u16 quadro) { return PINTADA(&cena->elenco[o->elenco]) && o->troca == base_de(o) && !(arma_crono[quadro >> 3] & 1 << (quadro & 7)); }      // ficha ja pintada e sem espelho (Crono); quadro com arma passa pela tabela

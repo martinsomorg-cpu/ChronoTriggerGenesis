@@ -105,8 +105,8 @@ NATIVAS = {
  for (onda = 1; onda < 31; onda++, ate = n) for (; pos != ate; pos++) for (k = 0; k < 4; k++) { c = l[pos] + vz[k]; if (c == fim) goto achou; if (!m[c]) { m[c] = onda; l[n++] = c; } }
  WB(0x92, 0x80); gA = 0x80; gAL = 0x80; gAH = 0; return;
 achou:
- m[ini] = 0; c = fim;
- do { onda--; for (k = 0; k < 4; k++) if (k == 3 || m[(u8)(c + vz[k])] == onda) { c += vz[k]; m[c] |= 0xE0; break; } } while (onda);
+ m[ini] = 0; c = fim; ate = onda;     // a busca para no primeiro encontro: a duas casas ainda ha vizinha sem marca (0, igual ao comeco), e a trilha errava o caminho; o fim dela e sempre o comeco
+ do { onda--; if (!onda && ate > 1) { m[ini] = 0xE0; break; } for (k = 0; k < 4; k++) if (k == 3 || m[(u8)(c + vz[k])] == onda) { c += vz[k]; m[c] |= 0xE0; break; } } while (onda);
  WB(0x92, 1); gA = 0; gAL = gAH = 0;""",
     # os numeros do dano (comandos 50 a 55): batalha.c desenha; os tres estados sao os do original
     "f_C15ADB_10": """extern void golpe_numeros(u8); const u8 e = RB(0xA3D1); u8 mais = 0;

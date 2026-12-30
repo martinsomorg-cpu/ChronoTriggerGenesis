@@ -122,6 +122,7 @@ The data files next to the programs hold addresses, measures and choices made fo
 | `testar.py` | Joga a ROM sozinho (emulador sem janela) e confere o resultado. |
 | `timbres.py` | Timbres do Mega Drive para cada instrumento do original, escolhidos pelos harmonicos medidos na amostra da ROM. |
 | `tomada.py` | Primeira metade da 'fita': olha o original quadro a quadro e anota, para cada cena sem jogador (titulo, demonstracao, voo), |
+| `revisa.py` | A selva de 65.000.000 a.C. (281, 282 e 339) revista desenho por desenho, cada um olhado com os vizinhos: experimenta outras cores da paleta e fica com a que mais se parece com o SNES. O fino.py a chama no fim. |
 | `tons.py` | Os tons das cenas escuras escolhidos pelo conjunto (464 e o grupo dela, 474), e o chao da festa da Ayla (280) que tinha virado blocos pretos. O fino.py a chama no fim. |
 | `traduz_regras.py` | O tradutor das regras: le o programa do SNES (65816) na ROM e escreve o mesmo em C, para o Mega Drive, e em JavaScript, para a conferencia. |
 | `trava.py` | A trava: a ROM so sai como pronta se nada nela estiver reprovado, sem comparar ou sem conversao. |

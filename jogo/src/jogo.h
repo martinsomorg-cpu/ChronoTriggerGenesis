@@ -129,6 +129,7 @@ const u8 *abre_som(u32 onde);
 extern vu16 caixa_on, caixa_off, caixa2_on, caixa2_off;
 void desenha_caixas(void); void caixa_mapa(u16 *d);
 extern u8 config[]; extern const u16 pal_janela[];
+#define ENTROU config[31]                  // 7E:29AF: quem ja entrou no grupo (bit 7 = Crono). Fica marcado mesmo quando sai: na luta, os de fora ganham 75% da experiencia (C1:F9EB)
 #define pal_cx (pal_janela + ((config[1] & 7) << 9))      // as cores da caixa no estilo escolhido no Config: em cada brilho da tela e no clarao forte (janelas.py)
 #define pal_caixa_b pal_cx
 #define pal_caixa_c (pal_cx + 256)
@@ -346,4 +347,5 @@ extern u16 cen_pecas_para[PECAS_MAX], n_cen_pecas, cen_palavras;
 typedef struct { const u16 *de; u16 para, n; } Coluna;         // coluna nova do cenario na fila: a copia salta 128 bytes por palavra
 extern u8 n_cen_col; Coluna *rola_colunas(void);
 void poe_copia(const void *de, u16 para, u16 n);       // memoria de video, de 2 em 2 bytes: a fila rapida (DMA_queueDma leva uns 1.300 ciclos por copia, esta uns 300)
+extern s16 rola_par[2][4]; extern u8 rola_vez, mapa_rola;   // a rolagem que vai na fila (rola.c)
 #endif

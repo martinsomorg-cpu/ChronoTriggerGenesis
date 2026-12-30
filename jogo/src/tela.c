@@ -827,7 +827,13 @@ extern u32 t_copia;
 // O quadro acabou com o intervalo da TV ja comecado: se as copias ainda cabem no que resta dele, vao agora. Antes se esperava o intervalo seguinte, e passar do tempo por uma linha
 // custava um quadro inteiro. O que passou sai do tempo do quadro seguinte: so se perde um quadro quando a media passa do que a TV da (a luta e o menu ja faziam assim).
 // O contador de linhas do Mega Drive vai de 224 a 234 e volta a 229 ate 255: 254 - v e sempre menos do que resta de verdade.
-static bool ainda_da(u16 fila) { const u16 v = GET_VCOUNTER; return !fita_on && vtimer != t_copia && v >= 224 && v < 252 && fila + ((faltam_copias + 8) << 4) <= mulu(254 - v, PARTE); }
+// No mapa-mundi (mapa_rola) tambem: ele se apresenta como fita, e ate a 1.0.7 um quadro atrasado por uma linha se perdia inteiro. La a imagem vai ate a linha 224, sem faixa preta: fica a folga
+// do preparo (o motor de som termina antes a leitura do cartucho, ate 14 linhas; sem ela, 3 copias em 2.240 entravam na imagem [CERTO: medido]).
+static bool ainda_da(u16 fila)
+{
+    const u16 v = GET_VCOUNTER, fim = fita_on ? 240 : 254;
+    return (!fita_on || mapa_rola) && vtimer != t_copia && v >= 224 && v < fim - 2 && fila + ((faltam_copias + 8) << 4) <= mulu(fim - v, PARTE);
+}
 u32 t_copia;                                // o quadro de TV da ultima copia: se vtimer ja e outro, este quadro do jogo passou da hora
 // Manda tudo o que esta na fila para o video, no intervalo da TV. Com 'le', le o controle tambem.
 static u16 manda_quadro(const bool le)
@@ -836,6 +842,14 @@ static u16 manda_quadro(const bool le)
     ini_copia = GET_VCOUNTER;
     // Avisado, o motor de som segue tocando do que ja tem guardado e nao usa o cartucho: nao e preciso parar o Z80 (o SGDK para)
     Z80_enableBusProtection();
+    if (mapa_rola)                          // mapa-mundi: ja dentro do intervalo da TV, direto (pela fila eram ~800 ciclos, e o voo perdia mais quadros [CERTO: medido em 8 comecos])
+    {
+        const u32 *const q = (const u32 *)rola_par[0];
+        SYS_disableInts(); *(vu16 *)0xC00004 = 0x8F02;
+        if (mapa_rola > 1) { *(vu32 *)0xC00004 = VDP_WRITE_VRAM_ADDR((u32)VDP_HSCROLL_TABLE); *(vu32 *)0xC00000 = q[0]; }
+        *(vu32 *)0xC00004 = VDP_WRITE_VSRAM_ADDR((u32)0); *(vu32 *)0xC00000 = q[1];
+        SYS_enableInts(); mapa_rola = 0;
+    }
     // Um quadro atrasado copia com a imagem na tela: um corte de linha no meio de uma ordem deixava o tamanho em zero (= 128 KB) e a copia apagava a memoria de video inteira.
     if (menu_aberto) { extern void menu_manda(void); menu_manda(); }
     {

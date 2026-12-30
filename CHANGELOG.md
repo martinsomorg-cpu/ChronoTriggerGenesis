@@ -2,6 +2,41 @@
 
 The version is in `jogo/src/versao.h`. The game shows it on the scene chooser (hold C while turning on) and on the error screen.
 
+## 1.0.8 (December 2026)
+
+**An attack could go on forever, and now it cannot.** A player sent us a video: in the forest, Lucca attacks, walks across the screen, comes back on the other side, and never stops. The battle was stuck, and the only way out was to start the game again. It was our mistake, and it had been there since the first version.
+
+- **What it was.** After an attack, the character walks back to their place, and the game looks for the way, square by square. That search was too slow on the Mega Drive, so we wrote a faster one by hand, with a shortcut: it stopped as soon as it found the place. When the place was exactly two squares away, the shortcut could leave a wrong square in the middle of the way. The character followed it and never arrived. It was rare, about one attack in a thousand, but it could happen to anyone who walks in an attack, enemies too.
+- **What changed.** The search now finishes its work before it answers, like the one of the original game.
+- **How we checked.** We made the same attack get stuck here, and with the fix it ends in less than three seconds. Then we compared our search with the real code of the SNES game in 12,000 different maps. Before, 331 ways were different, and 35 of them never ended. Now all of them are the same. Robots also fought in 74 scenes, with more than 5,000 attacks, and none got stuck.
+
+**You can choose the target of Cyclone.** Techs that hit an area, like Cyclone and Slash, always stayed on the first enemy. On the SNES, the directional buttons move them to another one. The same player told us about it. Now they move here too, in the same order as on the SNES.
+
+**The characters who are waiting also learn.** On the SNES, those who are not in the group of three get part of the experience of each battle: three quarters of it. Here they got nothing, and stayed at the level where you left them. We found this one while looking for other mistakes of the same kind. Now they get the same as on the SNES. If you have a saved game from an older version, you can keep playing it, and they start to learn from now on. The experience that they lost before does not come back.
+
+**The world map does not break in two when you walk.** While the map moved, the top of the picture was often one step ahead of the bottom. A viewer noticed it. Between 10% and 50% of the pictures were like that, depending on the map. Now it is none of them, on the eight maps and in flight. The map also skips fewer pictures than before, mainly when you fly.
+
+**A strip of the wrong ground in 12000 B.C.** When you closed the menu on that map, a strip of the ground could come back wrong. It does not any more.
+
+**The music of the world map comes back.** If you changed the group of three on the world map, the music stopped and stayed silent. Now it goes on.
+
+**The jungle of 65,000,000 B.C. looks better.** Two viewers pointed at the grass, and they were right. The shadows of the ground, almost flat on the SNES, were full of dots, and the edge of the sand had yellow squares. We looked at the ground piece by piece, together with what is around each piece, and chose the colors again.
+
+**People in the shadow and in the smoke have better colors.** In the shadow of the jungle, a green enemy turned brown. In a village full of smoke, the people were brown, and Crono had purple hair. They are closer to the SNES now, in twenty scenes.
+
+### The technical side of 1.0.8
+
+| What | Why it broke | How it was fixed | Where | Measured |
+| --- | --- | --- | --- | --- |
+| Attack that never ends | The way back (`18 19` in the attack script) uses the path search at `C1:4A71`. The original finishes the whole wave before it traces the way back. Our hand-written version stopped at the first hit, so at a distance of exactly two squares an unmarked square could enter the way | The start is marked when the wave ends, and only if the distance is more than one | `ferramentas/golpe_motor.py` (`f_C14A71_10`) | Against the SNES code, running in a 65816 simulator, in 12,000 maps: 331 different before, 0 now. 5,793 attacks played by robots: 0 stuck, the longest took 659 pictures |
+| Target of the area techs | In these target modes, the rule of the original reads the directional buttons at `7E:00EF`. Our battle never wrote there | The battle writes the buttons before it calls the rule | `src/batalha.c` (`escolhe_alvo`) | 54 techs of the seven characters beside the SNES, button by button: the same targets. The techs that two or three characters do together, in eleven groups, and the five that need a stone: the same targets too |
+| Experience of those who wait | The rule gives it only to those marked at `7E:29AF` (who has already joined). Nobody set the marks | Commands `D3` and `D0` set them, as in `C2:8C93`. They go to the battle and to the saved game. An older saved game gets them from the list of characters | `src/roteiro.c`, `src/regras.c`, `src/menu_tela.c`, `src/main.c` | The same battle on both: 38 points for the three, 28 for the others, and the same new levels. A game saved in 1.0.7 opens in 1.0.8, and the opposite too |
+| Map broken in two | The position was sent to the video chip as soon as it was ready, in the middle of the picture | It goes between two pictures, together with the characters. A picture that is one line late is not lost any more, if the copy still fits | `src/mundo.c`, `src/tela.c`, `src/rola.c` | 0 broken pictures. In eight starting points, 1,448 lost pictures in 17,280 before, and 1,099 now. Flying: 610 in 3,840 before, and 346 now |
+| Strip of wrong ground | Two rows used the same buffer before the first one was copied | The second one waits | `src/rola.c`, `src/mundo.c` | 44 of 48 times wrong before, 0 now |
+| Silent map | The screen that changes the group reads the song of the map at `7E:02AE`. Nobody wrote it | It is written when the menu opens on a map | `src/menu_tela.c` | On the map and inside a place, with the marks of the story on and off |
+| Jungle | Each SNES color became a fixed color in each palette. A soft shadow fell between two distant greens and became dots | A new tool tries other palettes and softer mixes for each tile, with its neighbors, and keeps the one that looks more like the SNES | `ferramentas/revisa.py`, `ferramentas/fino.py`, `ferramentas/converter.py` | Scenes 281, 282 and 339 beside the SNES. No new tiles, and walking is as fast as before |
+| Colors in shadow and light | Each person had only one of the four palettes, chosen for the normal light. Smoke that moves counted as if it covered the whole person all the time | In the shadow or in the light, a person can use another palette, when the error falls 30% or more. Moving smoke counts by its average. In scenes where the light is layer 1 or 2, it does not touch people of priority 3, who stand in front of it | `ferramentas/luz.py`, `ferramentas/converter.py`, `src/objetos.c` (`luz_ve`) | 264 pictures in 28 scenes, beside the SNES, and people placed in the light of the End of Time (84, 379 and 464) |
+
 ## 1.0.7 (December 2026)
 
 **The Reset button works.** If you pressed Reset in the middle of the game, it came back broken: the title in the wrong colors, the list of saved games scrambled. A player told us on Reddit, and it was true. It had been like this since the first version.

@@ -67,7 +67,7 @@ The scenes run the original scripts. `ferramentas\roteiros.py` translates each o
 
 ## Memory of the console
 
-The Genesis has 64 KB. The fixed part ends at the symbol `_bend` (in `out\symbol.txt`), which is `e0ff753c` in version 1.0.7. The rest is lent to the scenes, the menu and the Mode 7 parts, and at the fullest moment only about 20 bytes are left. So a few new variables in `src\` are fine, and a new table in memory is not: put it in the cartridge (`const`). When the memory runs out the game slows down or stops, with no message, so check `_bend` after any change in `src\`. The Mode 7 parts are the exception: the build stops if they no longer fit.
+The Genesis has 64 KB. The fixed part ends at the symbol `_bend` (in `out\symbol.txt`), which is `e0ff753d` in version 1.0.8. The rest is lent to the scenes, the menu and the Mode 7 parts, and at the fullest moment only about 20 bytes are left. So a few new variables in `src\` are fine, and a new table in memory is not: put it in the cartridge (`const`). When the memory runs out the game slows down or stops, with no message, so check `_bend` after any change in `src\`. The Mode 7 parts are the exception: the build stops if they no longer fit.
 
 The program stack is another 2,560 bytes, and in the fullest scenes it comes within about 160 bytes of its end. If it goes past, the game breaks later and somewhere else. After a change in code that runs on every picture, check it with `testes\juiz_pilha.py`.
 

@@ -12,14 +12,14 @@ def dist_gente(rgb5):
 
 
 def mapa(z):
-    """None, ou (blocos alt x larg com 1 onde ha luz, cor media da luz em RGB de 5 bits, conta do cabecalho)."""
+    """None, ou (blocos alt x larg com 1 onde ha luz, cor media da luz em RGB de 5 bits, conta do cabecalho, parte da pessoa que ela cobre)."""
     telas, conta = z.cabecalho[4], z.cabecalho[5]
     if len(z.camada) <= 2 or not (telas & 4 and conta & 4):
         k = next((k for k in (1, 0) if conta >> k & 1 and telas >> k & 1 and telas >> 4 & 8), None)      # vidro ou raio na camada 1 ou 2, somado com a gente (os tubos da 451): so onde ele passa na frente dela
         if k is None: return None
         x, p = z.pixels(k); H, W = z.prop.shape[0] * 16, z.prop.shape[1] * 16; x, p = [np.tile(m, (-(-H // m.shape[0]), -(-W // m.shape[1])))[:H, :W] for m in (x, p)]; on = (x > 0) & (p > 0)
         b = (on.reshape(H // 16, 16, W // 16, 16).mean((1, 3)) >= .5).astype(np.uint8); d = on & (np.repeat(np.repeat(b, 16, 0), 16, 1) > 0)
-        return (b, z.cor[x[d]].astype(float).mean(0), conta) if b.any() else None
+        return (b, z.cor[x[d]].astype(float).mean(0), conta, d.sum() / 256 / b.sum()) if b.any() else None
     h, w = z.prop.shape[0] * 16, z.prop.shape[1] * 16
     px = z.pixels(2)[0]
     px = np.tile(px, (-(-h // px.shape[0]), -(-w // px.shape[1])))[:h, :w]
@@ -35,14 +35,20 @@ def mapa(z):
     if not presa and solta != (1, 0, 0) and blocos.mean() < .95:          # nuvem que anda ou desenho preso a tela: o lugar no mapa nao diz onde ela esta. Vale o que a gente tem em cima na maior parte do tempo
         if on.mean() < .5: return None                      # 176, 446, 447 e 367 a 375: a gente saia escura para sempre onde a nuvem estava na entrada
         blocos[:] = 1
-    return blocos, cor, conta
+        if solta[1] or solta[2]: conta = (conta, float(on.mean()))      # faixas que passam sem parar (a fumaca da 292): cada ponto da pessoa fica coberto so essa parte do tempo; vale a media, e nao ela inteira coberta para sempre
+    return blocos, cor, conta, on[np.repeat(np.repeat(blocos, 16, 0), 16, 1) > 0].mean()
+
+
+def atras(z):
+    """1 se a luz e a camada 1 ou 2 (o ramo de cima de mapa()): ela passa por tras de quem tem prioridade 3, que entao nao clareia. O jogo le no bit 15 do numero da cena (objetos.c, luz_ve)."""
+    return int(len(z.camada) <= 2 or not (z.cabecalho[4] & 4 and z.cabecalho[5] & 4))
 
 
 def clareia(rgb5, s, conta):
-    c = np.asarray(rgb5, float)
+    c = np.asarray(rgb5, float); conta, parte = conta if isinstance(conta, tuple) else (conta, 1)
     m = c - s if conta & 128 else c + s
     if conta & 64: m = m / 2
-    return np.clip(m, 0, 31)
+    return np.clip(m, 0, 31) * parte + c * (1 - parte)
 
 
 def lista(cor_snes, cores, md_pal, s, conta, pintada):

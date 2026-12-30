@@ -372,6 +372,7 @@ static void janela(bool tudo)
         else if (dy > 1) { if (dy > 4) { falta_refazer = DOIS ? 8 : 4; jan_y[p] = vy; } else { jan_y[p] = (jan_y[p] + 1) & 63; poe_linha(p, jan_y[p] + 15); } }
         if (NEVOA && era != (u16)(jan_x[0] ^ jan_y[0] << 8)) { if (falta_refazer == 8) { jan_x[1] = jan_x[0]; jan_y[1] = jan_y[0]; } break; }      // a nevoa da coluna nova vai no quadro seguinte
     }
+    if (tudo) { sujas = suja_a = 0; return; }       // acabou de desenhar tudo, com as celulas trocadas: na volta do menu, a primeira linha suja e a do quadro seguinte usavam o mesmo rascunho, e uma faixa de 12000 a.C. saia errada [CERTO: medido em 30/12/2026]
     if (sujas && !dy_andou && I->passo != 12)
     {
         const u16 b = sujas & -sujas; for (i = 0; !(b >> i & 1); i++); sujas ^= b; i = (jan_y[0] + ((i - jan_y[0]) & 15)) & 63; poe_linha(0, i); if (DOIS) suja_a |= b;
@@ -1029,20 +1030,22 @@ static u8 desenha_tudo(void)
 
 // ------------------------------------------------------------------ rolagem
 static bool rola_tudo;      // a tela foi refeita: manda a onda de novo
-static void rola(void)
+#define LADO(p, x) (R[p] = (x), lado = TRUE)
+#define ALTO_(p, x) (R[p] = (x))
+static inline __attribute__((always_inline)) bool rola_(s16 *const R)       // a rolagem deste quadro, em R; TRUE = a de lado tambem (na rolagem por linha ela vai na tabela)
 {
-    const s16 xb = -(s16)VX_(0); const bool c3 = I->n_c3 != 0;
+    const s16 xb = -(s16)VX_(0); const bool c3 = I->n_c3 != 0; bool lado = FALSE;
     if (mr_ef.ruido)                        // C2:7A56: chuvisco de televisao: cada linha num lugar qualquer
     {
         s16 *d = V->rolagem; u16 i, k = mr_ef.ruido_em; for (i = 224; i; i--, k++) { const u16 v = mulu(k & 255, 0x9E37) ^ mulu(k & 255, 0x35); *d++ = v; *d++ = v; }
         if (!chuvisco) { chuvisco = 1; VDP_setScrollingMode(HSCROLL_LINE, VSCROLL_PLANE); }
-        DMA_queueDma(DMA_VRAM, V->rolagem, VDP_HSCROLL_TABLE, 448, 2); VDP_setVerticalScroll(BG_B, VY_(0) + 1); return;
+        DMA_queueDma(DMA_VRAM, V->rolagem, VDP_HSCROLL_TABLE, 448, 2); ALTO_(3, VY_(0) + 1); return lado;
     }
     if (chuvisco) { chuvisco = 0; if (NEVOA) memset(V->rolagem, 0, 1024); VDP_setScrollingMode(HSCROLL_PLANE, VSCROLL_PLANE); }
-    if (rec_on == 4) { VDP_setHorizontalScroll(BG_B, xb); VDP_setHorizontalScroll(BG_A, xb); VDP_setVerticalScroll(BG_B, VY_(0) + 1); VDP_setVerticalScroll(BG_A, VY_(0) + 1); return; }
-    if (rec_on == 3) { u16 i; s16 *d = V->rolagem; const u8 *b = V->meio[0]; for (i = 224; i; i--) { const u8 e = *b++; *d++ = e == 255 ? 256 : e; *d++ = xb; } rola_tudo = TRUE; DMA_queueDma(DMA_VRAM, V->rolagem, VDP_HSCROLL_TABLE, 448, 2); VDP_setVerticalScroll(BG_B, VY_(0) + 1); VDP_setVerticalScroll(BG_A, 0); return; }
-    if (rec_on) { if (mr_qual == 2) { static u32 era_v; u32 *d = (u32 *)V->rolagem; const u32 v = (u32)rec_x << 16 | (u16)xb; u16 i; if (v != era_v || !rola_tudo) { era_v = v; for (i = 224; i; i--) *d++ = v; rola_tudo = TRUE; DMA_queueDma(DMA_VRAM, V->rolagem, VDP_HSCROLL_TABLE, 448, 2); } } else { VDP_setHorizontalScroll(BG_B, xb); VDP_setHorizontalScroll(BG_A, rec_x); } (void)0; VDP_setVerticalScroll(BG_B, VY_(0) + 1); VDP_setVerticalScroll(BG_A, mr_qual == 7 && V->malha ? rec_y : 0); return; }
-    if (NEVOA) { VDP_setHorizontalScroll(BG_B, xb); VDP_setHorizontalScroll(BG_A, xb); VDP_setVerticalScroll(BG_B, VY_(0) + 1); VDP_setVerticalScroll(BG_A, VY_(0) + 1); if (c3_posta) { if (V->nev_vez & 0x80 || TEMPO_ < 178) { V->nev_vez &= 0x7F; nevoa_anda(); } else V->nev_vez |= 0x80; } return; }      // quadro cheio: a fila da nevoa fica para o seguinte
+    if (rec_on == 4) { LADO(1, xb); LADO(0, xb); ALTO_(3, VY_(0) + 1); ALTO_(2, VY_(0) + 1); return lado; }
+    if (rec_on == 3) { u16 i; s16 *d = V->rolagem; const u8 *b = V->meio[0]; for (i = 224; i; i--) { const u8 e = *b++; *d++ = e == 255 ? 256 : e; *d++ = xb; } rola_tudo = TRUE; DMA_queueDma(DMA_VRAM, V->rolagem, VDP_HSCROLL_TABLE, 448, 2); ALTO_(3, VY_(0) + 1); ALTO_(2, 0); return lado; }
+    if (rec_on) { if (mr_qual == 2) { static u32 era_v; u32 *d = (u32 *)V->rolagem; const u32 v = (u32)rec_x << 16 | (u16)xb; u16 i; if (v != era_v || !rola_tudo) { era_v = v; for (i = 224; i; i--) *d++ = v; rola_tudo = TRUE; DMA_queueDma(DMA_VRAM, V->rolagem, VDP_HSCROLL_TABLE, 448, 2); } } else { LADO(1, xb); LADO(0, rec_x); } (void)0; ALTO_(3, VY_(0) + 1); ALTO_(2, mr_qual == 7 && V->malha ? rec_y : 0); return lado; }
+    if (NEVOA) { LADO(1, xb); LADO(0, xb); ALTO_(3, VY_(0) + 1); ALTO_(2, VY_(0) + 1); if (c3_posta) { if (V->nev_vez & 0x80 || TEMPO_ < 178) { V->nev_vez &= 0x7F; nevoa_anda(); } else V->nev_vez |= 0x80; } return lado; }      // quadro cheio: a fila da nevoa fica para o seguinte
     if (mr_qual == 2)
     {
         u16 i, k = V->onda; s16 *d = V->rolagem; const s16 xa = -(s16)W_(0x24); static u32 era_x; static u16 era_k; const u16 kk = k;
@@ -1051,10 +1054,12 @@ static void rola(void)
         { u32 *q = (u32 *)d; const u32 par = (u32)xa << 16 | (u16)xb; for (i = 28; i; i--, k += 4) { const u32 im = (u32)(xa - ((s16)seno[k >> 2 & 255] << 1)) << 16 | (u16)xb; *q++ = par; *q++ = im; *q++ = par; *q++ = im; *q++ = par; *q++ = im; *q++ = par; *q++ = im; } }      // C2:7759: a poeira do futuro treme nas linhas impares
         DMA_queueDma(DMA_VRAM, V->rolagem, VDP_HSCROLL_TABLE, 448, 2);
     }
-    else { VDP_setHorizontalScroll(BG_B, xb); VDP_setHorizontalScroll(BG_A, c3 ? -(s16)W_(0x24) : I->passo == 12 ? -(s16)VX_(1) : 0); }
+    else { LADO(1, xb); LADO(0, c3 ? -(s16)W_(0x24) : I->passo == 12 ? -(s16)VX_(1) : 0); }
 altura:
-    VDP_setVerticalScroll(BG_B, VY_(0) + 1); VDP_setVerticalScroll(BG_A, c3 ? W_(0x2A) + 1 : I->passo == 12 ? VY_(1) + 1 + (mr_ef.onda == 3 ? (s16)(sinFix16((mr_ef.onda_f + 1792) & 1023) * 3 / 64) : 0) : 0);        // C6:E5C5: a terra balanca ate 3 linhas; no SNES a onda corre pela tela, aqui balanca inteira
+    ALTO_(3, VY_(0) + 1); ALTO_(2, c3 ? W_(0x2A) + 1 : I->passo == 12 ? VY_(1) + 1 + (mr_ef.onda == 3 ? (s16)(sinFix16((mr_ef.onda_f + 1792) & 1023) * 3 / 64) : 0) : 0);        // C6:E5C5: a terra balanca ate 3 linhas; no SNES a onda corre pela tela, aqui balanca inteira
+    return lado;
 }
+static void rola(void) { mapa_rola = 0; mapa_rola = rola_(rola_par[0]) ? 2 : 1; }      // no intervalo da TV, junto com os sprites: ate a 1.0.7 ia na hora, e a imagem se partia ao andar (de 10 a 50% dos quadros) [CERTO: medido em 30/12/2026, relato da comunidade]
 
 // ------------------------------------------------------------------ o que o motor pede
 void mundo_nome(u8 n) { memset(V->letreiro, 0, sizeof(V->letreiro)); solta.t = n && n < 112 ? mundo_nomes_txt + mundo_nome_de[n] : NULL; solta.volta = NULL; solta.x = 0; obra = 0; if (!n) DMA_queueDma(DMA_VRAM, V->letreiro, T_NOME << 5, NOME_T * 2 * 16, 2); }

@@ -556,5 +556,5 @@ def acaba(d):
     r = duas_paletas(d); f |= set(range(g, len(d.tiles))); e = escuro(d, f)
     for _, i, y in e: troca(d, i, y.astype(d.tiles.dtype))
     print("  duas paletas na celula", {k: len(v) for k, v in r.items()}, "| enfeites", {k: len(v) for k, v in q.items()}, "| escuro com cor", len(f), "| trama no escuro", len(e), "desenhos, ganho", round(sum(f[0] for f in e)))
-    acende(d); mancha(d); import tons; tons.tons(d); tons.chao(d); mau = do_facho(d); assert not mau, ("o cenario usa a cor do facho", mau)
+    acende(d); mancha(d); import tons, revisa; tons.tons(d); tons.chao(d); revisa.revisa(d); mau = do_facho(d); assert not mau, ("o cenario usa a cor do facho", mau)
     return r, e

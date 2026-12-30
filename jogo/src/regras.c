@@ -133,7 +133,7 @@ LUTA void regras_prepara(u16 bits)          // o que o mapa entrega para a luta 
     for (i = 0; i < 9; i++) SX(0x2980, i) = 0x80;
     for (i = 0; i < 3; i++) if (quem_luta[i].obj != NADA) SX(0x2980, i) = quem_luta[i].id;
     S(0x2989) = bits; S(0x2990) = modo_espera ? config[0] & 0xBF : config[0] | 0x40; S(0x2991) = config[1]; S(0x2992) = config[2];      // o que o jogador escolheu no Config: velocidade da luta, das mensagens, barra; o bit 6 e o modo Active
-    S(0x29AD) = sorte_i; S(0x29AC) = luta_pede[0];
+    S(0x29AD) = sorte_i; S(0x29AC) = luta_pede[0]; S(0x29AF) = ENTROU;
     for (i = 0; i < 8; i++)
     {
         const Quem *q = &quem_luta[3 + i]; const u8 k = 12 * i;
@@ -269,7 +269,7 @@ PONTE LUTA void luta_demo(void)             // FD:B2DE a B33E
     novo(); x = 0xB99C - 0xA800 + 2 * S(0x29AC); x = (r_rfd[x] | r_rfd[x + 1] << 8) - 0xA800;
     for (y = 0, i = 7; i--; y += 0x50, x += 8) { SX(0x260B, y) = SX(0x260E, y) = 0x23; SX(0x260C, y) = 0x80; for (k = 0; k < 8; k++) SX(0x2603, y + k) = r_rfd[x + k]; }
 }
-void batalha_novo_jogo(void) { const u8 a = banco5(1); novo(); banco5(a); sorte_i = 0; }     // C2: a ficha de um jogo novo e a CC:0000 inteira
+void batalha_novo_jogo(void) { const u8 a = banco5(1); u8 k; novo(); for (k = 0; k < 7; k++) refaz_ficha(k); banco5(a); sorte_i = 0; }     // C2: a ficha de um jogo novo e a CC:0000 inteira
 void ficha_de(u8 k, Status *f)              // para o menu do jogo
 {
     f->hp = ficha16(k, F_HP); f->mp = ficha16(k, F_MP); f->hpm = ficha16(k, F_HPT); f->mpm = ficha16(k, F_MPM); f->nv = FICHA(k, F_NIVEL);
@@ -295,5 +295,5 @@ LUTA void regras_guarda(void)               // a luta acabou: ouro, sorte_i e as
 {
     MEMORIA; u8 i;
     ouro = S(0x2C53) | (u32)S(0x2C54) << 8 | (u32)S(0x2C55) << 16; sorte_i = S(0x29AD);
-    for (i = 0; i < 3; i++) if (quem_luta[i].obj != NADA) refaz_ficha(quem_luta[i].id);
+    for (i = 0; i < 7; i++) if (ENTROU << i & 0x80 || i == quem_luta[0].id || i == quem_luta[1].id || i == quem_luta[2].id) refaz_ficha(i);
 }

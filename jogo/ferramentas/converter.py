@@ -7,7 +7,7 @@ from collections import Counter
 import numpy as np
 from PIL import Image
 from rom import dicionario, CENAS, Cena, Personagem, ROM, Roteiro, baus_bloco, baus_rom, fala, nomes_herois, portas, rgb5, saidas, tiles, u16, copias, copias_vivas, telas_do_roteiro
-from cores import CLARO, MD, SOMBRA, distancias, escolhe, palavra, reparte
+from cores import CLARO, LAB_MD, MD, SOMBRA, distancias, escolhe, lab, palavra, reparte
 from fichas import Ficha, Banco as fichas_banco
 import aperta, portal
 import bisect
@@ -486,6 +486,7 @@ def mede_gente(ps):
 
 
 
+TROCA_LUZ = .7                                              # quem entra na luz ou na sombra so muda de linha de cores se o erro medio cair 30% ou mais
 def com_desenho(p, D, pals, h, pal):
     """A paleta escolhida pela cor media pode apagar o desenho: o cogumelo da floresta (inimigo 5E) ficava com 3 cores e sem sombra. Se ela perde quase metade do contraste entre pontos vizinhos,
     vale a que guarda o desenho, desde que tenha mais cores e perca bem menos (cinco casos no jogo; vistos ao lado do SNES em 28/12/2026)."""
@@ -507,7 +508,7 @@ def com_desenho(p, D, pals, h, pal):
 
 def arquivo_grupo(nums):
     """Onde fica guardada a conversao do grupo: o nome muda quando muda algo que ela usa."""
-    fonte = b"".join((RAIZ / "ferramentas" / f).read_bytes() for f in ("cena_grande.py", "remendos.py", "refina.py", "reaviva.py", "fita.py", "cores.py", "perda.py", "aperta.py", "lugares.py", "relevo.py"))
+    fonte = b"".join((RAIZ / "ferramentas" / f).read_bytes() for f in ("cena_grande.py", "remendos.py", "refina.py", "reaviva.py", "fita.py", "cores.py", "perda.py", "aperta.py", "lugares.py", "relevo.py")); import revisa; fonte += (RAIZ / "ferramentas/revisa.py").read_bytes() if revisa.CENAS & set(nums) else b""
     ps = pessoas(nums)
     return RAIZ / ("out/grupo_" + "_".join(map(str, nums)) + "_" + hashlib.md5(fonte + (repr((sorted(ps.items()), [copias(n) for n in nums], sorted(CORES_CENA.items()))) + (repr([baus_bloco(n) for n in nums]) if any(baus_bloco(n) for n in nums) else "") + (repr([portas(n) for n in nums]) if any(portas(n) for n in nums) else "")).encode()).hexdigest()[:8] + ".pkl")
 
@@ -1130,6 +1131,7 @@ def casa_tabelas(d):
 
 
 FILEIRA = float(os.environ.get("FILEIRA", 60))                                                # linhas de TV (de 262) que a fileira nova pode custar, na media da cena; os 10% piores, ate 1,6 vez isto
+FILEIRA_DE = {281: 50.}                                    # a selva (281, 282 e 339): a revisa.py troca desenhos prontos por receitas, e com o limite de todas correr ficava mais pesado que antes
 PRONTAS, FILEIRAS = [], [float(v) for v in os.environ.get("FILEIRAS", "").split()]          # medida: quantos prontos com outros limites
 def prontas(d, FILEIRA=FILEIRA):
     """Montar um desenho da receita custa de 2,6 a 7,5 linhas de TV (coze.s), e uma cena cheia de desenhos unicos (a Feira) nao tem essa sobra. Os que mais pesam nas fileiras que entram,
@@ -1282,7 +1284,13 @@ def cena_completa(nome, numero, cena, cam, estados, n_tiles, so_herois=False, co
             tabelas_cor[cores] = f"cores_{len(tabelas_cor)}"
             antes_c = bancos.atual; bancos.atual = 0; vetor("u8", tabelas_cor[cores], cores); bancos.atual = antes_c      # na parte fixa: serve a cenas de bancos diferentes
         if luz_m is not None and cores_de and not ((tipo, n) == (1, 150) or so_herois and tipo):     # parte 13: as cores dele na luz (luz.py)
-            luz_linhas[len(linhas)] = luz.lista(p.cor[:16], cores, cores_de[pal], luz_m[1], luz_m[2], (tipo, n) == (0, 0) and pre == 0x20)
+            b = pal                                         # a linha de cores que serve de dia pode nao ter a cor dele na sombra: a bola verde da 339 ficava marrom debaixo das arvores
+            if tipo and not no_portal and (tipo, n) not in grupo_de and luz_m[3] >= .85:      # raio que so pega parte do corpo (o rei da 200, 70%): fica a de sempre
+                dl, hh = luz.dist_gente(luz.clareia(np.asarray(p.cor[:13]), luz_m[1], luz_m[2])), mede_gente({(tipo, n): 1})[1][0]; quer = lab(luz.clareia(np.asarray(p.cor[:13]), luz_m[1], luz_m[2]) / 31); peso_ = hh / max(1e-9, hh.sum())
+                tom_ = lambda k: float(((peso_ @ (LAB_MD[np.array(cores_de[k])[dl[:, cores_de[k]].argmin(1)]] - quer)) ** 2).sum()); erra = lambda k: hh @ dl[:, cores_de[k]].min(1) + 2 * hh.sum() * tom_(k); b = min((k for k in range(4) if len(cores_de[k])), key=erra)
+                if erra(b) < TROCA_LUZ * erra(pal): print("  outra linha de cores na luz ou na sombra: cena", numero, "pessoa", (tipo, n), pal, "->", b, "erro %.1f -> %.1f, tom %.1f -> %.1f, coberto %.2f" % (erra(pal), erra(b), tom_(pal), tom_(b), luz_m[3]))
+                else: b = pal
+            luz_linhas[len(linhas)] = list(luz.lista(p.cor[:16], cores, cores_de[b], luz_m[1], luz_m[2], (tipo, n) == (0, 0) and pre == 0x20)) + [16 | b << 2 if b != pal else 0]      # o 17o byte: a linha de cores (objetos.c, luz_ve)
         linhas.append(f"{{&{f},{tabelas_cor[cores]},{pal | grupo_de.get((tipo, n), 0) << 2 | pre}" + (",1" if no_portal else "") + "}")
     textos, funcs = [encurta(codificar(fala(tab & 0x3FFFFF, k))) for tab, k in usadas], funcoes_magras(t.funcoes); com_luz = luz_m is not None and bool(luz_m[0].any())
     tam3 = sum(map(len, textos)) + 8 * len(textos) + len(t.codigo) + 2 * len(funcs) + (cena.prop.size if rola == "0" else 0) + (luz_m[0].size // 8 + 24 * len(linhas) if com_luz else 0) + 2048 
@@ -1302,7 +1310,7 @@ def cena_completa(nome, numero, cena, cam, estados, n_tiles, so_herois=False, co
         vetor_unico("u8", f"colisao_{nome}", qual.reshape(-1)); vetor_unico("u8", f"coltab_{nome}", chao.reshape(-1))       # o numero do chao em cada bloco e a lista dos 3 bytes
     else: col_est, colisao = 0, f"(const u8 *)indice_{nome},{chao_de}"               # com rolagem o chao vem dentro do bloco (em_blocos)
     if luz_linhas and com_luz:                              # parte 13: mapa da luz e tabelas claras, num banco da cena que a luta nao troca (vaga 1)
-        tam = luz_m[0].size // 8 + 16 * len(set(map(tuple, luz_linhas.values()))) + 4 * len(linhas) + 64
+        tam = luz_m[0].size // 8 + 18 * len(set(map(tuple, luz_linhas.values()))) + 4 * len(linhas) + 64
         # o 13 (efeitos das tecnicas) fica na vaga 1 tambem na luta
         bl = [b for b in sorted(bancos.cena) if b and ((b % 4 != 1 or b == BANCO_EF) and tam <= bancos.espaco(b))]
         if not bl:                                          # nenhum dos bancos da cena serve: outro, em vaga livre que nao seja a 1
@@ -1322,7 +1330,7 @@ def cena_completa(nome, numero, cena, cam, estados, n_tiles, so_herois=False, co
                     vetor_unico("u8", feitas_l[tuple(L)], L)
             poe(f"const u8 *const luzs_{nome}[] BANCO({bancos.atual})={{" + ",".join(feitas_l[tuple(luz_linhas[i])] if i in luz_linhas else "0" for i in range(len(linhas))) + "};", 4 * len(linhas) + 2)
             bancos.atual = antes
-            LUZES.append(f"{{{numero},luzm_{nome},luzs_{nome}}}"); cab.append(f"extern const u8 luzm_{nome}[];\nextern const u8 *const luzs_{nome}[];")
+            LUZES.append(f"{{{numero | luz.atras(cena) << 15},luzm_{nome},luzs_{nome}}}"); cab.append(f"extern const u8 luzm_{nome}[];\nextern const u8 *const luzs_{nome}[];")
             print(nome, "luz", int(luz_m[0].sum()), "blocos, cor", luz_m[1].round(1), "tabelas", len(feitas_l), "banco", bl[0])
         else:
             print(nome, "luz: sem banco fora da vaga 1", {b: bancos.uso[b] for b in bancos.cena})
@@ -1341,7 +1349,7 @@ cena_completa("quarto", 2, quarto, (256, 16), {(19, 18, 27, 28, 19, 2): 0, (51, 
 cena_completa("cozinha", 1, casa, (0, 0), {}, n2)
 
 for d in feitas:
-    em_blocos(d); n_t = casa_tabelas(d); TABELAS[0] += n_t[0]; TABELAS[1] += n_t[1]; d.prontos, d.quatro, d.pares = prontas(d); PRONTAS.append((len(d.prontos), len(d.quatro), len(d.pares), sum(i in d.junto for i in d.rom_ordem)) + tuple(prontas(d, v)[:0] or tuple(map(len, prontas(d, v))) for v in FILEIRAS))
+    em_blocos(d); n_t = casa_tabelas(d); TABELAS[0] += n_t[0]; TABELAS[1] += n_t[1]; d.prontos, d.quatro, d.pares = prontas(d, FILEIRA_DE.get(d.cs[0].n, FILEIRA)); PRONTAS.append((len(d.prontos), len(d.quatro), len(d.pares), sum(i in d.junto for i in d.rom_ordem)) + tuple(prontas(d, v)[:0] or tuple(map(len, prontas(d, v))) for v in FILEIRAS))
 junta_fontes(feitas)
 for d in feitas:
     g = "_".join(str(c.n) for c in d.cs)

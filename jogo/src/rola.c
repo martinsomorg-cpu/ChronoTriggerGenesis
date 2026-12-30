@@ -791,9 +791,10 @@ void rola_cores(void)                       // a paleta da cena acabou de ser po
     for (k = 0; k < q->n_vivas; k++) if (viva_est[k]) for (c = q->vivas[k].cores + mulu(viva_est[k], q->vivas[k].n & 63), i = 0; i < (q->vivas[k].n & 63); i++) paleta[q->vivas[k].vagas[i]] = *c++;
 }
 
+s16 rola_par[2][4]; u8 rola_vez, mapa_rola; // a rolagem que vai na fila {A, B: para o lado; A, B: para baixo}; o mapa-mundi (mundo.c) usa o mesmo lugar e pede por mapa_rola (1 = para baixo, 2 = as duas), que manda_quadro (tela.c) atende
 static void poe_rolagem(void)               // a copia do quadro passado pode ainda nao ter ido (tela.c): cada pedido le o seu lugar
 {
-    static s16 v[2][4]; static u8 vez; s16 *const q = v[vez ^= 1];
+    s16 *const q = rola_par[rola_vez ^= 1];
     memcpy(q, rolagem, 8); poe_copia(q, VDP_HSCROLL_TABLE, 2); DMA_queueDma(DMA_VSRAM, q + 2, 0, 2, 2);
 }
 void rola_quadro(void)                      // uma vez por quadro, depois de mover todo mundo

@@ -400,6 +400,7 @@ static u8 comando(Objeto *o)
             for (n = 0; n < 6; n++) if (reserva[n] == a[0]) reserva[n] = NADA;      // sai da reserva
             if (vaga(a[0]) == NADA) for (n = 0; n < 3; n++) if (grupo[n] == NADA) { grupo[n] = a[0]; break; }
             if (vaga(a[0]) == NADA) { for (n = 5; n; n--) reserva[n] = reserva[n - 1]; reserva[0] = grupo[2]; grupo[2] = a[0]; }     // cheio: o terceiro vai para a frente da reserva
+            else ENTROU |= 0x80 >> a[0];                    // C2:8C99
             CEDE(2);
         case 0xD4: n = vaga(a[0]); if (n != NADA) sai_do_grupo(n); CEDE(2);
         case 0x20: LOCAL(a[0]) = grupo[0]; SEGUE(2);
@@ -443,7 +444,7 @@ static u8 comando(Objeto *o)
         case 0xD0:                                          // mais um na reserva, se ainda nao estiver em lugar nenhum (C2:8CE5)
             n = vaga(a[0]) != NADA;
             for (w = 0; w < 6; w++) if (reserva[w] == a[0]) n = TRUE;
-            if (!n) for (w = 0; w < 6; w++) if (reserva[w] == NADA) { reserva[w] = a[0]; break; }
+            if (!n) for (w = 0; w < 6; w++) if (reserva[w] == NADA) { reserva[w] = a[0]; ENTROU |= 0x80 >> a[0]; break; }
             CEDE(2);
         case 0xD5: equipa(a[0], a[1]); CEDE(3);
         case 0xD6: if ((n = vaga(a[0])) != NADA) { if (GRUPO(n) != NADA) OBJP(GRUPO(n))->tipo = T_FIXO; grupo[n] = NADA; if (!n) lider = NADA; else seguidor[n - 1] = NADA; SEGUE(2); } CEDE(2);      // sai do desenho do grupo, sem subir ninguem (C0:3A07)

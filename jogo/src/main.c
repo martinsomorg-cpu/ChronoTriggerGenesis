@@ -138,7 +138,7 @@ static void comeca_historia(void)
     ouro = 400;                             // como no original (medido)
     jogo_inicio = vtimer;
     mem[0x54] = 0x80; mem[0x1CE] = 1; mem[0x1DF] = 0x80;
-    memset(grupo, NADA, 3); grupo[0] = 0; memset(reserva, NADA, 6);    // so o Crono e sem itens, como no SNES (fim_nome.sta) [CERTO]
+    memset(grupo, NADA, 3); grupo[0] = 0; memset(reserva, NADA, 6); ENTROU = 0x80;    // so o Crono e sem itens, como no SNES (fim_nome.sta) [CERTO]
     if (mais) { mem[0x1CF] = 0x10; mem[0x1E0] = golpes; }
     else { memset(item_num, 0, 256); memset(item_qtd, 0, 256); batalha_novo_jogo(); }     // o que a cena 0 (roteiro 23) grava no novo jogo: 65 07 54, 4B 7F01CD 0100, 4A 7F01DF 80 [CERTO]
     recomecar = 0; saindo = 0; ja_jogou = FALSE;

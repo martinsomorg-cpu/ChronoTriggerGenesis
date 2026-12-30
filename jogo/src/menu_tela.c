@@ -1936,6 +1936,7 @@ static u8 jan2_ok; static void entra(u8 pedido, u16 x, u8 px, u8 py, u8 lado, u8
     for (i = 0; i < 3; i++) if (grupo[i] != NADA) *(FIM_(0x2980) - i) = grupo[i];
     for (i = 0; i < 6; i++) if (reserva[i] != NADA) *(FIM_(0x2983) - i) = reserva[i];
     M8(0x2C53) = ouro; M8(0x2C54) = ouro >> 8; M8(0x2C55) = ouro >> 16; M8(0x29AD) = semente;
+    if (E_MUNDO(cena_atual)) M8(0x2AE) = musica_tocando();                // no mapa a musica que a tela de troca devolve vem daqui (C2:CB96)
     for (k = 0; k < 8; k++) for (i = 0; i < 6; i++) { const u8 c = i < 5 ? nome_heroi[k][i] : 255; { u8 j; for (j = i; j < 5 && nome_heroi[k][j] == 255; j++); *(FIM_(0x2C23) - 6 * k - i) = j >= 5 ? 0 : c == 255 ? 0xEF : c + 0xA0; } }
     t = (vtimer - jogo_inicio); { const u32 s_ = t / 60; const u16 m = s_ / 60, h = m / 60; u8 *r = FIM_(0x400); r[0] = t % 60; r[-1] = s_ % 60; r[-2] = m % 60 % 10; r[-3] = m % 60 / 10; r[-4] = h % 10; r[-5] = h / 10 % 10; }
     for (i = 0; i < 8; i++) *(FIM_(0x408) - i) = botoes_arq[i];
@@ -1975,7 +1976,8 @@ static void sai(void)                       // e volta para o jogo
     for (i = 0; i < 32; i++) config[i] = *(FIM_(0x2990) - i);
     modo_espera = !(config[0] & 0x40);
     for (i = 0; i < 9; i++) grupo_arq[i] = *(FIM_(0x2980) - i) | 0x80;
-    for (i = 0; i < 9; i++) if (grupo_arq[i] == 0xFF) grupo_arq[i] = 0x80;
+    k = !(ENTROU & 0x80);                                               // arquivo salvo ate a 1.0.7: sem a marca de quem ja entrou; vale quem esta na lista
+    for (i = 0; i < 9; i++) { if (grupo_arq[i] == 0xFF) grupo_arq[i] = 0x80; if (k) ENTROU |= 0x80 >> (grupo_arq[i] & 7); }
     for (i = 0; i < 3; i++) { const u8 g = *(FIM_(0x2980) - i); grupo[i] = g & 0x80 ? NADA : g; }
     for (i = 0; i < 6; i++) { const u8 g = *(FIM_(0x2983) - i); reserva[i] = g & 0x80 ? NADA : g; }
     ouro = M8(0x2C53) | (u32)M8(0x2C54) << 8 | (u32)M8(0x2C55) << 16; semente = M8(0x29AD);

@@ -731,7 +731,9 @@ static LUTA void manda_acao(void)           // C1:161A
 static LUTA void escolhe_alvo(void)         // C1:1540
 {
     MEMORIA; u8 k;
-    alvos();
+    // nas tecnicas de area (Cyclone, Slash...) quem troca o alvo e a propria regra (C1:2174 a 2309), pelo direcional em 7E:00EF, na ordem do SNES
+    S(0xEF) = (novo_dir & BUTTON_UP ? 8 : 0) | (novo_dir & BUTTON_DOWN ? 4 : 0) | (novo_dir & BUTTON_LEFT ? 2 : 0) | (novo_dir & BUTTON_RIGHT ? 1 : 0);
+    alvos(); S(0xEF) = 0;
     if (S(0x9613) & 0x80 || novo & P_VOLTA)
     {
         if (!(S(0x9613) & 0x80)) efeito(0);
