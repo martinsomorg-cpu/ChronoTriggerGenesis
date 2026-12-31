@@ -1,6 +1,6 @@
 """What GitHub checks at each change, with no ROM: every Python file compiles, the links between the documents work and no game data came in.
 Run it from the project folder: python check_repo.py"""
-import ast, re, subprocess, sys
+import ast, os, re, subprocess, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -28,6 +28,7 @@ def main():
     if not files or "--all" in sys.argv: files = [p.relative_to(ROOT) for p in ROOT.rglob("*") if p.is_file() and not {".git", "__pycache__", "out", "downloads", "SGDK-2.11", "blastem", "emulador-teste", "dados_privados"} & set(p.parts)]      # without git: every file of the folder
     own = {p.stem for p in ROOT.rglob("*.py")} | {p.name for f in files for p in f.parents}
     names = {f.name for f in files}
+    inside = {f.as_posix() for f in files} | {p.as_posix() for f in files for p in f.parents}      # what really goes to GitHub, and not what is only on this PC
     for f in files:
         full = ROOT / f
         if not full.exists(): continue
@@ -48,9 +49,9 @@ def main():
             try: imports(ast.parse(s, str(f)), f, own, bad)
             except SyntaxError as e: bad.append(f"{f}:{e.lineno}: {e.msg}")
         if f.suffix == ".md":
-            for link in re.findall(r"\]\(([^)\s]+)\)", s):
+            for link in re.findall(r"\]\(([^)\s]+)\)", s) + re.findall(r'<img[^>]*\ssrc="([^"]+)"', s):
                 p = link.split("#")[0]
-                if p and not re.match(r"\w+:", p) and not (full.parent / p).exists(): bad.append(f"{f}: broken link {link}")
+                if p and not re.match(r"\w+:", p) and Path(os.path.normpath(f.parent / p)).as_posix() not in inside: bad.append(f"{f}: broken link {link}")
     print("\n".join(bad) or f"{len(files)} files checked, nothing wrong"); return 1 if bad else 0
 
 
