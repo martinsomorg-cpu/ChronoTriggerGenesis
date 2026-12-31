@@ -470,6 +470,14 @@ bool golpe_quadro(void)
     return TRUE;
 }
 
+__attribute__((section(".gcc_except_table.tela_c"))) bool golpe_final(u8 n)
+{
+    MEMORIA;
+    if (n != 0xFF) { n_gente = tem_80 = ve_a = ve_f = 0; aceso = rastro_q = 0; memset(tre, 0, sizeof(tre)); V(0x1B) = 1; fx_comeca(&G->tela, &V(0), n); c3_comeca(&G->tela, 0xFF, 128, 128); return TRUE; }
+    fx_quadro(); treme_x = treme_um(0); treme_y = treme_um(1);
+    if (G->tela.tem) return TRUE;
+    c3_acaba(); treme_x = treme_y = 0; return FALSE;       // as cores ficam como o efeito as deixou: tudo branco ate a cena trocar
+}
 void golpe_acaba(void)
 {
     MEMORIA; u8 i;

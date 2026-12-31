@@ -6,7 +6,7 @@ import re
 from collections import Counter
 import numpy as np
 from PIL import Image
-from rom import dicionario, CENAS, Cena, Personagem, ROM, Roteiro, baus_bloco, baus_rom, fala, nomes_herois, portas, rgb5, saidas, tiles, u16, copias, copias_vivas, telas_do_roteiro
+from rom import dicionario, CENAS, Cena, Personagem, ROM, Roteiro, baus_bloco, baus_rom, fala, nomes_herois, coberta, portas, rgb5, saidas, tiles, u16, copias, copias_vivas, telas_do_roteiro
 from cores import CLARO, LAB_MD, MD, SOMBRA, distancias, escolhe, lab, palavra, reparte
 from fichas import Ficha, Banco as fichas_banco
 import aperta, portal
@@ -98,6 +98,16 @@ bancos = Bancos()
 MESMO_ROTEIRO = {}                                   # codigo do roteiro -> banco
 LUZES = []                                          # parte 13: cenas com luz por cima da gente
 CUSTO, CENA_AGORA = {}, ['inicio']                  # bytes de cartucho por grupo de cenas (so para o relatorio)
+
+
+def arredonda_dobro(v):
+    """As cores de dobro_cN (0 a 62 por canal) na cor do Mega mais parecida para o olho: canal por canal, o cinza arroxeado das pedras virava verde (217 e 241)."""
+    v = np.asarray(v, float).reshape(-1, 3); fim = v.copy(); nivel = [0, 4, 8, 13, 17, 22, 26, 31]
+    for i, c in enumerate(v):
+        if c[0] == 255 or not c.any(): continue
+        k = int(((LAB_MD - lab(np.minimum(c, 31)[None] / 31.)[0]) ** 2).sum(1).argmin())
+        fim[i] = [c[j] if MD[k][j] == 7 and c[j] > 31 else nivel[MD[k][j]] for j in range(3)]
+    return fim
 
 
 def poe(texto, tam=0):                                      # escreve uma declaracao no banco atual
@@ -357,6 +367,7 @@ def emite_fichas():
                 s, q = f.dados[i] >> 8, f.dados[i] & 255; assert q <= 96, f"figura {n}, quadro {nq}: {q} desenhos, e a montagem so tem lugar para 96 (objetos.c, ANTES)"; w = [para[v & 0x7FF] ^ v & 0x1800 if v & 0x7FF else 0 for v in f.dados[i + 3 + 2 * s:i + 3 + 2 * s + q]]; w = tuple(f.dados[i:i + 3 + 2 * s] + trechos(w))
                 if w not in ja: ja[w] = len(dados); dados += w
                 inicio.append(ja[w])
+            while uso is not None and len(inicio) > 128 and not inicio[-1] and len(inicio) - 1 not in uso: inicio.pop()      # a ponta da tabela so de quadros que ninguem mostra (a 201 tem 5.124)
             partes.append((n, f, inicio, dados))
         bancos.atual = k = bancos.figura(len(b.lista) * 32 + sum(2 * len(i) + 2 * len(d) + 8 for _, _, i, d in partes) + 64); t = L["fs"][0][0]; soma += len(b.lista) * 32
         vetor("u32", f"ftiles_{t}", longos(np.array(b.lista)), "0x{:X}")
@@ -1213,6 +1224,7 @@ def cena_completa(nome, numero, cena, cam, estados, n_tiles, so_herois=False, co
         return elenco.setdefault((tipo, n), len(elenco))
 
     if hasattr(cena, 'cabecalho') and telas_do_roteiro(cena.cabecalho, cena.roteiro)[4] >> 4 & 3 == 3: estados = {**estados, 'dobra': True}      # F1
+    if hasattr(cena, 'cabecalho') and coberta(numero): estados = {**estados, 'dobra': True}      # a mesma marca, sem a tabela dobro_cN: o F1 nao tinge o cenario (tela.c, clarao_coberto)
     t = Traduzido(cena.roteiro, indice_fala, indice_elenco, estados)
     if t.sem_copia and rola != "0": raise ValueError(f"cena {numero}: copia de mapa sem area {t.sem_copia}")
     comandos[0] += t.total
@@ -1427,6 +1439,7 @@ for d in feitas:
         if cena_grande.telas_do_roteiro(c.z.cabecalho, c.z.roteiro)[4] >> 4 & 3 == 3 and any(i[0] == 0xF1 and i[1] for i in Roteiro(c.z.roteiro).cmd.values()):
             us_, u_ = c.uso; cor_ = cena_grande.rgb_de(u_).astype(float); m_ = us_ @ cor_ * 2 / np.maximum(us_.sum(1), 1e-9)[:, None]
             for p, j in d.vivas: m_[16 * p + j + 1] = 255
+            m_ = arredonda_dobro(m_)
             dobro = f"dobro_c{n}"; poe(f"static const u8 {dobro}[]={{" + ",".join(str(int(round(v))) for v in m_.reshape(-1)) + "};"); print("  o F1 dobra a cor da cena", n)
         claro = 0                                           # 2E 4x sobre quase todo o cenario (tela.c): a cor do SNES em dobro (0 a 62) e quanto ela sobe com o clarao inteiro, em cada uma das 32
         fx = [i for i in Roteiro(c.z.roteiro).cmd.values() if i[0] == 0x2E and i[1] >> 4 == 4 and i[2] < 0x80 and i[3] >= 0x28 and max(i[4] >> 4, i[4] & 15) > 2]
@@ -1443,6 +1456,7 @@ for d in feitas:
                         for a_, b_ in zip(v_, m_): sobe[int(a_)] = max(sobe.get(int(a_), 0), float(b_))
                 g_ = np.array([sobe.get(int(k_), 1.) for k_ in u_])
             t_ = np.maximum(us_.sum(1), 1e-9)[:, None]; b_ = us_ @ cor_ / t_; s_ = us_ @ np.maximum(0, 31 * np.minimum(g_, 2)[:, None] - cor_) / t_; b_ *= 2
+            if c.nada < .02: s_[0] = 31                      # sem fundo vazio, o preto da cena e desenho e clareia junto (107, 242)
             for p, j in d.vivas: b_[16 * p + j + 1] = 255
             pt_ = np.array([[v_ >> k_ & 7 for k_ in (1, 5, 9)] for v_ in cor_md(d.pal[0]) + cor_md(d.pal[1])]).sum(1) * 31 / 7; tt_ = t_[:, 0]; so_ = tt_ * (pt_ > 1.5 * b_[:, :3].sum(1) / 2 + 4)      # a cor da paleta vale o dobro da que se ve: mora na sombra do video
             if so_.sum() > .05 * tt_.sum() or (us_[:, g_ > 1.5].sum() > .05 * tt_.sum()):      # sem sombra e sem soma de camadas a conta comum da o mesmo
@@ -1483,7 +1497,7 @@ class Escura:
 
 bancos.cena = set()
 bancos.atual = bancos.escolhe(4000)
-vetor("u32", "tiles_escuro", [0] * 8), vetor("u16", "mapa_escuro", [0] * (2 * LC * LL)), vetor("u8", "frente_escuro", [0] * (LC * LL)), vetor("u16", "pal_escuro", [0] * 32)
+vetor("u32", "tiles_escuro", [0] * 8), vetor("u16", "mapa_escuro", [0] * (2 * LC * LL)), cab.append("#define frente_escuro ((const u8 *)mapa_escuro)"), vetor("u16", "pal_escuro", [0] * 32)
 cena_completa("escuro", 271, Escura(271), (0, 0), {}, 1, so_herois=True)
 for n_ in PRETAS:                                           # cenas pretas com gente (108: a Marle no vazio, depois da chegada da Lucca)
     cab.append("".join(f"#define {q}_e{n_} {q}_escuro\n" for q in ("mapa", "frente", "pal")))

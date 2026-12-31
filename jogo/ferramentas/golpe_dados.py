@@ -158,6 +158,10 @@ def main():
     poe("u8", "gd_fx", ROM[0x116240:0x116240 + 4 * 0x8B], 1); poe("u8", "gd_fx_reg", ROM[0x11A233:0x11A233 + 6 * 0x8B], 1); poe("u16", "gd_fx_cor", [MD(w(0x116000 + 2 * i)) for i in range(4 * 0x48)], 2)
     h.append("#define GD_FX0 0x646C"); poe("u8", "gd_fx_rot", ROM[0x11646C:0x11A233], 1)
     import camada3; camada3.dados(poe, c, h, BANCO)
+    # o tunel da luta final: 14 cores em roda. As 9 do nivel 8 (inteiro) ao 0 (quase preto), pelos lugares da tabela D1:E9EF, e a dos claroes do fim (D0:FD02). A unica cor acesa do nivel 0 e (3, 5, 0): vira (4, 5, 0), para sair no Mega o verde queimado do SNES e nao verde puro
+    poe("u16", "gd_tunel", [w(0x10FBE2 + w(0x11E9EF + 2 * n) + 2 * i) for n in range(8, 0, -1) for i in range(14)] + [w(0x10FBE2 + w(0x11E9EF) + 2 * i) + (i == 10) for i in range(14)] + [w(0x10FD02 + 2 * i) for i in range(14)], 2)
+    import os
+    if os.environ.get("ERAS"): import eras; eras.dados(poe)       # os cenarios das epocas na luta final: prontos, mas passam 5 KB do cartucho; ficam fora ate caberem (src/eras.c)
     h.append("#endif")
     (R / "src/golpe_dados.c").write_text("\n".join(c) + "\n"); (R / "src/golpe_dados.h").write_text("\n".join(h) + "\n")
     print("golpes", len(golpes()), "listas", len(ordem), "pecas", len(pecas), "blocos", len(blocos) // 16, "KB", tot[0] // 1024, "montagens sem leitura", ruins, "maiores", maiores[:5])

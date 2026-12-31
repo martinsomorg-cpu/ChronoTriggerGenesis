@@ -1,3 +1,4 @@
+#include "eras.h"
 #include "jogo.h"
 #include "golpe.h"
 #include "golpe_dados.h"
@@ -16,6 +17,9 @@ u16 fx_falta;                               // formas pedidas que ainda nao dese
 static const u8 dados[0x7A] = {
     1,1,1,1,0,1,0,1,1,4,4,1,1,1,7,3, 1,2,0,3,1,1,1,3,1,1,1,1,2,1,1,1, 1,1,4,7,7,1,1,4,9,2,1,1,2,1,1,1, 1,2,1,1,1,1,1,1,1,1,1,1,5,1,1,1,
     8,1,5,0,1,1,7,1,1,0,2,2,1,1,1,1, 1,1,1,1,1,2,2,1,2,2,2,1,1,1,1,3, 1,0,1,1,1,1,1,1,1,1,2,1,1,1,1,0, 1,1,1,1,1,1,1,1,2,2};
+#define ERA_VEM raio_c4                     // efeitos 7B a 7F e 84: quadros ate o cenario pedido pelo F2 estar pronto, no SNES (medido: 20, e 67 no primeiro, que limpa tudo); eles nao tem C4 nem 90
+#define NO_TUNEL (luta_pede[2] & 1 && ((F.n >= 0x7B && F.n <= 0x7F) || F.n == 0x84))
+extern void tunel_pede(u8 f);
 extern bool c3_cheia(u8 n, u8 pag);
 static u8 luz_da_pagina(void);
 #define PULO ((FxPulo *)F.formas.guarda)
@@ -40,6 +44,7 @@ static void anima_cor(const u8 *p)          // 8E: clarear (4) ou escurecer (5) 
 {
     const u8 modo = p[0] >> 4, r = p[5] & 7, passo = p[5] & 0xF8, cada = p[6] & 15; const u16 fim = p[1] + p[2]; const u8 dif = p[3] > p[4] ? p[3] - p[4] : p[4] - p[3];
     if (r < 4) F.cores[r] = modo && passo ? (dif + passo - 1) / passo * (cada ? cada : 1) + 1 : 0;
+    if (p[1] == 0x20 && p[2] == 0x30 && NO_TUNEL) { era_luz(p[4] > p[3]); return; }      // na ultima luta as cores 20 a 4F sao as do cenario da epoca (F2)
     if ((modo != 4 && modo != 5) || p[2] < 0x18) return;                 // pedacos pequenos sao as cores da propria camada 3
     if (p[1] <= 0x19 && fim > 0x1B) F.solta = 0;                         // pega tambem as cores da camada 3 (19 a 1B)
     else if (!F.solta && (estado_da_cena() >> 8) != (modo << 8 | (p[0] & 7))) { F.solta = 1; F.presa = estado_da_cena(); }      // nao pega: elas ficam como o clarao de antes deixou
@@ -80,7 +85,7 @@ static u8 comando(FxCanal *c)               // TRUE enquanto o passo segue. As e
     if (F.formas.lista && o >= 0x88 && forma_comando(&F.formas, o, p, v_, F.val, F.forma) && o != 0x88 && o != 0x8B) return TRUE;
     switch (o)
     {
-        case 0x80: if (!a) F.arco = 1; else if (a == 1) F.arco = F.arco % 96 + 1; else if (a == 9) F.olho = 1; else if (a == 0x0A) c->y += queda[c->queda++ & 127]; else if (a == 0x0B) c->y -= queda[c->queda++ & 127]; else if (a == 0x13) V_(0x1A) = 1; else if (a == 0x19) F.giro = 1; else if (a == 0x1B) golpe_some_inimigos(1); break;
+        case 0x80: if (!a) F.arco = 1; else if (a == 1) F.arco = F.arco % 96 + 1; else if (a == 9) F.olho = 1; else if (a == 0x0A) c->y += queda[c->queda++ & 127]; else if (a == 0x0B) c->y -= queda[c->queda++ & 127]; else if (a == 0x13) V_(0x1A) = 1; else if (a == 0x17) tunel_pede(9); else if (a == 0x19) F.giro = 1; else if (a == 0x1B) golpe_some_inimigos(1); break;
         case 0x81: c->ritmo = c->conta = a; break;
         case 0x82: { static const s8 dx[8] = {1, 0, -1, 1, -1, 1, 0, -1}, dy[8] = {-1, -1, -1, 0, 0, 1, 1, 1}; const s8 d = (a & 31) + 1; c->x += dx[a >> 5] * d; c->y += dy[a >> 5] * d; } break;
         case 0x85: c->base = 0;             __attribute__((fallthrough));     // segue como o 83
@@ -121,7 +126,8 @@ static u8 comando(FxCanal *c)               // TRUE enquanto o passo segue. As e
         case 0xB3: F.onda_quem = 0x82; F.onda_amp = 0x32; F.onda_ang = F.quadro << 2; break;     // CD:1FC8
         case 0xF3: F.FX_SOMA += a; F.onda_quem = 0x82; F.onda_amp = 0x60 - F.FX_SOMA; F.onda_ang = (u8)(F.giros[1]++ + 0xA8) << 1; break;      // D1:EFD0
         case 0xEC: F.FX_SOMA += a; F.onda_quem = 0; fx_falta = o; break;
-        case 0xF2: case 0xF8: fx_falta = o; break;     // F2: outro cenario inteiro; F8: uma cor do cenario (o mosaico, 90, e do
+        case 0xF2: if (NO_TUNEL) { era_pede(a); F.ERA_VEM = a == 5 ? 67 : c->voltas ? 18 : 20; break; } __attribute__((fallthrough));
+        case 0xF8: fx_falta = o; break;     // F2: outro cenario inteiro; F8: uma cor do cenario (o mosaico, 90, e do
         case 0x9A: F.onde = a; break;
         case 0x9B: F.soma = a; break;
         case 0x9C:
@@ -159,7 +165,8 @@ static u8 comando(FxCanal *c)               // TRUE enquanto o passo segue. As e
         case 0xC1: case 0xDE: case 0xE0: case 0xE2: break;        // espera por uma linha da TV e tarefas do apagamento do SNES
         case 0xC9: case 0xE1: break;        // os lutadores trocam de fileira de paleta (0 a 3 por 4 a 7) e as cores vao junto: so liga a conta de cores nos bonecos, que o Mega nao tem
         case 0xE6: case 0xEF: break;        // segura e solta as animacoes de cor do SNES: as nossas param com o efeito
-        case 0xF1: case 0xF5: break;        // espera o cenario do F2 e guarda uma mascara para o A0
+        case 0xF1: if (NO_TUNEL && (F.ERA_VEM || era_ocupada())) c->pc = p - a + 1; break;
+        case 0xF5: break;        // espera o cenario do F2 e guarda uma mascara para o A0
         default: if (F.formas.lista) fx_falta = o; break;       // comando que ninguem conhece: o vigia mostra
     }
     return TRUE;
@@ -233,6 +240,7 @@ void fx_quadro(void)                        // um quadro; so anda com a variavel
     if (!fx || !F.tem || !V_(0x1B)) return;
     F.quadro++;
     for (i = 0; i < 4; i++) if (F.cores[i]) F.cores[i]--;
+    if (NO_TUNEL && F.ERA_VEM) F.ERA_VEM--;
     if (F.log3 & 0x30 && !--F.FX_GIRA_CONTA) { F.FX_GIRA_CONTA = F.FX_GIRA_CADA; F.FX_GIRA += F.log3 & 0x10 ? 2 : 1; if (F.FX_GIRA > 2) F.FX_GIRA -= 3; }
     if (F.nivel != F.nivel_fim && !--F.nivel_conta)
     {

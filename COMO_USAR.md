@@ -52,6 +52,8 @@ Se um passo falhar, a montagem para ali, mostra o motivo e o comando que continu
 
 Cartuchos regraváveis, pelos números do fabricante: o jogo tem exatamente 15 MB, que é o limite do Mega EverDrive X7 e fica abaixo dos 16 MB do Pro. Não cabe no X3, no X5 e no Core (7 MB). Um jogador publicou uma foto da tela de título rodando num Sega Nomad com o Pro. **Ainda não temos relato do jogo inteiro num cartucho.**
 
+**O jogo não abre no RetroArch?** Atualize o núcleo Genesis Plus GX (no menu, *Online Updater > Update Installed Cores*). As versões antigas dele recusam jogos com mais de 10 MB, e este tem 15.
+
 **Já tinha outra versão?** Descompacte esta numa pasta nova e vazia. A montagem guarda cenas convertidas em `jogo\out`, e as velhas acabariam na sua ROM. Vale também para quem mexer no `converter.py`, no `fino.py` ou no `rom.py`: apague antes os `jogo\out\grupo_*.pkl`.
 
 | Controle de 6 botões | Controle de 3 botões | Ação |
@@ -63,6 +65,7 @@ Cartuchos regraváveis, pelos números do fabricante: o jogo tem exatamente 15 M
 | Mode | Start + B | Select: o seletor de épocas e o mapa |
 | Z, C | Start + Esquerda, Start + Direita | L e R |
 | L + R juntos | Start + C | Fugir da luta |
+| L + R juntos, depois A | Start + C, depois A | A senha da porta do Arris Dome |
 | Start | Start sozinho | Pausa |
 | Start + Mode + Z + C | A + B + C + Start | Reiniciar o jogo |
 

@@ -13,6 +13,7 @@ void golpe_comeca(const Golpe_pede *p);
 void golpe_adianta(void);                   // enquanto o golpe carrega: prepara os desenhos
 bool golpe_quadro(void);                    // um quadro; FALSE quando o golpe acabou
 void golpe_acaba(void);
+bool golpe_final(u8 n);                     // o efeito de tela do fim da ultima luta, sem golpe (CD:0D62); 0xFF = mais um quadro, FALSE quando acabou
 u16 golpe_sprites(u16 n, bool atras); u16 objeto_copia(u16 n, const Objeto *o, s16 x, s16 y);
 // o que o golpe pede a luta (batalha.c)
 void golpe_numeros(u8 conjunto); bool golpe_numeros_acabou(void); void golpe_clareia(u8 q, u8 cores, bool liga); u16 golpe_sombra(u16 n, s16 x, s16 y); u16 golpe_peca(u16 n, s16 x, s16 y, u16 attr);

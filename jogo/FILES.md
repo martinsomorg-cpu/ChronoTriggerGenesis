@@ -31,6 +31,7 @@ The data files next to the programs hold addresses, measures and choices made fo
 | `efeitos_rom.py` | Desenhos dos efeitos de golpe, lidos da ROM: pacotes de 32 blocos (CF:A000 a arrumacao, D0:0000 os blocos de 2 bits, CF:E000 o grupo de cores), |
 | `efeitos_tela.py` | Efeitos de tela dos golpes, lidos da ROM: o segundo interpretador da luta (CD:1609 / CD:1654, tabela de comandos em CD:16B5). Cada efeito tem ate dois roteiros |
 | `empacota.py` | Compacta uma musica XGM2 do jeito que o motor de som le. Substitui a etapa .xgm -> .xgc da ferramenta do SGDK, |
+| `eras.py` | Os cenarios das cinco epocas que o Lavos chama na luta final ("Time warp" e os claroes do fim): comando F2 dos efeitos de tela, D1:ECF3 no SNES. |
 | `fichas.py` | Personagens no formato do jogo: cada conjunto de graficos entra uma vez na ROM, com as cores originais (1 a 12), |
 | `fino.py` | Acabamento que nao gasta memoria de video nem quadro, depois que a cena ja esta montada (converter.grupo_cenas). |
 | `fita.py` | Segunda metade da 'fita': escolhe as cores, corta em pecas do Mega Drive, distribui a memoria de video e escreve a lista do que |
@@ -146,6 +147,8 @@ The other `.h` files go with the `.c` file of the same name, or are small tables
 | `creditos.c` | O texto dos creditos por cima da cena, nos finais. |
 | `dial.c` | O seletor de epocas da Epoch: as ondas que giram, o relogio com o ponteiro e os nomes. |
 | `efeito_tela.c` | Os efeitos de tela que andam junto com um golpe: tempo, sons, cores e tremor, para os 146 roteiros do jogo. |
+| `era_a.s` | Abre os desenhos dos cenarios das epocas da ultima luta (ferramentas/eras.py): um codigo curto por ponto.  void era_blocos(EraLe *l, u32 *para, u16 n, const u8 *tab, const u8 *fila);   n blocos de 8x8, ate 8 por vez |
+| `eras.c` | Os cenarios das cinco epocas que o Lavos chama na ultima luta (479): o golpe "Time warp" e os claroes do fim. No SNES sao a camada 3, com 48 cores, somada ao tunel. |
 | `facho.c` | Janela de cor do SNES: a cor do F1 somada so dentro de uma forma, por cima de tudo. FE = quatro pontos que andam em linha reta (fachos de luz); FF 97 = circulo que cresce, FF 98 = encolhe. |
 | `fala.c` | Caixa de dialogo e letras. |
 | `fita.c` | Toca as cenas sem jogador da abertura (titulo, demonstracao, voo sobre o mapa), preparadas no PC por ferramentas/fita.py. |
@@ -205,6 +208,7 @@ Some of them start from saved games made on the SNES (`referencia/saves`), which
 | File | What it does |
 | --- | --- |
 | `anda.py` | SNES (s) ou nosso (m): anda pelos pontos, vence as batalhas no caminho (A de 12 em 12) e para quando a cena muda: |
+| `anda_regra.py` | A regra de andar do jogo (C0:8B5D a 9B9A, a mesma do src/objetos.c), em Python, para o robo da historia achar o caminho como o Crono anda de verdade. |
 | `anda_todas.py` | Juiz da caminhada em todas as cenas que ja estao no jogo, entrando por cada porta que leva a elas na ROM: python testes/anda_todas.py [QUADROS] [PROCESSOS] [CENA...] |
 | `cadeia.sh` | refaz os estados do nosso jogo depois que a memoria muda: 113 -> 112 -> mapa -> 119 (floresta) |
 | `cadeia120.sh` | refaz os estados do nosso ate a entrada do castelo (120, depois da fala dos guardas) |
@@ -227,18 +231,22 @@ Some of them start from saved games made on the SNES (`referencia/saves`), which
 | `cozinha.py` | Passos na cozinha (123) nas duas ROMs: python testes/cozinha.py s/m estado_in nome passos... |
 | `entra_snes.py` | SNES: entra em qualquer cena e guarda o estado. python testes/entra_snes.py CENA X Y saida.sta (X, Y em blocos de 16). Usa a troca do ver_cena.py (so na memoria do PC). |
 | `ficha_mem.py` | A ficha dos herois e a luta na memoria do nosso jogo, pelos enderecos do SNES (src/regras_mapa.h), para os testes que so tem o modulo testar. |
+| `filme_lado.py` | Filma uma cena nos dois consoles, com a historia pedida, e monta uma folha: em cima o SNES, embaixo o Mega, uma imagem a cada PASSO quadros desde que a cena entrou. |
 | `folha30.py` | Folha de fotos de um teste de tecnica (feito por tec30.py). python testes/folha30.py ROT [P] [q0] [q1] |
 | `folha_gente.py` | folha_gente.py SAIDA.png PASTA[,PASTA] [quantos=40] [pula=0]: os personagens com a cor mais errada, SNES em cima e nosso embaixo (um por cena e lugar) |
 | `folha_snes.py` | folha_snes.py saida pasta [de ate n colunas]: quadros de uma gravacao do SNES espalhados numa folha |
 | `golpe_teste.py` | Luta de teste direto numa cena, para ver os golpes. python testes/golpe_teste.py prepara CENA X Y [grupo a,b,c] [quadros] -> out/gt_CENA.sta |
 | `golpe_usa.py` | Usa um golpe direto na fila da luta, sem passar pelos menus. |
 | `heap_livre.py` | Memoria livre do SGDK (heap) depois do comeco: anda pelos blocos (u16 tamanho, bit 0 = usado). Fila de copias nula = sem memoria. |
+| `historia.py` | Robo da historia: joga do comeco, capitulo por capitulo, no SNES e no nosso, com os mesmos planos, e acusa onde o jogo nao deixa continuar. |
+| `historia_planos.py` | Os planos do robo da historia (historia.py): cada um leva o jogo ao momento seguinte. A ordem e a de quem joga; o caminho o robo acha. |
 | `judge.py` | Compares your ROM with the SNES game, scene by scene, and says what is ready. Needs jogo/out/rom.bin (python build.py) and your SNES ROM. |
 | `juiz_anda.py` | Juiz da caminhada: os mesmos botoes nos dois consoles, na mesma cena, e a posicao do lider comparada quadro a quadro (paredes, rampas, degraus, gente, correr). |
 | `juiz_arquivos.py` | Os 48 arquivos salvos de verdade (referencia/saves, 16 jogos de 3 vagas): abre cada um no nosso jogo, espera o jogo comecar, abre o menu e compara com o arquivo, |
 | `juiz_bordas.py` | O cenario que entra pelas beiradas da tela enquanto o Crono corre, comparado com a mesma tela montada de novo. |
 | `juiz_botoes.py` | Os botoes fora do menu, nos dois jogos: a troca de grupo pelo Y (so da historia 49 em diante), a escolha de botoes da Configuracao valendo na cena |
 | `juiz_camera.py` | Onde a camera fica depois de entrar em cada cena, contra o SNES: python -B testes/juiz_camera.py rom.bin symbol.txt [cenas] [pontos por cena] -> out/camera/placar.txt |
+| `juiz_clarao.py` | Todo F1 (cor na tela inteira) do jogo, disparado direto no roteiro da cena, nos dois consoles. juiz_tinta.py so ve os que rodam sozinhos (15 de 162). |
 | `juiz_cobre.py` | Quem passa na frente da gente: em cada cena, as celulas 8x8 que tapam uma pessoa no nosso cartucho contra as do SNES (camadas, prioridades e telas do cabecalho da cena). |
 | `juiz_comandos.py` | Juiz dos comandos de roteiro: cada comando corre no SNES e na nossa ROM, com os mesmos operandos e a mesma memoria, e o resultado e comparado |
 | `juiz_degrau.py` | Degrau entre blocos: o erro de claridade muda de um quadrado de 16 pontos para o vizinho e desenha quadrados que o SNES nao tem (351: claro/sombra e paletas diferentes no escuro). |
@@ -247,6 +255,7 @@ Some of them start from saved games made on the SNES (`referencia/saves`), which
 | `juiz_estado.py` | Estado de uma cena nos dois jogos, com a mesma historia: posicao de roteiro, tipo e memoria local. python testes/juiz_estado.py s/m CENA X Y QUADROS [objs] |
 | `juiz_fases.py` | A velocidade do menu com o botao apertado em varios momentos (o juiz_velocidade.py aperta sempre no mesmo quadro, e o numero dele muda 2 a 3 quadros por sorte do encontro com o laco do menu). |
 | `juiz_gente_cor.py` | Cor de cada personagem contra o SNES, nas fotos ja tiradas pelos juizes. |
+| `juiz_igual.py` | As imagens de duas versoes da ROM, no mesmo passeio: cada imagem da nova tem de existir na antiga (na mesma hora ou alguns quadros antes ou depois, com a camera ate 4 pontos adiante ou atras: as duas nao perdem |
 | `juiz_imagem.py` | Quanto cada cena convertida perde para o melhor que o Mega Drive faria com o mesmo numero de cores. Nao precisa de emulador. |
 | `juiz_liso.py` | juiz_liso.py PASTA : quadrados de 8x8 lisos no nosso onde o SNES tem desenho e o vizinho, com as mesmas cores no SNES, saiu com desenho no nosso (112: a sombra do paredao). |
 | `juiz_mapa_memoria.py` | O menu guarda a memoria do SNES em pedacos (FITA, TEXTO e FICAM de ferramentas/menu_regras.py). Este juiz anda pelo menu do ORIGINAL e lista os enderecos |
@@ -271,6 +280,7 @@ Some of them start from saved games made on the SNES (`referencia/saves`), which
 | `juizes/juiz_menus.py` | Menus e lojas: os mesmos botoes nos dois consoles, com o mesmo grupo, itens, fichas e ouro, tela por tela. |
 | `juizes/juiz_musica.py` | Musica e efeitos sonoros de cada cena, em cada momento da historia, contra o SNES: que musica toca, quando troca, e que efeitos a cena pede. |
 | `juizes/juiz_trama.py` | Os dois pontos cegos dos juizes de imagem: quadriculado (trama) e coisa parada que no SNES se mexe. |
+| `juizes/juiz_vence.py` | Vence cada luta que o roteiro de uma cena pede, nos dois consoles, e confere se a historia segue igual depois.  30/12/2026 |
 | `juizes/regua_tom.py` | Tom puxado: para que lado a nossa cor foge do SNES, cena por cena. So le as fotos e os placares que o juiz de cenas ja deixou; nao roda jogo nenhum (5 s). |
 | `juizes/teto.py` | A que distancia do maximo do Mega Drive esta cada cena convertida? Para cada cena: erro da nossa imagem contra o SNES e o MENOR erro possivel com as 512 cores do console |
 | `laco_acha.py` | Procura o laco de um efeito sem fim: menor comeco depois do qual o som se repete, e o tamanho que mais se parece. Uso: python testes/laco_acha.py N... |
@@ -294,6 +304,8 @@ Some of them start from saved games made on the SNES (`referencia/saves`), which
 | `musicas_som.py` | Grava as musicas do cartucho pela tela de sons (B ao ligar). Uso: CTMD_ROM=... CTMD_SIMB=... python testes/musicas_som.py PASTA segundos [indices...] -> PASTA/NN.npy (mono) |
 | `pausa_luta.py` | Pausa com Start na luta (CD:3E44): metade da luz, tudo e o som parados, e o proximo Start devolve tudo; e o reinicio no meio da luta. |
 | `pc.py` | Onde o processador esta: le os registros do 68000 dentro da fotografia do emulador. uso: from pc import regs; regs() -> dict, onde(pc) -> funcao+deslocamento |
+| `perfil.py` | perfil.py CENA X Y HIST [BOTOES[,BOTOES]] [QUADROS] : onde o tempo da tela vai, numa ROM feita com MEDIR=-DPERFIL.  31/12/2026 |
+| `perfil_quadros.py` | perfil_quadros.py CENA X Y HIST [BOTOES] [QUADROS] : quadro a quadro, o que se perdeu, quantas palavras de copia havia e o que o programa fazia (ROM de medir: tambem as rotinas) |
 | `placares.py` | Junta o que os juizes acharam nesta ROM nos placares que a trava (ferramentas/trava.py) le: python -B testes/placares.py rom.bin PASTA [PASTA ...] -> out/placar/*.json |
 | `prova.sh` | prova das rotinas das regras refeitas a mao contra as traduzidas; no fim volta a ROM normal. bash testes/prova.sh [quadros] |
 | `prova_nativas.py` | Prova das funcoes escritas a mao contra as traduzidas (regras.py, PROVA). Precisa da ROM feita com MEDIR=-DPROVA; depois, refazer a normal. |
@@ -302,6 +314,7 @@ Some of them start from saved games made on the SNES (`referencia/saves`), which
 | `robo.py` | Robo que joga ao acaso, para achar travamento: entra em cada lugar das cenas, em cada momento da historia que o roteiro dela distingue, e aperta botoes sorteados (anda, fala, corre, menu, luta, sai po |
 | `rota.py` | Mesmo caminho nas duas ROMs: python testes/rota.py s/m nome estado_in estado_out pontos.... |
 | `segura.py` | Segura botoes N quadros nas duas ROMs e anota cena, musica e posicao, com fotos de 30 em 30 quadros. |
+| `sobra_cena.py` | O que uma cena deixa para a seguinte: passa por cada cena do jogo (QUANTO quadros), pula para uma cena calma e compara as imagens com as de quem chegou nela direto. Nada pode sobrar: luz, brilho, faixas, sombra, camadas. |
 | `sons_luta.py` | SNES: que sons a luta pede e quando cada um e cortado (som 255 ou outro som). python testes/sons_luta.py estado quadros [aperta] |
 | `t12.py` | Teste rapido da entrada na cena 8 (floresta). |
 | `t15.py` | Da 113 (depois da batalha) ate a 112 (Truce Canyon). 'full' refaz do comeco (t12) e grava out/md_113.sta; senao parte dele. |

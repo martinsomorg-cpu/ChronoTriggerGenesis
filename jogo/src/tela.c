@@ -217,20 +217,23 @@ static void prepara_corte(void)             // dentro do apagamento: ate a linha
     CONTA(corte_on ? TERCO(corte_on) : FIM_IMAGEM - 3);         // sem caixa, uma linha antes: um atraso de 1 linha (o som com as interrupcoes presas) mostrava 1 linha a mais do cenario na faixa preta de baixo, por 1 quadro
 }
 
+vu8 sinal_manda; static void copia_no_sinal(void);       // a imagem que espera vai no proprio sinal da TV (mais abaixo, junto de copia_ja)
 static void corte_quadro(void)              // no comeco de cada apagamento vertical
 {
 #ifdef PERFIL
     if (!cortes_ligados && perfil_on) { extern void *objetos_memoria_golpe(void); perfil = (u16 *)objetos_memoria_golpe() + 1488; if (perfil_on == 1) { perfil_on = 2; perfil[0] = 2; } SYS_setHIntCallback((VoidCallback *)perfil_hint); VDP_setHInterrupt(1); *(vu16 *)0xC00004 = 0x8A00 | (5 + (vtimer & 3)); }            // cena sem cortes tambem se mede
 #endif
+    if (!cortes_ligados && sinal_manda) copia_no_sinal();
     menu_toque();                           // quadro atrasado: o toque dado nele tambem conta (o SNES le o controle em todo quadro). Sem isto, numa cena a meia velocidade um toque de 1 quadro podia cair sempre no quadro pulado (Lucca na 129)
     if (!cortes_ligados) return;
     JANELA(FALSE);
     *(vu16 *)0xC00004 = 0x8400 | fundo_reg; *(vu16 *)0xC00004 = 0x8700; *(vu16 *)0xC00004 = luz_video ? 0x8C00 : 0x8C08;
     cortina_agora = cortina_tab; *(vu16 *)0xC00004 = 0x9100 | (cortina_agora ? *cortina_agora : 0);
-    if (cortina_agora) { corte_on = corte2_on = 0; corte_fase = F_CORTINA; CONTA(3); TELA(TRUE); return; }
+    if (cortina_agora) { corte_on = corte2_on = 0; corte_fase = F_CORTINA; CONTA(3); TELA(TRUE); if (sinal_manda) copia_no_sinal(); return; }
     if (corte_on && corte_fase < 4) cores_direto(&pal_tela[48]);     // so se algum corte se perdeu
     prepara_corte();
     TELA(TRUE);
+    if (sinal_manda) copia_no_sinal();
 #ifdef PERFIL
     if (perfil_on) { extern u32 menu_texto[]; perfil = (u16 *)menu_texto; if (perfil_on == 1) { perfil_on = 2; perfil[0] = 2; } SYS_setHIntCallback((VoidCallback *)perfil_hint); VDP_setHInterrupt(1); *(vu16 *)0xC00004 = 0x8A00 | (5 + (vtimer & 3)); }
 #endif
@@ -272,7 +275,7 @@ static void luz_escolhe(void) { if (brilho >= luz_base || luz_base == 15 || luz_
 static const u8 *luz_le(u8 *t) { u8 i; if (luz_base == brilho) return degraus[brilho]; for (i = 0; i < 8; i++) t[i] = degraus[i < 4 ? luz_base : brilho][i]; return t; }
 
 // F1: cor somada (ou tirada) a tela toda, como o COLDATA do SNES: bits 7-5 = azul, verde, vermelho; 4-0 = quanto (C0:3D07, passo em C0:1F5A) [CERTO]
-static u8 tinta_firme;
+static u8 tinta_firme, tinta_vale;      // tinta_vale: a mesma, no brilho da tela (no SNES o brilho vale para a cor ja somada: tela apagada nao tem clarao)
 static u8 tinta, tinta_alvo, tinta_ritmo, tinta_conta, tinta_tira, tinta_fundo;      // tinta_tira: 1 = tira; 2 = dobra a cor do cenario; 4 = so o cenario (golpe cuja conta de cores nao pega os bonecos). tinta_fundo: a cor 0 tambem leva a tinta (no SNES o preto dela e desenho, nao o fundo vazio)
 #define DOBRA (tinta_tira & 2)
 
@@ -291,7 +294,7 @@ static u8 mat_de[34], mat_usa;              // registro + 1 de cada cor do cenar
 static const u8 de3[8] = {0, 4, 8, 13, 17, 22, 26, 31};     // v * 31 / 7
 static const u8 a3[32] = {0,0,0,1,1,1,1,2,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,5,6,6,6,6,7,7,7};      // (v * 7 + 15) / 31
 static u8 mat_tab[8], mat_tm = 0xFF, mat_tk;    // o canal de 0 a 7 depois da conta, vezes 2
-static bool mat_conta_tab(u8 modo, u8 k)    // TRUE = a tabela mudou
+static __attribute__((noinline)) bool mat_conta_tab(u8 modo, u8 k)    // TRUE = a tabela mudou
 {
     u8 j, mudou = modo != mat_tm;
     if (!mudou && k == mat_tk) return FALSE;
@@ -339,7 +342,7 @@ void cor_parte(u8 m, u32 quais, u8 gente, u8 ka, u8 v, u16 resto)      // quais:
 }
 void cor_tela(u8 m, u8 de, u8 n, u8 ka, u8 v) { const u16 fim = de + n; cor_parte(m, de < 0x80 ? 0xFFFFFFFF : 0, (de <= 0x80 && fim > 0x8E) | (de <= 0xD0 && fim > 0xDE) << 1, ka, v, 0); }       // 2E m de n ka v
 
-void cor_limpa(void) { memset(mat_de, 0, sizeof(mat_de)); memset(mat, 0, sizeof(mat)); mat_usa = 1; }     // na troca de cena, antes dos roteiros: o que eles pedem ao abrir (2E 5x na 172 e na 347) vale desde a primeira imagem
+void cor_limpa(void) { memset(mat_de, 0, sizeof(mat_de)); memset(mat, 0, sizeof(mat)); mat_usa = 1; pinta_tela(0, 0); tinta_tira = tinta_fundo = 0; }     // na troca de cena, antes dos roteiros: o que eles pedem ao abrir (2E 5x na 172 e na 347) vale desde a primeira imagem. A cor somada a tela tambem volta a zero (C0:0BA0): a luz acesa numa cena passava para a seguinte
 
 // A magia com a camada 3 tira a nevoa da cena, e ela volta quando a magia acaba (no SNES a camada 3 e uma so). As 64 cores sem ela: seca_cN, do converter.py
 static const u16 *crono_base(void) { u16 i; for (i = 0; i < N_TINGIDAS; i++) if (tingidas[i].cena == cena->numero) return tingidas[i].pal; return pal_crono; }
@@ -397,15 +400,15 @@ static void atualiza_mat(void)
 
 // Tudo que mexe na paleta inteira (88 da tela, brilho e tinta) vira uma tabela de 8 tons por canal; as 64 cores so passam por ela.
 // Antes cada cor refazia as contas: ~100 linhas de TV por passo, e a luta atrasava a cada clarao de golpe (medido)
-static void tons(u16 t[3][8], u8 r, u8 tinge)      // r: registro da conta (mat_de), 0 = nenhuma
+static __attribute__((noinline)) void tons(u16 t[3][8], u8 r, u8 tinge)      // r: registro da conta (mat_de), 0 = nenhuma
 {
-    u8 luz_t[8]; const u8 *b = luz_le(luz_t); const u8 q = DOBRA ? 0 : tinta_firme, fica = r ? mat_fica(mat[r - 1].modo, mat[r - 1].mask) : 0; u8 k, i;
+    u8 luz_t[8]; const u8 *b = luz_le(luz_t); const u8 q = DOBRA ? 0 : tinta_vale, fica = r ? mat_fica(mat[r - 1].modo, mat[r - 1].mask) : 0; u8 k, i;
     if (r) mat_conta_tab(mat[r - 1].modo, mat[r - 1].k);
     for (k = 0; k < 3; k++)
         for (i = 0; i < 8; i++)
         {
             u8 v = r && !(fica >> k & 1) ? mat_tab[i] >> 1 : i;
-            if (DOBRA && tinge && tinta) v = v > 3 ? 7 : v << 1;
+            if (DOBRA && tinge && tinta && cena->rola && cena->rola->dobro) v = v > 3 ? 7 : v << 1;
             v = b[v];
             if (tinge && q && tinta & (0x20 << k))              // vermelho, verde, azul: o SNES soma em 5 bits (0 a 31), aqui 0 a 7
             {
@@ -431,7 +434,7 @@ static void cor_do_facho(void)
     if (facho_on) paleta[31] = facho_on == 2 ? 0x200 : facho_on == 3 || tinta_tira & 1 ? 0 : (tinta & 0x20 ? 0x00E : 0) | (tinta & 0x40 ? 0x0E0 : 0) | (tinta & 0x80 ? 0xE00 : 0); }
 static void tons_sombra(u16 t[3][8], u8 modo, u8 mask, u8 forca)        // como tons(), para cor que o video mostra pela metade (sombra): a luz que se soma entra em dobro (o preto liso das beiradas nao esta na sombra: fica com a simples)
 {
-    u8 luz_t[8]; const u8 *b = luz_le(luz_t); static const u8 meia[8] = {0, 7, 12, 17, 21, 25, 29, 32}; const u8 q = tinta >= 0x20 ? tinta_firme : 0, fica = modo ? mat_fica(modo, mask) : 7; u8 k, i;
+    u8 luz_t[8]; const u8 *b = luz_le(luz_t); static const u8 meia[8] = {0, 7, 12, 17, 21, 25, 29, 32}; const u8 q = tinta >= 0x20 ? tinta_vale : 0, fica = modo ? mat_fica(modo, mask) : 7; u8 k, i;
     if (modo) mat_conta_tab(modo, forca);
     for (k = 0; k < 3; k++) for (i = 0; i < 8; i++)
     {
@@ -454,9 +457,10 @@ static u16 cor_meia(u16 t[3][8], u16 d)
 #define FUNDO    mat[mat_de[1] - 1]
 u8 c3_terceira(void); bool c3_pagina(void), c3_limpa(void), c3_preto(void);
 // O cenario que estava na sombra, com a sombra desligada: cada tom vale a metade, e a luz se soma por cima. Com um desenho da camada 3 na tela a sombra deixaria quadrados claros na beira dele
-static void tons_meia(u16 t[3][8], u8 modo, u8 mask, u8 forca)
+static __attribute__((noinline, noclone)) void tons_meia(u16 t[3][8], u8 modo, u8 mask, u8 forca)      // modo 9: a cor ja passou pela luz da tela e pelo 2E dela
 {
-    u8 luz_t[8]; const u8 *b = luz_le(luz_t); const u8 q = tinta >= 0x20 ? tinta_firme : 0, fica = modo ? mat_fica(modo, mask) : 7; u8 k, i;
+    static const u8 igual[8] = {0, 1, 2, 3, 4, 5, 6, 7};
+    u8 luz_t[8]; const u8 *b = modo == 9 ? igual : luz_le(luz_t); const u8 q = tinta >= 0x20 ? tinta_vale : 0, fica = modo && modo != 9 ? mat_fica(modo, mask) : 7; u8 k, i;
     for (k = 0; k < 3; k++) for (i = 0; i < 8; i++)
     {
         static const u8 meio[8] = {0, 3, 5, 7, 9, 11, 13, 15}, tom[8] = {0, 6, 11, 14, 18, 21, 25, 31}; s16 w = meio[b[i]]; u8 v = 0, luz = 0;      // na conta do video, em 31 avos
@@ -479,52 +483,80 @@ static u16 com_sobra(u16 t[3][8], u16 d, u16 e, const u8 *tab)      // a cor vai
 // Chamar depois de mudar 'paleta', a luz ou a tinta. So anota: a conta leva 45 linhas de TV e e feita uma vez por quadro (cores_ja), antes de desenhar. Cada luz que piscava refazia
 // tudo, e com 6 delas no mesmo passo (268) iam 300 linhas, mais que um quadro inteiro
 void aplica_brilho(void) { cor_deve = TRUE; }
-static void cores_ja(void)
+// A terceira camada do SNES cobre a tela de baixo inteira (a agua da 423 e da 473): a cor do F1 nunca aparece. O que se soma ao cenario e a propria agua, que ja esta somada em si mesma: so o que nao e azul clareia
+static __attribute__((noinline, optimize("Os"), section(".gcc_except_table.tela_c"))) void clarao_coberto(u16 *const cor_)
 {
-    if (!cor_deve) return;
-    cor_deve = FALSE;
+    u8 i;
+    for (i = 1; i < 32; i++)
+    {
+        u16 c = cor_[i]; const u8 r = c >> 1 & 7, b = c >> 9 & 7;
+        if (!(i & 15) || b > r + 1) continue;
+        if (r < 7) c += 0x002;
+        if ((c >> 5 & 7) < 7) c += 0x020;
+        cor_[i] = c + (b < 6 ? 0x400 : b < 7 ? 0x200 : 0);
+    }
+}
+#define CLARAO_CEDO 12
+// Fora da luta, o clarao forte tira a sombra do video, e o cenario inteiro dobrava de brilho junto com a cor do clarao (333: a janela saia rosa). Cada cor vale a metade, como na sombra, e a luz soma por cima
+static __attribute__((noinline, optimize("Os"), section(".gcc_except_table.tela_c"))) void clarao_meio(u16 *const cor_)
+{
+    u16 t[3][8], u[3][8]; u8 p, i;
+    tons_meia(u, 9, 0, 0);
+    for (p = 0; p < MATS + 1; p++) if (mat_usa >> p & 1)
+    {
+        tons(t, p, FALSE);
+        for (i = 1; i < 32; i++) if (i & 15 && mat_de[i] == p) { const u16 d = paleta[i]; const u8 l = d; cor_[i] = cor_meia(u, t[0][l >> 1 & 7] | t[1][l >> 5] | t[2][d >> 9 & 7]); }
+    }
+}
+static __attribute__((noinline)) u8 cores_conta(u16 *const cor_)       // devolve luz_cheia: quem chama troca as duas coisas juntas
+{
+    u8 luz_nova = luz_cheia;
     luz_escolhe();
     { const u8 q = tinta & 31; if (!q || em_batalha || (q > tinta_firme ? q - tinta_firme : tinta_firme - q) > 2) tinta_firme = q; }      // luz que treme (tochas): menos que meio degrau do Mega nao mexe; antes virava um pisca de 75% onde o SNES treme 18%
+    tinta_vale = brilho == 15 ? tinta_firme : mulu(tinta_firme * 17, brilho) >> 8;
+    const bool tinge = facho_on != 1 && facho_on != 4;        // com o facho ligado a tinta so vale dentro dele, tambem enquanto ele espera a tela acender (90: a cena entrava toda verde)
     u8 luz_t[8]; const u8 *tab = luz_le(luz_t);
     const bool da_caixa = cor_de_caixa(pal_corte);
     if (da_caixa) pal_corte = pal_caixa_b + (brilho << 4);
-    u16 t[3][8]; const u16 *a = paleta; u16 *b = pal_tela; u8 i, p;
-    if (menu_aberto) { for (i = 0; i < 64; i++) { const u16 c = *a++; *b++ = tab[(c >> 1) & 7] << 1 | tab[(c >> 5) & 7] << 5 | tab[(c >> 9) & 7] << 9; } cores_novas = TRUE; return; }     // o menu nao leva a tinta da cena
+    u16 t[3][8]; const u16 *a = paleta; u16 *b = cor_; u8 i, p;
+    if (menu_aberto) { for (i = 0; i < 64; i++) { const u16 c = *a++; *b++ = tab[(c >> 1) & 7] << 1 | tab[(c >> 5) & 7] << 5 | tab[(c >> 9) & 7] << 9; } return luz_nova; }     // o menu nao leva a tinta da cena
     cor_do_facho();
     bool junto = !(mat_usa & (mat_usa - 1));             // o cenario inteiro segue um registro so
     for (p = 1; p < MATS + 1; p++) if (mat_usa >> p & 1 && mat[p - 1].resto) junto = FALSE;
     if (!junto) for (p = 0; p < MATS + 1; p++) if (mat_usa >> p & 1)
     {
-        tons(t, p, facho_on != 1); const u16 *const sobra = p && mat[p - 1].resto ? (const u16 *)(cena->rola->tintas + mat[p - 1].resto) : NULL;
-        for (i = 0; i < 32; i++) if (mat_de[i] == p) { if (sobra && sobra[i]) { pal_tela[i] = com_sobra(t, paleta[i], sobra[i], tab); continue; } const u16 d = paleta[i]; const u8 l = d; pal_tela[i] = t[0][l >> 1 & 7] | t[1][l >> 5] | t[2][d >> 9 & 7]; }
+        tons(t, p, tinge); const u16 *const sobra = p && mat[p - 1].resto ? (const u16 *)(cena->rola->tintas + mat[p - 1].resto) : NULL;
+        for (i = 0; i < 32; i++) if (mat_de[i] == p) { if (sobra && sobra[i]) { cor_[i] = com_sobra(t, paleta[i], sobra[i], tab); continue; } const u16 d = paleta[i]; const u8 l = d; cor_[i] = t[0][l >> 1 & 7] | t[1][l >> 5] | t[2][d >> 9 & 7]; }
     }
     for (p = 0; p < 4; p++)
     {
         extern u8 facho_cena_disco(void); const u16 c = !p && facho_cena_disco() ? 0 : *a; a++;      // nas cenas de disco a cor de fundo so aparece nele (a 254 tem o fundo rosa, que vazava na borda da caixa). O fundo (cor 0) fica fora do 88 e da tinta, como no original (0BE0 = 17: camadas 1, 2, 3 e sprites)
         if (!junto && p < 2) { *b = tab[(c >> 1) & 7] << 1 | tab[(c >> 5) & 7] << 5 | tab[(c >> 9) & 7] << 9; a += 15; b += 16; continue; }
-        if (p == 0) tons(t, mat_de[1], facho_on != 1);
-        else if (p > 1 && ((p == 2 && (!junto || tinta_tira & 4)) || mat_de[30 + p] != mat_de[p == 2 ? 1 : 32] || (tinta && !em_batalha))) tons(t, mat_de[30 + p], facho_on != 1 && !(tinta_tira & 4) && (em_batalha || (p == 3 && !DOBRA)));
-        *b++ = !p && tinta && tinta_fundo && facho_on != 1 ? t[0][c >> 1 & 7] | t[1][c >> 5 & 7] | t[2][c >> 9 & 7] : tab[(c >> 1) & 7] << 1 | tab[(c >> 5) & 7] << 5 | tab[(c >> 9) & 7] << 9;
+        if (p == 0) tons(t, mat_de[1], tinge);
+        else if (p > 1 && ((p == 2 && (!junto || tinta_tira & 4)) || mat_de[30 + p] != mat_de[p == 2 ? 1 : 32] || (tinta && !em_batalha))) tons(t, mat_de[30 + p], tinge && !(tinta_tira & 4) && (em_batalha || (p == 3 && !DOBRA)));
+        *b++ = !p && tinta && tinta_fundo && tinge ? t[0][c >> 1 & 7] | t[1][c >> 5 & 7] | t[2][c >> 9 & 7] : tab[(c >> 1) & 7] << 1 | tab[(c >> 5) & 7] << 5 | tab[(c >> 9) & 7] << 9;
         for (i = 15; i--;) { const u16 d = *a++; const u8 l = d; *b++ = t[0][l >> 1 & 7] | t[1][l >> 5] | t[2][d >> 9 & 7]; }
     }
     static const u8 basta_[2][8] = {{12, 22, 22, 16, 22, 16, 16, 12}, {17, 22, 22, 17, 22, 17, 17, 17}};       // de uma cor so (o azul do Antipode), tirar a sombra clareava mais do que a luz
     const u8 *const basta = basta_[cena_na_sombra != 0];     // com a luz em dobro a sombra aguenta ate a metade; dali para cima so sem ela
-    luz_cheia = (DO_FUNDO && FUNDO.modo == 4 && FUNDO.k >= basta[FUNDO.mask] << 3) || (!(facho_on & 3) && !(tinta_tira & 3) && (tinta & 31) >= basta[tinta >> 5]);
-    const bool sem_ = sem_sombra(); if (sem_) luz_cheia = TRUE;      // as cores de seca_cN sao as que se veem, sem a sombra do video
-    if (cena_na_sombra && !sem_ && em_batalha && !facho_on && !(tinta_tira & 1) && ((cena_na_sombra == 1 && c3_limpa()) || (((DO_FUNDO && FUNDO.modo == 4 && FUNDO.k >= 0x40) || (tinta >= 0x20 && (tinta & 31) >= 8)) && c3_pagina())))
+    luz_nova = (DO_FUNDO && FUNDO.modo == 4 && FUNDO.k >= basta[FUNDO.mask] << 3) || (!facho_on && !(tinta_tira & 3) && (tinta & 31) >= (cena_na_sombra & 4 && !em_batalha && !facho_on ? CLARAO_CEDO : basta[tinta >> 5]));     // fora da luta a sombra sai cedo (clarao_meio guarda o escuro do cenario): na sombra nada passa da metade, e um clarao branco deixava a cena toda cinza (20, 70)
+    const bool sem_ = sem_sombra(); if (sem_) luz_nova = TRUE;      // as cores de seca_cN sao as que se veem, sem a sombra do video
+    if (cena_na_sombra && !sem_ && em_batalha && !facho_on && !(tinta_tira & 1) && (((cena_na_sombra & 3) == 1 && c3_limpa()) || (((DO_FUNDO && FUNDO.modo == 4 && FUNDO.k >= 0x40) || (tinta >= 0x20 && (tinta & 31) >= 8)) && c3_pagina())))
     {
-        luz_cheia = TRUE; if (DO_FUNDO) tons_meia(t, FUNDO.modo, FUNDO.mask, FUNDO.k); else tons_meia(t, 0, 0, 0);
-        for (i = 1; i < 32; i++) if (i & 15) pal_tela[i] = cor_meia(t, paleta[i]);
+        luz_nova = TRUE; if (DO_FUNDO) tons_meia(t, FUNDO.modo, FUNDO.mask, FUNDO.k); else tons_meia(t, 0, 0, 0);
+        for (i = 1; i < 32; i++) if (i & 15) cor_[i] = cor_meia(t, paleta[i]);
     }
-    if (cena_na_sombra && !(facho_on & 3) && !luz_cheia && !DOBRA && ((em_batalha && DO_FUNDO && FUNDO.modo == 4) || (tinta >= 0x20 && (tinta & 31))))
+    if (cena_na_sombra && !sem_ && !em_batalha && !facho_on && !(tinta_tira & 3) && luz_nova && tinta >= 0x20 && tinta & 31) clarao_meio(cor_);
+    if (cena_na_sombra && !facho_on && !luz_nova && !DOBRA && ((em_batalha && DO_FUNDO && FUNDO.modo == 4) || (tinta >= 0x20 && (tinta & 31))))
     {
         if (DO_FUNDO) tons_sombra(t, FUNDO.modo, FUNDO.mask, FUNDO.k); else tons_sombra(t, 0, 0, 0);
-        for (i = 1; i < 32; i++) if (i & 15 && paleta[i]) { const u16 d = paleta[i]; const u8 l = d; pal_tela[i] = t[0][l >> 1 & 7] | t[1][l >> 5] | t[2][d >> 9 & 7]; }
+        for (i = 1; i < 32; i++) if (i & 15 && paleta[i]) { const u16 d = paleta[i]; const u8 l = d; cor_[i] = t[0][l >> 1 & 7] | t[1][l >> 5] | t[2][d >> 9 & 7]; }
     }
+    if (DOBRA && tinta && brilho > 7 && cena->rola && !cena->rola->dobro) clarao_coberto(cor_);
     if (DOBRA && tinta && cena->rola && cena->rola->dobro)
     {
         const u8 *q = cena->rola->dobro; u8 k;
-        luz_cheia = TRUE;                   // na sombra do video nada passa da metade
+        luz_nova = TRUE;                   // na sombra do video nada passa da metade
         for (i = 0; i < 32; i++, q += 3) if (i & 15 && q[0] != 255)
         {
             const u8 m = mat_de[i], fica = m ? mat_fica(mat[m - 1].modo, mat[m - 1].mask) : 7; u16 r = 0;
@@ -534,16 +566,17 @@ static void cores_ja(void)
                 if (!(fica >> k & 1)) v = mat[m - 1].modo == 5 ? mulu(v, mat[m - 1].k) >> 8 : v + (mulu(62 - v, mat[m - 1].k) >> 8);
                 r |= tab[a3[min(v, 31)]] << (1 + 4 * k);
             }
-            pal_tela[i] = r;
+            cor_[i] = r;
         }
     }
     if (!DOBRA && !facho_on && clarao())
     {
-        const u8 *q = cena->rola->claro; u8 k;
-        luz_cheia = TRUE;                   // na sombra do video nada passa da metade
-        for (i = 0; i < 32; i++, q += 6) if (i & 15 && q[0] != 255)
+        const u8 *q = cena->rola->claro; u8 k, forte;
+        luz_nova = TRUE;                   // na sombra do video nada passa da metade
+        for (forte = MATS; forte; forte--) { for (k = 0, i = 1; i < 32; i++) k += mat_de[i] == forte; if (k > 15) break; }       // a luz que pega a maioria das cores do cenario
+        for (i = 0; i < 32; i++, q += 6) if (i != 16 && q[0] != 255 && (i || (!paleta[0] && q[3] > 8)))       // o preto do SNES e desenho e clareia tambem, mesmo quando aqui ele e a cor do fundo (107, 242: ficavam buracos pretos no clarao)
         {
-            const u8 m = mat_de[i], fica = m ? mat_fica(mat[m - 1].modo, mat[m - 1].mask) : 7; u16 r = 0;
+            const u8 m = mat_de[i] || paleta[i] ? mat_de[i] : forte, fica = m ? mat_fica(mat[m - 1].modo, mat[m - 1].mask) : 7; u16 r = 0;
             for (k = 0; k < 3; k++)
             {
                 u16 v = q[k];
@@ -551,15 +584,27 @@ static void cores_ja(void)
                 if (tinta & (0x20 << k) && !(tinta_tira & 5)) v += (tinta & 31) << 1;
                 r |= tab[a3[min(v >> 1, 31)]] << (1 + 4 * k);
             }
-            pal_tela[i] = r;
+            cor_[i] = r;
         }
     }
-    for (i = 62; i < 64; i++) { const u16 c = paleta[i]; if (luz_cheia && !c && !c3_preto()) pal_tela[i] = DO_FUNDO && FUNDO.modo == 4 ? cor_mat(0x666, 4, FUNDO.mask, FUNDO.k) : t[0][3] | t[1][3] | t[2][3]; else pal_tela[i] = tab[(c >> 1) & 7] << 1 | tab[(c >> 5) & 7] << 5 | tab[(c >> 9) & 7] << 9; }        // as da luz dos golpes nao levam a tinta da cena
-    if (da_caixa && luz_cheia) pal_corte = pal_caixa_c + (brilho << 4);        // sem a sombra do video o fundo da caixa vai com a cor pela metade
-    if ((i = c3_terceira())) { const u16 c = paleta[i]; pal_tela[i] = tab[(c >> 1) & 7] << 1 | tab[(c >> 5) & 7] << 5 | tab[(c >> 9) & 7] << 9; }
-    if (creditos_on) { const u8 *q; for (q = cred_cores; *q; q++) { const u16 d = paleta[48 + *q]; pal_tela[48 + *q] = tab[(d >> 1) & 7] << 1 | tab[(d >> 5) & 7] << 5 | tab[(d >> 9) & 7] << 9; } }       // o texto dos finais fica fora da luz da cena
-    if (facho_on == 1) { const u16 c = paleta[31]; pal_tela[31] = tab[(c >> 1) & 7] << 1 | tab[(c >> 5) & 7] << 5 | tab[(c >> 9) & 7] << 9; }      // a cor do facho e do disco nao segue o 88 do cenario
-    cores_novas = TRUE;
+    for (i = 62; i < 64; i++) { const u16 c = paleta[i]; if (luz_nova && !c && !c3_preto()) cor_[i] = DO_FUNDO && FUNDO.modo == 4 ? cor_mat(0x666, 4, FUNDO.mask, FUNDO.k) : t[0][3] | t[1][3] | t[2][3]; else cor_[i] = tab[(c >> 1) & 7] << 1 | tab[(c >> 5) & 7] << 5 | tab[(c >> 9) & 7] << 9; }        // as da luz dos golpes nao levam a tinta da cena
+    if (da_caixa && luz_nova) pal_corte = pal_caixa_c + (brilho << 4);        // sem a sombra do video o fundo da caixa vai com a cor pela metade
+    if ((i = c3_terceira())) { const u16 c = paleta[i]; cor_[i] = tab[(c >> 1) & 7] << 1 | tab[(c >> 5) & 7] << 5 | tab[(c >> 9) & 7] << 9; }
+    if (creditos_on) { const u8 *q; for (q = cred_cores; *q; q++) { const u16 d = paleta[48 + *q]; cor_[48 + *q] = tab[(d >> 1) & 7] << 1 | tab[(d >> 5) & 7] << 5 | tab[(d >> 9) & 7] << 9; } }       // o texto dos finais fica fora da luz da cena
+    if (facho_on == 1) { const u16 c = paleta[31]; cor_[31] = tab[(c >> 1) & 7] << 1 | tab[(c >> 5) & 7] << 5 | tab[(c >> 9) & 7] << 9; }      // a cor do facho e do disco nao segue o 88 do cenario
+    return luz_nova;
+}
+static void cores_ja(void)
+{
+    if (!cor_deve) return;
+    cor_deve = FALSE;
+    if (sinal_manda)                        // a imagem que espera pode ir no meio da conta: ela leva as cores dela, nunca metade destas
+    {
+        u16 novas[64], sr; memcpy(novas, pal_tela, sizeof(novas)); const u8 luz = cores_conta(novas);
+        SEM_CORTE(sr); memcpy(pal_tela, novas, sizeof(novas)); luz_cheia = luz; cores_novas = TRUE; COM_CORTE(sr);
+        return;
+    }
+    luz_cheia = cores_conta(pal_tela); cores_novas = TRUE;
 }
 bool sombra_ligada(void) { return !luz_cheia; }     // camada3.c: no clarao forte a sombra do video sai
 u32 estado_da_cena(void) { return DO_FUNDO ? (u32)FUNDO.modo << 16 | FUNDO.mask << 8 | FUNDO.k : 0; }
@@ -773,20 +818,25 @@ static void copia_cedo_o_que_sobra(void)
 __attribute__((used, externally_visible)) u16 passou;       // testes: quantas vezes o trabalho extra da luta passou do intervalo da TV
 // Os 6 botoes lidos dentro da protecao do barramento: o motor de som nao usa o cartucho nessa hora, e nao e preciso parar o Z80. O SGDK para
 // (JOY_update, no fim do SYS_doVBlankProcessEx), e cada parada comia de 31 a 40 pontos de som por segundo
-static u8 tres;                             // o controle ligado e o de 3 botoes
-static u16 seis_botoes(void)
+u8 tres;                                    // o controle ligado e o de 3 botoes
+static u16 pad_v, pad_l; u16 linhas_agora(void);
+// O controle de 6 botoes conta as leituras, e so volta ao comeco da conta depois de 1,5 ms sem nenhuma. Duas no mesmo intervalo da TV (menu_toque e o fim do quadro) faziam ele responder como o de 3, e ali o C
+// abre o menu: segurar o C na Feira abria (visto no Genesis Plus GX, em todas as versoes ate a 1.0.8). Ate 32 linhas depois vale a leitura que ja foi feita
+u16 seis_botoes(void)
 {
     vu8 *const p = (vu8 *)0xA10003; u8 a, b, c, d; u16 v;
     #define PULA asm volatile("nop\n\tnop\n\tnop\n\tnop")
+    const u16 l = linhas_agora(); if ((u16)(l - pad_l) < 32) return pad_v;
+    pad_l = l;
     SYS_disableInts();
     *p = 0x40; PULA; a = *p; *p = 0; PULA; b = *p; *p = 0x40; PULA; *p = 0; PULA; *p = 0x40; PULA; *p = 0; PULA; c = *p; *p = 0x40; PULA; d = *p; *p = 0; PULA; *p = 0x40;
     SYS_enableInts();
     tres = (c & 0x0F) != 0;
     v = (a & 0x3F) | ((b & 0x30) << 2); v |= (c & 0x0F) ? 0x0F00 : (u16)(d & 0x0F) << 8;      // c com algum bit: controle de 3 botoes
-    return v ^ 0x0FFF;
+    return pad_v = v ^ 0x0FFF;
 }
 
-void jogo_recomeca(void) { while (seis_botoes()); (SYS_hardReset)(); }       // todo recomeco (jogo.h) espera soltar: ligar com B ou C apertado abre a tela de sons ou a oficina (achado do robo: perder a luta correndo)
+void jogo_recomeca(void) { extern void sem_licenca_pula(void); while (seis_botoes()); sem_licenca_pula(); (SYS_hardReset)(); }       // todo recomeco (jogo.h) espera soltar: ligar com B ou C apertado abre a tela de sons ou a oficina (achado do robo: perder a luta correndo)
 // Controle de 3 botoes: C abre o menu (X do SNES), e Start, segurado, da os que faltam: Start + A = Y (troca de personagem), Start + B = Select (mapa), Start + C = L e R juntos
 // (fugir da luta), Start + esquerda ou direita = L ou R. O Start sozinho vale quando solta.
 static u16 de_tres(u16 v)
@@ -801,7 +851,7 @@ static u16 de_tres(u16 v)
     if (!com_start) com_start = 1;
     if (!(v & ~BUTTON_START)) return 0;
     com_start = 2; r = 0;
-    if (v & BUTTON_A) r |= BUTTON_Y;
+    if (v & BUTTON_A) r |= v & (BUTTON_C | BUTTON_LEFT | BUTTON_RIGHT) ? BUTTON_A : BUTTON_Y;       // junto com L ou R o A continua A: a senha do domo de Arris e L + R + A (roteiro 162)
     if (v & BUTTON_B) r |= BUTTON_MODE;
     if (v & BUTTON_C) r |= BUTTON_Z | BUTTON_C;
     if (v & BUTTON_LEFT) r |= BUTTON_Z;
@@ -905,8 +955,8 @@ static u16 manda_quadro(const bool le)
 // assim que o intervalo comeca. O tempo que sobra num quadro leve passa para o pesado que vem depois: so se perde uma imagem quando a media passa do que a TV da (29/12/2026).
 // Nada que mexa no video ou na fila pode rodar com a copia pendente: rola_quadro() e os comandos do roteiro que fazem isso chamam copia_ja() antes.
 extern u8 saindo;
-u8 pendente, perdidos_q, pode_adiantar, leve_modo;    // pode_adiantar: so no quadro do passeio (main.c)
-static u32 pend_t; static u16 pend_fila, *pend_fim, *pend_ini;
+vu8 pendente; u8 perdidos_q, pode_adiantar, leve_modo;    // pode_adiantar: so no quadro do passeio (main.c)
+static vu32 pend_t; static u16 pend_fila, *pend_fim, *pend_ini;
 #define PEND_LUGAR 160                      // a fila pendente mora na segunda metade da fila do SGDK (320 lugares); a do quadro seguinte ja enche a primeira
 u16 *rola_temp(u16 n)                       // memoria do SGDK para a rolagem: nunca por cima do que a copia pendente ainda vai ler
 {
@@ -917,9 +967,20 @@ u16 *rola_temp(u16 n)                       // memoria do SGDK para a rolagem: n
 u16 pronto_em;                             // quando o ultimo desenho ficou pronto, em linhas de TV
 u16 linhas_agora(void) { const u16 v = GET_VCOUNTER; return mulu(vtimer, 262) + (v < 224 ? v + 38 : v - 224); }
 extern u16 comecou;                         // main.c: quando o passo comecou. A espera pelo intervalo com a imagem pronta nao e peso do passo: aqui o comeco anda junto com ela
+// Enquanto quadro() desenha, a imagem leve de antes esta pronta e so espera o intervalo. Perguntar "ja comecou?" no meio das contas nao bastava: uma conta comprida (o facho de luz, as cores, um boneco
+// grande) passava do intervalo sem perguntar, e a imagem perdia a vez. Ali quem manda e o proprio sinal da TV (corte_quadro), no instante certo: nada em quadro() escreve no video nem mexe no que ela le.
+// O mesmo no andar de todos (move_objetos) e na rolagem do mapa (rola_quadro)
+static void copia_no_sinal(void)
+{
+    if (!sinal_manda || !pendente || vtimer == pend_t) return;
+    const u16 antes = leve_modo ? 0 : linhas_agora();
+    pendente = FALSE; fechando = TRUE; manda_quadro(FALSE); fechando = FALSE;
+    if (!leve_modo) comecou += linhas_agora() - antes;
+}
 void copia_ja(void)
 {
     if (!pendente) return;
+    sinal_manda = FALSE; if (!pendente) return;             // o sinal chegou agora mesmo e ja mandou
     const u16 antes = leve_modo ? 0 : linhas_agora();      // com imagem leve a conta nao serve para nada, e ali cada linha faz falta
     if (vtimer == pend_t) { som_sobra(); while (vtimer == pend_t); }        // chegou agora: copia, mesmo que passe um pouco do intervalo
     else if (!ainda_da(pend_fila) && (u16)(GET_VCOUNTER - 224) > 4) { som_sobra(); VDP_waitVInt(); }
@@ -928,11 +989,18 @@ void copia_ja(void)
 }
 void copia_se_der(u16 linhas)               // antes de um trabalho que leva estas linhas: se o intervalo comeca no meio dele, copia primeiro
 {
+    if (sinal_manda) return;
     const u16 v = GET_VCOUNTER;
     if (pend_fila < 800 && linhas <= 16) linhas = 1;         // copia pequena: cabe ate no meio do intervalo
     if (vtimer == pend_t && (v >= 224 ? v - 224 : v + 38) + linhas < 262) return;
     if (vtimer != pend_t && !ainda_da(pend_fila) && (u16)(v - 224) > 4) { pend_t = vtimer; return; }      // perdeu este intervalo: o jogo segue ate o proximo, sem esperar parado
     copia_ja();
+}
+void sinal_liga(void)                       // com copia pendente: daqui em diante o sinal da TV a manda. Se ele ja passou, num trecho em que estava desligado, a copia vai agora, ou no proximo
+{
+    if (em_batalha) return;
+    sinal_manda = TRUE;
+    if (pendente && vtimer != pend_t) { sinal_manda = FALSE; copia_se_der(1); sinal_manda = pendente; }
 }
 void fecha_quadro(void)                     // espera o intervalo da TV, manda tudo para o video e le o controle
 {
@@ -1069,14 +1137,14 @@ void quadro(void)
     atualiza_tinta();
     atualiza_mat();
     atualiza_seca();
+    if (pendente) sinal_liga();
     cores_ja();
-    if (pendente) copia_se_der(8);
     facho_quadro(); creditos_quadro(); cortina_quadro(); n = facho_sprites(creditos_sprites(mascara_caixa(desenha_texto(batalha_sprites(0)))));
     marca(4);
     { extern u16 desenha_linhas; const u16 v0 = GET_VCOUNTER; leve_ini = n; n = desenha_objetos(n); leve_fim = n; { extern u16 facho_atras(u16 n); n = facho_atras(n); } if (em_batalha) n = golpe_sprites(n, TRUE); n = luz_sprites(neve_sprites(n)); desenha_linhas = (GET_VCOUNTER - v0) & 255; }
     marca(5);
     if (!em_batalha) for (leve_cx = cam_x, leve_cy = cam_y, k = 0; k < 3; k++) { const u8 q = k ? seguidor[k - 1] : lider; if (q != NADA) { leve_x[k] = OBJP(q)->x >> 4; leve_y[k] = OBJP(q)->y >> 4; } }
-    fecha_sprites(n); leve_vai = FALSE;
+    sinal_manda = FALSE; fecha_sprites(n); leve_vai = FALSE;
 }
 
 // Cena pesada (a Feira cheia, com o Crono correndo): desenhar todo mundo de novo nao cabe em cada quadro da TV. Entao, num quadro sim e num nao, a imagem e a anterior levada para o lugar

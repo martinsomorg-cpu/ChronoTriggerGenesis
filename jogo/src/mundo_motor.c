@@ -356,6 +356,22 @@ void mr_cores_grupo(void)
 void mr_cores(void) { u16 i; for (i = 0; i < 512; i++) B_(0x920 + i) = cor_montada(i); }
 #define P_(a, v) { const u16 v_ = v; B_(a) = v_; B_((a) + 1) = v_ >> 8; }      // endereco impar
 #define NAVE_ (0x406 - 0x27E)
+// Arquivos da 1.0 a 1.0.8 nao guardavam a Epoch nem os pterodatilos: quem carregava ficava sem eles, e na pre-historia nem saia da ilha do Lavos. Na primeira vez no mapa eles voltam para perto do grupo.
+// Sem asas a Epoch fica no lugar em que os roteiros a deixam: 270,258 na chegada a cada epoca e 448,15C ao lado da ultima vila (12000 a.C.). Em 2300 nada: ali a garagem do domo sempre tem uma (roteiro 163)
+static __attribute__((noinline)) void voo_conserta(u8 n, u8 cx, u8 cy)
+{
+    extern u8 voo_perdido; const u8 h = mem[0]; const bool asas = mem[0xBA] & 0x80;
+    if (B_(0x2A0)) voo_perdido = FALSE;     // um roteiro ja disse onde ela esta
+    if (voo_perdido && n != 5 && n != 7 && (asas || (n != 2 && (n != 6 || h >= 0xCD))))
+    {
+        voo_perdido = FALSE;
+        P_(0x290, asas ? cx * 8 : n == 6 ? 0x448 : 0x270); P_(0x292, asas ? cy * 8 : n == 6 ? 0x15C : 0x258); P_(0x29F, 0x1F0 + n);
+    }
+    if (n == 3 && h >= 0x93 && !(B_(0x29E) & 0x80) && (cx | cy))       // 93: o ninho (roteiro 382) entrega os pterodatilos. 0,0 = os voos da historia
+    {
+        P_(0x29A, asas ? 0x3B8 : cx * 8); P_(0x29C, asas ? 0x300 : cy * 8); B_(0x29E) = 0x80;
+    }
+}
 void mr_entra(u8 n, u8 cx, u8 cy, u8 lado)
 {
     u16 i;
@@ -365,6 +381,7 @@ void mr_entra(u8 n, u8 cx, u8 cy, u8 lado)
     for (i = 0; i < 16; i++) B_(0x1BA7 + i) = mem[0x1F0 + i];
     B_(0x1BA6) = mem[0];
     for (i = 0x27E; i < 0x2B1; i++) if (i < 0x280 || i > 0x286) B_(i) = mem[NAVE_ + i];      // onde estao a Epoch e o Dactyl, e o estado do voo
+    voo_conserta(n, cx, cy);
     B_(0x294) &= ~4;
     P_(0x283, cx * 8); P_(0x285, cy * 8);
     i = cx < 16 ? cx + 176 : cx - 16; P_(0xE3, i); P_(0xE5, i); i = cy < 14 ? cy + 114 : cy - 14; P_(0xE7, i); P_(0xE9, i);

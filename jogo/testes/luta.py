@@ -59,7 +59,7 @@ if __name__ == '__main__':
             if MEM: [poke8(simb['mem'] + i, v) for i, v in enumerate(MEM)]
             x, y, d = ent[cena]; entra(cena, x, y, d); roda(60)
             if not var('explora', u8) and est.exists(): md_estado.carrega(str(est)); roda(1)      # por essa porta a cena nao da o controle: segue do proprio estado
-        vai(); k = 0
+        vai(); k = 0; [poke8(simb["mem"] + int(x.split("=")[0], 16), int(x.split("=")[1], 16)) for x in os.environ.get("PMEM", "").split(",") if x]
         while not var('em_batalha', u8) and k < 240: roda(1, 'UP'); k += 1
         if not var('em_batalha', u8): k = chega_perto(vai)
         print('luta', var('em_batalha', u8), onde(), k); md_estado.salva(f'out/luta_{rot}.sta'); print(resumo())

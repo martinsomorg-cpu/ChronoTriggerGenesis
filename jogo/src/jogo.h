@@ -200,7 +200,7 @@ void chao_empurra(u16 m, u8 v);
 void rola_refaz(void);
 void rola_quadro(void);
 void rola_adianta(void);
-u8 camera_vai(u8 tx, u8 ty); void grupo_reune(void); void hist_aqui(void); extern u8 hist_ab, hist_ac, hist_ad;
+u8 camera_vai(u8 tx, u8 ty); void grupo_reune(void); void hist_aqui(void); void gasta(u8 id, bool volta); void batalha_espera(u8 o, bool sim); void reserva_poe(u8 q); extern u8 hist_ab, hist_ac, hist_ad;
 #define hist_fica() (hist_ac = hist_ad = hist_ab)
 void camera_volta(void);
 
@@ -238,6 +238,7 @@ void troca_musica(u8 n);                    // abaixa a que esta tocando e entra
 bool trocando(void);
 bool volume_andando(void);
 void volume_musica(u8 tempo, u8 v);         // sobe ou desce aos poucos, como no original
+void som_mono(u8 liga);                      // ordem F3
 // creditos.c: o texto dos finais por cima da cena
 extern u8 creditos_on; extern const u8 cred_cores[];
 void creditos_comeca(u8 b);
@@ -333,7 +334,7 @@ extern s16 mundo_x, mundo_y; extern vu16 cena_atual;
 extern struct Destino {u16 cena; u8 dir, desvio, x, y;} destino;
 void loja_jogo(u8 n);                       // parte 11: loja (C8 80+n no roteiro)                       // botao X no campo (menu_tela.c)
 extern u32 jogo_inicio;
-extern u8 pendente, perdidos_q, pode_adiantar, leve_modo; void copia_ja(void), copia_se_der(u16 linhas), quadro_leve(void), rola_adianta(void); u16 linhas_agora(void); extern u16 pronto_em; u16 *rola_temp(u16 n);      // tela.c: a copia deste quadro espera o intervalo enquanto o seguinte ja anda
+extern vu8 pendente, sinal_manda; extern u8 perdidos_q, pode_adiantar, leve_modo; void copia_ja(void), sinal_liga(void), copia_se_der(u16 linhas), quadro_leve(void), rola_adianta(void); u16 linhas_agora(void); extern u16 pronto_em; u16 *rola_temp(u16 n);      // tela.c: a copia deste quadro espera o intervalo enquanto o seguinte ja anda
 extern vu8 espera_copia;                    // tela.c
 void cortes_volta(void);                    // as interrupcoes da tela de volta, depois de uma tela que pos as suas (tela.c)
 

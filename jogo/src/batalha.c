@@ -22,7 +22,7 @@ void marca(u8 k);
 #define LIVRE (TILE_TEXTO + 192)            // tiles da caixa de baixo (linhas 23 e 24 da tela)
 #define T_NUM TILE_CAIXA                    // 0 a 9 algarismos brancos, 10 a 13 a mao, 14 canto, 15 sombra, 16 a 27 algarismos verdes e a palavra do erro, 28 e 29 ela em branco (os 52 a 55 sao da borda da caixa)
 #define DY (embaixo ? 152 : 0)              // quadro embaixo (D8 com o bit 1): y 160 a 207 no SNES, em vez de 8 a 55 [CERTO: foto da 129]
-enum {B_ABRE, B_LUTA, B_FECHA, B_PERDEU};
+enum {B_ABRE, B_LUTA, B_FECHA, B_PERDEU, B_FINAL};
 extern const u8 *const r_rcc, *const r_rcf, *const r_rspr, *const r_rtipo, *const r_rsobe, r_msg[], r_info[], r_aviso[]; extern const u16 r_msg_i[], r_info_i[], r_aviso_i[];
 u8 em_batalha;
 static u8 fase, acabou, musica_antes, embaixo, msg_vis, aberto, sujo;
@@ -33,21 +33,32 @@ extern u8 config[];
 static u8 insc_id[MAX_OBJ], insc_vaga[MAX_OBJ];     // 83 de cada objeto: qual inimigo e a vaga (bit 7: nao sai do lugar); NADA = nenhum
 static u8 insc[MAX_OBJ / 8];
 u8 luta_pede[3];                            // o que o roteiro deixou para a luta: 7E:29AC, 29AE (0xFF = nada) e 2A21
-void batalha_limpa(void) { acabou = 0; luta_pede[0] = luta_pede[2] = 0; luta_pede[1] = 0xFF; if (regras_estado != R_PARADA) { regras_estado = R_PARADA; TSK_userSet(NULL); em_batalha = FALSE; } memset(insc, 0, sizeof(insc)); }
+// 7E:2D00, 12 bytes emprestados da memoria das regras, que comecam em zero: itens usados numa luta que se pode perder: na derrota voltam (no SNES a mochila so muda na vitoria e na fuga, C1:B4E9)
+__attribute__((optimize("Os"), noinline)) void gasta(u8 id, bool volta)
+{
+    MEMORIA; u8 i;
+    for (i = 0; i < 12; i += 2) if (SX(0x2D00, i) == id && SX(0x2D01, i)) { SX(0x2D01, i) += volta ? -1 : 1; return; }
+    if (!volta) for (i = 0; i < 12; i += 2) if (!SX(0x2D01, i)) { SX(0x2D00, i) = id; SX(0x2D01, i) = 1; return; }
+}
+static u8 fora_v;                           // inimigos escondidos (9FF7) ou desfeitos: voltam a aparecer quando as regras os chamam
+static u8 espera_v[MAX_OBJ / 8];            // escondidos com o 7E: na luta ficam de reserva ate o companheiro trocar de forma (C0:0557)
+__attribute__((optimize("Os"), noinline)) void batalha_espera(u8 o, bool sim) { if (sim) espera_v[o >> 3] |= 1 << (o & 7); else espera_v[o >> 3] &= ~(1 << (o & 7)); }
+void batalha_limpa(void) { memset(espera_v, 0, sizeof(espera_v)); acabou = 0; luta_pede[0] = luta_pede[2] = 0; luta_pede[1] = 0xFF; if (regras_estado != R_PARADA) { regras_estado = R_PARADA; TSK_userSet(NULL); em_batalha = FALSE; } memset(insc, 0, sizeof(insc)); }
 void batalha_inscreve(u8 o, u8 id, u8 vaga) { insc[o >> 3] |= 1 << (o & 7); insc_id[o] = id; insc_vaga[o] = vaga; }
 
 static bool escala(void)                    // quem luta (C0:0617): do ultimo objeto ao primeiro, os inimigos perto da tela, dentro de 14 x 12 casas; cada um na sua vaga
 {
     u8 i, n = 0, tem = 0;
-    memset(quem_luta, 0, sizeof(quem_luta)); for (i = 0; i < 11; i++) quem_luta[i].obj = NADA;
+    fora_v = 0; memset(quem_luta, 0, sizeof(quem_luta)); for (i = 0; i < 11; i++) quem_luta[i].obj = NADA;
     for (i = n_obj; --i && n < 12; )
     {
         const Objeto *o = &obj[i]; Quem *q; u8 v;
         const s16 cx = (o->x >> 8) - (cam_x >> 4), cy = (o->y >> 8) - (cam_y >> 4);
-        if (!(insc[i >> 3] & 1 << (i & 7)) || !o->na_tela || o->tipo == T_FORA || cx < 1 || cx > 14 || cy < 1 || cy > 13) continue;
+        const bool oculto = !o->visivel && espera_v[i >> 3] & 1 << (i & 7);
+        if (!(insc[i >> 3] & 1 << (i & 7)) || (!o->na_tela && !oculto) || o->tipo == T_FORA || cx < 1 || cx > 14 || cy < 1 || cy > 13) continue;
         n++; v = insc_vaga[i] & 0x7F;
         if (v < 3 || v > 10) continue;
-        q = &quem_luta[v]; q->obj = i; q->id = insc_id[i]; q->parado = insc_vaga[i] >> 7; q->oculto = 0; tem = 1;
+        q = &quem_luta[v]; q->obj = i; q->id = insc_id[i]; q->parado = insc_vaga[i] >> 7; q->oculto = oculto; if (oculto) fora_v |= 1 << (v - 3); else tem = 1;
     }
     for (i = n = 0; i < 3; i++)             // os herois: o lider e quem vem atras, na ordem do grupo
     {
@@ -313,7 +324,7 @@ static LUTA void refaz(u8 r, u8 parte)
         janela(r, 0, 11);
         for (i = 3, j = 0; i < 11 && j < 3; i++)     // um nome por tipo de inimigo vivo
         {
-            if (!SX(0x96F5, i)) continue;
+            if (!SX(0x96F5, i) || quem_luta[i].oculto) continue;      // o escondido nao da nome (e o de quem trocou de forma fica, como no SNES)
             for (k = 3; k < i && (quem_luta[k].id != quem_luta[i].id || !SX(0x96F5, k)); k++);
             if (k == i) escreve(8, LINHA_TXT + 12 * j++, r_rcc + 0x6500 + 11 * quem_luta[i].id, 2, 11);
         }
@@ -632,6 +643,7 @@ static LUTA u8 pose_estado(u8 p)            // tabela CC:F77F: 4 bytes por estad
 static LUTA void poses(void)
 {
     MEMORIA; u8 p, e;
+    for (p = 0; p < 3; p++) SX(0xA0A8, p) = EXISTE(p) && SX(0x5E4A, 0x80 * p) & 0x80;       // caido: a mira pula (C1:2F97 e 2045)
     if (!pose_presa && !golpe_anda())
     {
         p = t & 3;
@@ -646,6 +658,7 @@ static LUTA void poses(void)
     for (e = 0; e < 8; e++) if (EXISTE(3 + e) && SX(0x96F5, 3 + e))
     {
         const u8 n = SX(0x5E0D, e); Objeto *o = OBJ(3 + e); u8 k;
+        if (SX(0x9FF7, 3 + e)) { if (o->visivel) { o->visivel = FALSE; fora_v |= 1 << e; } } else if (fora_v >> e & 1) { fora_v &= ~(1 << e); o->visivel = TRUE; }       // trocou de forma, ou o Guardian refez o Bit
         o->dir = SX(0x96DE, e) & 3;
         if (SX(0x974A, e) == n) continue;
         SX(0x974A, e) = n; k = r_rcf[0xFB91 - 0xF500 + n];
@@ -690,11 +703,11 @@ enum {P_CONFIRMA = 0x80, P_CONFIRMA2 = 0x40, P_DESCE = 0x20, P_SOBE = 0x10, P_VO
 static LUTA void le_menu(void)              // direcional: repete depois de 15 quadros parado
 {
     const u16 b = botoes_novos; const u16 d = botoes & (BUTTON_UP | BUTTON_DOWN | BUTTON_LEFT | BUTTON_RIGHT);
-    if (b & BUTTON_A) novo |= P_CONFIRMA;
-    if (b & BUTTON_X) novo |= P_CONFIRMA2;
-    if (b & BUTTON_B) novo |= P_VOLTA;
-    if (b & BUTTON_C) novo |= P_DESCE;
-    if (b & BUTTON_Z) novo |= P_SOBE;
+    if (acao_nova & AC_OK) novo |= P_CONFIRMA;      // as acoes escolhidas no Config, como no SNES (7E:00F8)
+    if (acao_nova & AC_MENU) novo |= P_CONFIRMA2;
+    if (acao_nova & AC_VOLTA) novo |= P_VOLTA;
+    if (acao_nova & AC_DIREITA) novo |= P_DESCE;
+    if (acao_nova & AC_ESQUERDA) novo |= P_SOBE;
     novo_dir |= b & (BUTTON_UP | BUTTON_DOWN | BUTTON_LEFT | BUTTON_RIGHT);
     if (!d || b & d) repete = 15; else if (repete) repete--; else if (!(t & 3)) novo_dir |= d;
 }
@@ -718,7 +731,7 @@ static LUTA void manda_acao(void)           // C1:161A
         if (FICA_LISTA) { u8 *const q = cursor_de(p); q[1] = tec_topo[p]; q[2] = tec_lin[p]; q[3] = qual; }
         if (par != 0xFF) { parceiro(par & 15); if (par >> 4 != 15) parceiro(par >> 4); }
     }
-    else { item_qtd[it_reg]--; tipo = 0x40; qual = item_num[it_reg]; guarda_itens(); }
+    else { gasta(item_num[it_reg], FALSE); item_qtd[it_reg]--; tipo = 0x40; qual = item_num[it_reg]; guarda_itens(); }
     if (FICA_LINHA) cursor_de(p)[0] = SX(0x95DC, p); else for (i = 0; i < 3; i++) SX(0x95DC, i) = 0;     // sem a memoria do cursor, todos voltam para a primeira linha
     S(0x960E) = S(0x9614) = 0;
     SX(0x99D4, S(0x99D8)) = p;
@@ -778,6 +791,7 @@ static LUTA void menu_item(void)
 static LUTA void menu(void)
 {
     MEMORIA; u8 p = S(0x95D6), k;
+    for (k = 0; k < 3; k++) if (SX(0xA0B5, k)) { SX(0xA0B5, k) = 0; ganha_item(SX(0xA0B8, 8 * k)); }      // o item de luta que o Charm tirou (FD:B6CB, CF:FAE2)
     if (!(p & 0x80))                        // C1:1B4A: o proximo da fila de prontos entra no menu
     {
         volta_lista(p); SX(0x95DC, p) = FICA_LINHA && cursor_de(p)[0] < 3 ? cursor_de(p)[0] : 0;      // C1:1B38
@@ -918,7 +932,7 @@ static LUTA void atende(void)
         {
             const u8 k = regras_arg;
             if (ts == 1 && !passo) { u8 g[4]; for (i = 0; i < 4; i++) g[i] = SX(0x200, i); if (k == 3) g[0] = S(0x10200); info_v = 0xFF; aviso_v = 0; if (k >= 4 && k <= 7) efeito((k == 4 ? 0x89 : 0x88) | 256); texto(r_msg + r_msg_i[k], g, FALSE); aviso_v = 1; aviso_t = 0; passo = 0; }
-            if (!passo && ts > 16 && (ts > 16 + (k == 8 ? 60 : tempo_msg()) || (k != 8 && botoes & BUTTON_A))) { passo = 1; ts = 0; msg_vis = FALSE; aviso_v = 0; }
+            if (!passo && ts > 16 && (ts > 16 + (k == 8 ? 60 : tempo_msg()) || (k != 8 && acao_ctl & AC_OK))) { passo = 1; ts = 0; msg_vis = FALSE; aviso_v = 0; }
             if (passo && ts > 16) { prazo = vtimer * 10; solta(); }
             break;
         }
@@ -953,7 +967,7 @@ static LUTA void luta_quadro(void)
         le_menu();
         if (!acao)                          // CF:E700: L e R apertados por 120 quadros: foge
         {
-            if (botoes & BUTTON_C && botoes & (BUTTON_Z | BUTTON_B)) { if (++lr >= 120 && !(S(0x2989) & 0x80)) S(0x99CD) = 1; }      // no controle de 3 botoes: B e C
+            if ((acao_ctl & (AC_DIREITA | AC_ESQUERDA)) == (AC_DIREITA | AC_ESQUERDA) || (botoes & BUTTON_C && botoes & BUTTON_B)) { if (++lr >= 120 && !(S(0x2989) & 0x80)) S(0x99CD) = 1; }      // no controle de 3 botoes: Start e C
             else { lr = 0; S(0x99D1) = 0; }
         }
         if (!acao) { regras_limpa(regras_passo_); if (luta_partes) regras_limpa(regras_partes_); }     // CF:F978: o passo dos inimigos, todo quadro
@@ -984,12 +998,12 @@ u8 luta_adianta(void)
     if (TARDE(150) || !em_batalha || fase != B_LUTA || acao || regras_estado != R_PEDE || regras_pedido != S_ESPERA || vtimer * 10 < prazo) return FALSE;
     a = banco5(1); atende(); banco5(a); return regras_estado == R_CORRE;
 }
-u8 batalha_vez(u16 bits)
+__attribute__((section(".gcc_except_table.tela_c"), noinline)) u8 batalha_vez(u16 bits)
 {
     u8 i, a;
     if (acabou) { acabou = 0; if (!(bits & 0x8000)) { grupo_reune(); hist_fica(); } return TRUE; }     // no SNES o jogador volta a andar depois da luta, mesmo sem E3 01 no roteiro (112: emboscadas) [CERTO, out/rota112_s]
     if (em_batalha) return FALSE;
-    if (!escala()) return TRUE;                             // ninguem para lutar
+    if (!escala()) { if (!(bits & 0x8000)) { grupo_reune(); hist_fica(); } return TRUE; }       // ninguem para lutar: o jogador volta a mandar, como depois de uma luta (C0:024C)
     rola_alinha();
     SYS_setBank(3, banco_fisico[GD_BANCO]); golpe_prepara();              // os roteiros, os desenhos e os sons das lutas moram nele: a vaga 1 da cena fica com ele durante a luta
     objetos_luta(TRUE); explora = FALSE;                   // C0:3A8B
@@ -1002,7 +1016,7 @@ u8 batalha_vez(u16 bits)
     fala_limpa();                                           // as letras da caixa viram o quadro da batalha
     pend = sujo = 0;
     musica_antes = bits & 0x4000 ? 0xFF : musica_tocando();     // D8 xx 40 (Yakra, 198): a musica fica a que o roteiro pos antes (EA 29) e ele mesmo troca depois [CERTO: roteiro; SUPOSICAO: o bit]
-    if (!(bits & 0x4000)) { guarda_musica(); toca_musica(69); }
+    if (!(bits & 0x4000)) { guarda_musica(); toca_musica(cena_atual == 291 ? 0x36 : 69); }      // 291: o roteiro dela poe 36 em 7E:01FA, a musica das lutas do lugar
     buf = fala_memoria();
     return FALSE;
 }
@@ -1013,7 +1027,8 @@ static void fecha(void)
     caixa_on = caixa2_on = 0; pend = sujo = 0;
     desenha_caixas();
     fala_limpa();
-    for (i = 3; i < 11; i++) if (EXISTE(i) && !SX(0x96F5, i) && !quem_luta[i].parado) OBJ(i)->visivel = FALSE;
+    for (i = 3; i < 11; i++) if (EXISTE(i) && !SX(0x96F5, i) && !quem_luta[i].parado) { OBJ(i)->visivel = FALSE; OBJ(i)->dorme = TRUE; }       // e o roteiro dele para (C0:07EC); so o 0C acorda
+    if (perdeu && pode_perder) for (i = 0; i < 12; i += 2) while (SX(0x2D01, i)) { SX(0x2D01, i)--; ganha_item(SX(0x2D00, i)); }
     for (i = 0; i < 3; i++) if (EXISTE(i)) { Objeto *h = OBJ(i); h->modo = A_LIVRE; if (!perdeu) anima_parado(h); }      // luta que se pode perder: ficam caidos (C0:0715)
     objetos_luta(FALSE);
 }
@@ -1038,6 +1053,18 @@ static void pausa(void)                     // CD:3E44: Start para a luta inteir
     clareia(b, 0); som_segue(toca, d); botoes_novos = 0;
     prazo += d * 10; golpe_ini += d; info_fim += d; if (baixo_t) baixo_t += d;      // o tempo parado nao conta
 }
+// As duas lutas com o Lavos acabam na tela, antes de o roteiro voltar (CD:03EE): 2A21 com o bit 0 (479) e vitoria: CD:0DB1; derrota nela ou com o bit 4 (475): CD:0D93
+#define T_SOM (11 + 36)                     // a musica some
+#define T_FIM (T_SOM + 131)
+static __attribute__((section(".gcc_except_table.tela_c"), noinline)) void final_quadro(void)
+{
+    extern void tunel_pede(u8 f); extern bool tunel_escuro(void);
+    if (t == 11) { caixa_on = caixa2_on = 0; pend = sujo = 0; desenha_caixas(); fala_limpa(); volume_musica(16, 0); }
+    if (t == T_SOM) { if (perdeu) t = T_FIM; else tunel_pede(8); }
+    if (t == T_SOM + 8 && !tunel_escuro()) t--;             // o tunel ainda vinha de uma cor clara
+    if (t == T_FIM) { volume_musica(0, 255); toca_musica(0x3A); golpe_final(perdeu ? 0x87 : 0x84); }
+    if (t > T_FIM) { t = T_FIM + 1; if (!golpe_final(0xFF)) { luta_pede[2] &= 0x80; fase = B_FECHA; t = 9; } }
+}
 void batalha_quadro(void)
 {
     u8 a;
@@ -1048,13 +1075,15 @@ void batalha_quadro(void)
     {
         Objeto *o = OBJ(morre_q);
         if (morre_t == 1) morre_cor(o); else if (morre_t > 10) morre_ponto(o, morre_t - 11);
-        if (++morre_t > 43) { morre_t = 0; o->visivel = FALSE; cor_volta(o); }
+        if (++morre_t > 43) { morre_t = 0; o->visivel = FALSE; fora_v |= 1 << (morre_q - 3); cor_volta(o); }
     }
     c3_passo();
     if (acao == 1) { if (vtimer - golpe_ini < T_CARGA) golpe_adianta(); else if (!golpe_quadro()) { golpe_acaba(); acao = 2; } }
     else if (!acao && fase == B_LUTA) lugares();
     if (fase == B_ABRE && t == T_JANELA - 4) efeito(8);
     a = banco5(1); luta_quadro(); banco5(a);
+    if (fase == B_FECHA && t == 10 && luta_pede[2] & (perdeu ? 0x11 : 1)) { fase = B_FINAL; t = 11; }
+    if (fase == B_FINAL) final_quadro();
     if (fase == B_FECHA && t == 10)
     {
         fecha();
@@ -1148,7 +1177,8 @@ static LUTA u16 sprites_num(u16 n)
     u8 i, k;
     if (num_t) for (i = 0; i < 11; i++) if (nums[i].tipo)   // CF:E7D7: quatro algarismos centrados (CC:F5C4), sem os zeros da frente
     {
-        const u8 cura = nums[i].tipo < 3, *dx; u16 v = min(nums[i].v, 9999); s16 y = nums[i].y + num_alto; u8 zeros = v > 999 ? 0 : v > 99 ? 1 : v > 9 ? 2 : 3;
+        const u8 cura = nums[i].tipo < 3, *dx; u16 v = min(nums[i].v, 9999); s16 y = nums[i].y + (nums[i].tipo == 2 || nums[i].tipo == 4 ? 1 - min(num_t, 34) : num_alto);      // os de MP sobem 1 ponto por quadro (D1:5E49); os de HP pulam
+        u8 zeros = v > 999 ? 0 : v > 99 ? 1 : v > 9 ? 2 : 3;
         y = embaixo ? min(y, 150) : max(y, 58);             // fora do quadro
         if (nums[i].tipo == 5) { for (k = 0; k < 2; k++, n++) VDP_setSpriteFull(n, nums[i].x - 8 + 8 * k, y, SPRITE_SIZE(1, 1), TILE_ATTR_FULL(PAL3, 1, 0, 0, T_NUM + 28 + k), n + 1); continue; }
         dx = r_rcf + 0xF5C4 - 0xF500 + 4 * zeros;

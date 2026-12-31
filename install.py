@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 """Installs everything the project needs, checks it, and can go all the way to the finished ROM.
 Run it from the project folder:
   install.cmd                       install and check

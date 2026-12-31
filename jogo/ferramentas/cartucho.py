@@ -45,6 +45,7 @@ def fisicos():
 def soltos():
     """{nome: conteudo} do que vai num banco so, em qualquer lugar da ROM."""
     r = [(f.stem, f.read_bytes()) for n in ("musicas", "efeitos") for f in sorted(R.glob(f"res/{n}_*.bin"), key=lambda f: int(f.stem[8:]))]      # som_banco.py
+    r += [(f.stem, f.read_bytes()) for f in sorted(R.glob("res/eras_*.bin"))]      # os cenarios das epocas da ultima luta (eras.py)
     return dict(r)
 
 

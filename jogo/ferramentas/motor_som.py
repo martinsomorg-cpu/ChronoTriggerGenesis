@@ -203,8 +203,12 @@ ym=ym.replace(a,"""            LD      HL, PCM2_ADDR_ARG+1
 def muda(n):                       # rotina pequena que acaba em JP: vai para um buraco da pagina 1D
     global ym
     i=re.search(r"^%s\b"%n,ym,re.M).start(); j=ym.index("\n\n",i)+1; c=ym[i:j]; assert "JP      FM_" in c and "JR" not in c,n; ym=ym[:i]+ym[j:]; return c
+for q in "01":                    # a ordem "nenhum lado" nao existe nas nossas musicas (toca_md.py so escreve 40, 80 e C0): sai, e o lugar dela serve ao mono
+    for c in "012": muda("FMCom_setPan%s_CH%s_OFF"%(q,c)); t1("FMCom_setPan%s_CH%s_OFF"%(q,c),"FMCom_setPan%s_CH%s_LR"%(q,c))
 F=["FMCom_setFreq0_CH0","FMCom_setFreq0_CH1","FMCom_setFreq0_CH2","FMCom_setFreq1_CH0","FMCom_setFreq1_CH1","FMCom_setFreq1_CH2","FMCom_setFreq0_CH2_SL1","FMCom_setFreq0_CH2_SL2","FMCom_setFreq0_CH2_SL3"]
 buracos=["".join(muda(n) for n in F[k:k+3]) for k in (0,3,6)]+["".join(muda("FMCom_loadInst%s"%x) for x in ("0_CH0","0_CH1","0_CH2","1_CH0"))]
+# mono (ordem F3): o lado de cada voz passa por um OR, 0 no estereo e C0 (os dois lados) no mono. Quem escreve o numero e o 68000 (som.c, som_mono), que tambem troca na tabela de ordens "so esquerda" e "so direita" por "os dois"
+ym,k=re.subn(r"(            readCmdBuf                  ; A = (?:\*src \(pan/AMS value\)|value)[^\n]*\n)(?=            LD      \(HL\), A             ; (?:YM #1 = value|write value)[^\n]*\n            DEC     L [^\n]*\n\s*\n            LD      \(IY\+FM_STATE_CH_PAN\))",r"\1            OR      $00                     ; projeto CTMD: mono\n",ym); assert k==2,k
 (D/"drv_xgm2_ym_fct.i80").write_text(ym,encoding="latin-1",newline="\n"); (D/"drv_xgm2_fct.i80").write_text(fc,encoding="latin-1",newline="\n")
 b="".join("            BLOCK   $1D%02X-$\n"%(1+32*k)+c for k,c in enumerate(buracos[:3]))+"            BLOCK   $1D61-$\n"+(A/"meia.i80").read_text(encoding="utf-8")+"".join(buracos[3:])
 t1("            BLOCK   FM_JUMP_TABLE-$\n",b+"            BLOCK   $1DF4-$\n            BLOCK   FM_JUMP_TABLE-$\n"); (D/"drv_xgm2.s80").write_text(s,encoding="latin-1",newline="\n")
@@ -235,6 +239,9 @@ def poe(end,*v): assert all(b[end+i]==0 for i in range(len(v))),hex(end); b[end:
 V=0x110; poe(V+0x14,0xC0,0xC0,0xC0); poe(V+0x94,0xC0,0xC0,0xC0); poe(V+0x78,15,15,15,15); poe(V+0xD6,0xFE,0xF4); poe(V+0xDE,0xFD,0xF8); poe(V+0xE6,0xFB,0xFC); poe(0x10F,1); poe(0x158,64)      # o que a partida escrevia
 m=re.search(r"^\s*\d+[+:]*\S*\s+([0-9A-F]{4})\s+C6 00\s.*primeiro banco da tabela",(D/"drv.lst").read_text(encoding="latin-1"),re.M); tb=int(m.group(1),16)+1; assert b[tb-1]==0xC6 and b[tb]==0
 (J/"src/motor_som.h").write_text("/* gerado por ferramentas/motor_som.py */\n#define MOTOR_TIMBRES 0x%04X     /* o 68000 escreve aqui o banco da tabela de timbres: endereco >> 15 */\n"%tb)
+mo=[int(x,16)+1 for x in re.findall(r"(?m)^\s*\d+[+:]*\S*\s+([0-9A-F]{4})\s+F6 00\s.*projeto CTMD: mono",(D/"drv.lst").read_text(encoding="latin-1"))]; assert len(mo)==2 and all(b[x-1]==0xF6 and b[x]==0 for x in mo),mo
+pn=[[b[0x1EC0+32*q+2*k]|b[0x1EC1+32*q+2*k]<<8 for k in range(16)] for q in (0,1)]; assert all(l[4*v+k]==l[12+k]-27*(3-v) for l in pn for v in (1,2) for k in range(3)),pn      # direita, esquerda, os dois: 9 bytes por ordem
+(J/"src/motor_mono.h").write_text("/* gerado por ferramentas/motor_som.py */\n#define MOTOR_MONO1 0x%04X     /* o 68000 escreve aqui: 0 = estereo, C0 = mono */\n#define MOTOR_MONO2 0x%04X\n#define MOTOR_LADOS 0x1EC0     /* a tabela das ordens de lado: 16 enderecos para cada metade do chip */\n"%tuple(mo))
 (J/"src/motor_som.s").write_text(".section .rodata\n    .align 2\n    .global drv_xgm2\ndrv_xgm2:\n"+"".join("    dc.b "+",".join("0x%02X"%x for x in b[i:i+16])+"\n" for i in range(0,len(b),16)))
 q=[[int(round((v-256 if v>127 else v)*10**(-3*k/20)))*(k<11) for v in range(256)] for k in range(12)]        # a tabela de cada passo de 3 dB (o 11 e mudo)
 h=J/"src/motor_som.h"; h.write_text("// gerado por ferramentas/motor_som.py: as tabelas de volume dos sons gravados, de 3 em 3 decibeis\nstatic const s8 queda_db[12][256] = {"+",".join("{"+",".join(map(str,l))+"}" for l in q)+"};\n"+h.read_text())

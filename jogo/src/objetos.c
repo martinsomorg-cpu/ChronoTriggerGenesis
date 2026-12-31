@@ -40,7 +40,7 @@ u8 neve_aqui(void);
 static u16 cede_lugar(u16 n)                // o comeco de n tiles seguidos, ou 0xFFFF
 {
     u8 r, k, mexeu;
-    for (r = 0; r < 4; r++)
+    for (r = 0; r < (sobra_de[0] > sobra_ate[0] ? 1 : 4); r++)      // as sobras podem ser dos cenarios das epocas (eras.c)
     {
         u16 s = zona_de[r];
         const u16 fim = r ? sobra_ate[r - 1] : TETO_OBJ;
@@ -62,11 +62,18 @@ static u16 cede_lugar(u16 n)                // o comeco de n tiles seguidos, ou 
             if (o->pedacos && o->tile < s + n && o->tile + o->pedacos > s) { o->pedacos = 0; o->carregado = 0xFFFF; }
         }
         tile_livre = TETO_OBJ;            // daqui em diante o que sobrou das zonas tambem sai por aqui
-        for (k = 0; k < 3; k++) sobra_de[k] = sobra_ate[k];
+        if (sobra_de[0] <= sobra_ate[0]) for (k = 0; k < 3; k++) sobra_de[k] = sobra_ate[k];
         return s;
     }
     if (sem_lugar < 255) sem_lugar++;       // testes/caixa_limpa.py e o vigia (testar.py) conferem que nenhuma cena chega aqui
     return 0xFFFF;
+}
+__attribute__((section(".gcc_except_table.tela_c"), noinline)) bool objetos_toma_sobras(void)       // os cenarios das epocas (eras.c) ficam com os tres pedacos, se ninguem usa
+{
+    u8 k;
+    for (k = 0; k < 3; k++) if (sobra_de[k] != zona_de[k + 1] || zona_de[1] != TILE_MEXE) return FALSE;
+    for (k = 0; k < 3; k++) sobra_de[k] = sobra_ate[k] + 1;
+    return TRUE;
 }
 u16 objetos_tile_efeito(u16 n)              // 0xFFFF = nao cabe nas vagas que sobram
 {
@@ -492,13 +499,17 @@ void segue(Objeto *o, u8 k)
     if (hist[i].chao & 4) pose_na_escada(o, hist[i].my); else pose_de_andar(o, hist[i].mx, hist[i].my);
 }
 
-void sai_do_grupo(u8 n)                     // D4: o heroi da vaga n fica na cena como pessoa comum, os de tras sobem (C0:394E) [CERTO]
+__attribute__((optimize("Os"), section(".gcc_except_table.tela_c"), noinline)) void reserva_poe(u8 q)                      // na frente da reserva; os outros andam so ate a primeira vaga vazia (C2:8CBE) [CERTO]
+{
+    u8 k, a;
+    for (k = 0; k < 6; k++) { a = reserva[k]; reserva[k] = q; if (a == NADA) return; q = a; }
+}
+__attribute__((section(".gcc_except_table.tela_c"), noinline)) void sai_do_grupo(u8 n)                     // D4: o heroi da vaga n fica na cena como pessoa comum, os de tras sobem (C0:394E) [CERTO]
 {
     const u8 ob = n ? seguidor[n - 1] : lider;
     u8 k;
     if (ob != NADA) OBJP(ob)->tipo = T_FIXO;
-    for (k = 5; k; k--) reserva[k] = reserva[k - 1];     // vai para o comeco da reserva (C2:8CA2)
-    reserva[0] = grupo[n];
+    reserva_poe(grupo[n]);
     for (k = n; k < 2; k++) grupo[k] = grupo[k + 1];
     grupo[2] = NADA;
     if (!n) { lider = seguidor[0]; seguidor[0] = seguidor[1]; hist_ab = hist_ac; hist_ac = hist_ad; }

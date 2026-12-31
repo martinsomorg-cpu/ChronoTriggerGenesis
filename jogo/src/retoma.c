@@ -5,6 +5,7 @@
 // do chip). Nada fica guardado alem do numero da musica e do quadro. Formato da partitura: SGDK bin/xgm2.txt; pedacos e fichas de timbre: ferramentas/som_banco.py (empacota2).
 #include <genesis.h>
 #include "motor_som.h"
+#include "motor_mono.h"
 #include "retoma.h"
 
 #define Z80RAM ((vu8 *)0xA00000)
@@ -198,7 +199,7 @@ static void NO_INLINE poe(Conta *k_, const u8 *partitura, const u8 *timbres)
             YM2612_writeReg(0, 0x28, ch + (i > 2 ? 4 : 0));
             for (k = 0; k < 28; k++) YM2612_writeReg(i / 3, 0x30 + 4 * k + ch, k >= 4 && k < 8 && som >> (k & 3) & 1 ? 0x7F : t[k]);
             for (k = 0; k < 4; k++) { e[0x18 + 4 * k + ch] = t[4 + k]; e[0x28 + 4 * k + ch] = t[20 + k]; }
-            YM2612_writeReg(i / 3, 0xB0 + ch, t[28]); YM2612_writeReg(i / 3, 0xB4 + ch, t[29]);
+            YM2612_writeReg(i / 3, 0xB0 + ch, t[28]); YM2612_writeReg(i / 3, 0xB4 + ch, t[29] | Z80RAM[MOTOR_MONO1]);
             YM2612_writeReg(i / 3, 0xA4 + ch, c.freq[i > 2 ? i + 1 : i] >> 8 & 0x3F); YM2612_writeReg(i / 3, 0xA0 + ch, c.freq[i > 2 ? i + 1 : i]);
         }
         for (i = 0; i < 3; i++) { YM2612_writeReg(0, 0xAC + i, c.freq3[i] >> 8 & 0x3F); YM2612_writeReg(0, 0xA8 + i, c.freq3[i]); }

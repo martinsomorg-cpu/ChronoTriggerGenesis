@@ -399,7 +399,7 @@ static u8 comando(Objeto *o)
         case 0xD3:                                          // o heroi entra no grupo, na primeira vaga livre (C2:8C79); acaba a vez [CERTO]
             for (n = 0; n < 6; n++) if (reserva[n] == a[0]) reserva[n] = NADA;      // sai da reserva
             if (vaga(a[0]) == NADA) for (n = 0; n < 3; n++) if (grupo[n] == NADA) { grupo[n] = a[0]; break; }
-            if (vaga(a[0]) == NADA) { for (n = 5; n; n--) reserva[n] = reserva[n - 1]; reserva[0] = grupo[2]; grupo[2] = a[0]; }     // cheio: o terceiro vai para a frente da reserva
+            if (vaga(a[0]) == NADA) { reserva_poe(grupo[2]); grupo[2] = a[0]; }     // cheio: o terceiro vai para a frente da reserva
             else ENTROU |= 0x80 >> a[0];                    // C2:8C99
             CEDE(2);
         case 0xD4: n = vaga(a[0]); if (n != NADA) sai_do_grupo(n); CEDE(2);
@@ -434,7 +434,7 @@ static u8 comando(Objeto *o)
         case 0x2D: SE(botoes, 1);
         case 0x30: SE(acao_ctl & AC_CORRE, 1);
         case 0x31: SE(acao_ctl & AC_OK, 1);
-        case 0x7E: o->visivel = FALSE; CEDE(1);
+        case 0x7E: o->visivel = FALSE; batalha_espera(eu, TRUE); CEDE(1);
         case 0xA7: o->dir = LOCAL(a[0]) & 3; o->tempo = 0; CEDE(2);
         case 0x8F: if (bem_dentro(o) && !o->falta) { anima_parado(o); SEGUE(2); } if (vai_objeto(o, GRUPO(a[0]), TRUE)) SEGUE(2); return FALSE;
         case 0x99: if (trecho(o, GRUPO(a[0]), a[1])) SEGUE(3); return FALSE;
@@ -492,9 +492,9 @@ static u8 comando(Objeto *o)
         case 0x83: objeto_carrega(o, T_INIMIGO, a[0]); o->dir = BAIXO; o->anim = o->passo = o->tempo = 0; batalha_inscreve(eu, a[1], a[2]); SEGUE(4);     // inimigo a[1] na vaga a[2] da batalha
         case 0xD8: if (!batalha_vez(a[0] | a[1] << 8)) return FALSE; CEDE(3);       // batalha: o roteiro espera ela acabar
         case 0x7C: OBJP(a[0])->visivel = TRUE; CEDE(2);
-        case 0x7D: OBJP(a[0])->visivel = FALSE; CEDE(2);
+        case 0x7D: OBJP(a[0])->visivel = FALSE; batalha_espera(a[0], FALSE); CEDE(2);
         case 0x90: o->visivel = TRUE; CEDE(1);
-        case 0x91: o->visivel = FALSE; CEDE(1);
+        case 0x91: o->visivel = FALSE; batalha_espera(eu, FALSE); CEDE(1);
         case 0x84: o->solido = a[0]; SEGUE(2);
         case 0x87: o->atraso = a[0] + 1; o->conta = PASSOS(o); SEGUE(2);      // dado a quem dorme, o bit 7 entra na conta: ao acordar, espera mais 128 quadros (C0:4870) [CERTO: a Leene da 206]
         case 0x89: o->vel = a[0]; SEGUE(2);
@@ -636,6 +636,7 @@ static u8 comando(Objeto *o)
         case 0xDD: case 0xDE:               // so marca a cena; quem troca e o FF que vem depois (C0:3B1B)
             w = a[0] | a[1] << 8;
             destino.cena = w & 0x1FF; destino.dir = LADO(w); destino.desvio = DESVIO(w); destino.x = a[2]; destino.y = a[3];
+            { extern void chega_preta(bool sim); chega_preta(*p == 0xDE && (destino.cena == 474 || destino.cena == 86)); }     // DE: o lugar chega apagado e o roteiro dele acende (C0:3B45). Nos outros destinos do DE as nossas chegadas ja esperam por outro caminho
             SEGUE(5);
         case 0xE3: explora = a[0]; SEGUE(2);
         case 0xE7: if (!(indo & 4)) { indo |= 4; explora = FALSE; } if (camera_vai(a[0], a[1])) { indo &= ~4; SEGUE(3); } return FALSE;
@@ -728,7 +729,7 @@ static u8 abre_bau(const Objeto *c)
     if (mem[1 + (b[1] >> 3)] >> (b[1] & 7) & 1) { fala(FALA_VAZIO, c, 0, 0); return TRUE; }     // ja aberto: "Empty!", sem som [CERTO: out/bau_123v_s; o som, SUPOSICAO pela fila]
     mem[1 + (b[1] >> 3)] |= 1 << (b[1] & 7);
     bau_desenha(k); efeito(101);
-    if (b[2] & 0x8000) { const u16 g = (b[2] & 0x7FFF) << 1; ouro += g; mem[0x400] = g; mem[0x401] = g >> 8; fala(FALA_OURO, c, 0, 0); }
+    if (b[2] & 0x8000) { const u16 g = (b[2] & 0x7FFF) << 1; ouro += g; if (ouro > 9999999UL) ouro = 9999999; mem[0x400] = g; mem[0x401] = g >> 8; fala(FALA_OURO, c, 0, 0); }
     else if (!(b[2] & 0x4000)) { ganha_item(b[2] & 0xFF); mem[0x200] = b[2]; fala(FALA_BAU, c, 0, 0); }
     return TRUE;
 }
@@ -777,6 +778,12 @@ void roteiros_refaz_grupo(void)             // C0:1A03: o grupo mudou no menu: a
         Objeto *o = OBJP(k);
         for (o->pc = funcao(k, 0), max = 400; cod[o->pc] && max; max--) comando(o);
         o->pc++; memset(o->pilha, 0, sizeof(o->pilha)); o->prioridade = 7; o->ocupado = o->falta = 0;
+    }
+    if (cena_atual == 464 || cena_atual == 125)       // o roteiro do lugar roda de novo depois da troca (C0:01A5): no Fim dos Tempos ele mostra quem ficou e esconde quem entrou
+    {
+        Objeto *o = OBJP(0); const u16 volta = o->pc; const u8 oc = o->ocupado, fa = o->falta;
+        for (o->pc = funcao(0, 1), max = 400; cod[o->pc] && max; max--) comando(o);
+        o->pc = volta; o->ocupado = oc; o->falta = fa;
     }
     iniciando = FALSE; explora = pode; hist_ab = h[0]; hist_ac = h[1]; hist_ad = h[2];
     for (i = 0; i < 3; i++) if ((k = GRUPO(i)) != NADA && era[i].x != -1) { Objeto *o = OBJP(k); o->x = era[i].x; o->y = era[i].y; o->dir = era[i].dir; o->prio_fixa = era[i].prio; o->cima = era[i].cima; o->baixo = era[i].baixo; }
@@ -828,6 +835,7 @@ void roteiros_roda(void)
         prontos[n++] = i;
         if (i == lider) { u16 k = n - 1; for (; k; k--) prontos[k] = prontos[k - 1]; prontos[0] = i; }
     }
+    if (pendente) sinal_liga();              // so_memoria nao toca no video nem no som; os outros comandos chamam copia_ja() antes, que desliga isto
     for (i = 0; i < n; i++)
     {
         u8 k = MAX_PASSOS;
@@ -852,4 +860,5 @@ void roteiros_roda(void)
             }
         }
     }
+    sinal_manda = FALSE;
 }

@@ -1,6 +1,10 @@
 // Cenario maior que a tela: camera, linhas e colunas novas, pecas e desenhos que se mexem. As regras da camera foram lidas no programa do original (C0:99DE e C0:7506).
 // Cada peca tem um lugar fixo na memoria de video, calculado no PC (cena_grande.py): duas que aparecem juntas nunca dividem o mesmo lugar.
 #include "jogo.h"
+#include "regras.h"
+#include "golpe_dados.h"
+#include "eras.h"
+#include "cartucho.h"
 #ifdef MEDE
 void marca(u8 k);
 #else
@@ -226,7 +230,7 @@ static const u16 *junta_blocos(u16 x, u16 y, u8 n, const u8 desce)
     u16 *d = rasc->blocos; const u32 de = (u32)(x | y << 8) << 16 | (u16)(n << 1 | desce | 0x4000); const u16 *i; u8 k;
     if (de == blocos_de) return d;
     blocos_de = de; i = r->indice + (y >> 1);
-    if (desce && !r->muitas)                // o caso comum, sem contas repetidas: eram uns 500 ciclos por bloco
+    if (desce && r->muitas < 2)             // o caso comum, sem contas repetidas: eram uns 500 ciclos por bloco
     {
         const u16 *const mp = r->mapas + (x >> 2); const u8 *const pc = (const u8 *)r->pecas; const u16 q3 = (x & 3) == 3 ? 0 : (x & 3) << 1; u16 e;
         #define PEDACO_(m) (const u16 *)(pc + (s16)((e = mp[m], (u16)(e + e + e)) << 2))
@@ -235,6 +239,7 @@ static const u16 *junta_blocos(u16 x, u16 y, u8 n, const u8 desce)
         if (y & 1) { q = PEDACO_(*i++) + 3; BLOCO_(q); n--; }
         for (; n > 1; n -= 2) { q = PEDACO_(*i++); BLOCO_(q); q += 3; BLOCO_(q); }
         if (n) { q = PEDACO_(*i); BLOCO_(q); }
+        if (r->muitas) for (u16 *z = rasc->blocos; z < d; z++) *z += *z >> 1;             // la cada bloco tem 6 bytes, e nao 4 (lugar_bloco)
         return rasc->blocos;
     }
     if (desce)
@@ -247,7 +252,12 @@ static const u16 *junta_blocos(u16 x, u16 y, u8 n, const u8 desce)
         for (i = r->mapas + *i + (x >> 2), y &= 1, k = x & 3; n; k = 0)
         {
             const u16 *q = fileira_de(r, *i++, y);
-            if (!r->muitas && !k && n >= 4) { *d++ = q[0] << 2 & 0x3FFC; *d++ = q[1] << 2 & 0x3FFC; *d++ = q[2] << 2 & 0x3FFC; *d++ = QUARTO(q) << 2; n -= 4; continue; }
+            if (r->muitas < 2 && !k && n >= 4)
+            {
+                *d++ = q[0] << 2 & 0x3FFC; *d++ = q[1] << 2 & 0x3FFC; *d++ = q[2] << 2 & 0x3FFC; *d++ = QUARTO(q) << 2; n -= 4;
+                if (r->muitas) { d[-4] += d[-4] >> 1; d[-3] += d[-3] >> 1; d[-2] += d[-2] >> 1; d[-1] += d[-1] >> 1; }
+                continue;
+            }
             for (; k < 4 && n; k++, n--) *d++ = lugar_bloco(r, do_pedaco(r, q, k));
         }
     return rasc->blocos;
@@ -279,12 +289,12 @@ static __attribute__((noinline)) void carrega_peca(u16 t, u16 l, u8 ja)        /
     {
         const u32 *const q = r->prontas + ((u32)((c12 & 15) << 12 | d12) << 3);
         dono[l] = t << 1;
-        if (ja || n_cen_pecas >= PECAS_MAX - 1) DMA_doDma(DMA_VRAM, (void *)q, l << 5, 16, 2); else poe_peca((u32)q, l << 5, 16);
+        if (ja || n_cen_pecas >= PECAS_MAX - 1) { u16 sr; SEM_CORTE(sr); DMA_doDma(DMA_VRAM, (void *)q, l << 5, 16, 2); COM_CORTE(sr); } else poe_peca((u32)q, l << 5, 16);
         return;
     }
     u32 *b = ja || n_cen_pecas >= PECAS_MAX - 1 ? NULL : (u32 *)rola_temp(16);         // o buffer do SGDK zera a cada quadro
     dono[l] = t << 1;
-    if (!b) { u32 q[8]; coze(t, q); DMA_doDma(DMA_VRAM, q, l << 5, 16, 2); return; }
+    if (!b) { u32 q[8]; u16 sr; coze(t, q); SEM_CORTE(sr); DMA_doDma(DMA_VRAM, q, l << 5, 16, 2); COM_CORTE(sr); return; }
     coze(t, b); poe_peca((u32)b & 0xFFFFFF, l << 5, 16);        // o byte de cima do endereco e do tamanho
 }
 
@@ -306,37 +316,18 @@ static void falta_carrega(const u16 *g, const u16 *f, u8 ja)       // as pecas a
         carrega_peca(*g >> 1, g[1], ja);
     }
 }
-extern u32 mapa_desce(u32 pares, u32 sobra, u32 impar, u16 *falta, u16 *d, u8 *don, const u16 *i, const u8 *lug, const u8 *me, const u8 *bl), mapa_anda(u32 pares, u32 sobra, u32 impar, u16 *falta, u16 *d, u8 *don, const u16 *i, const u8 *lug, const u8 *me, const u8 *bl);     // mapa.s
+extern u32 mapa_desce(u32 pares, u32 sobra, u32 impar, u16 *falta, u16 *d, u8 *don, const u16 *i, const u8 *lug, const u8 *me, const u8 *bl), mapa_anda(u32 pares, u32 sobra, u32 impar, u16 *falta, u16 *d, u8 *don, const u16 *i, const u8 *lug, const u8 *me, const u8 *bl);
+extern u32 mapa_desce_m(u32 pares, u32 sobra, u32 impar, u16 *falta, u16 *d, u8 *don, const u16 *i, const u8 *lug, const u8 *me, const u8 *bl), mapa_anda_m(u32 pares, u32 sobra, u32 impar, u16 *falta, u16 *d, u8 *don, const u16 *i, const u8 *lug, const u8 *me, const u8 *bl);      // com muitas paginas, 'lug' e a lista do trecho de cada uma     // mapa.s
 _Static_assert(TILE_MEXE == 1408, "mapa.s tem este numero");
-static __attribute__((noinline)) void mapa_rapido(u8 p, s16 c, s16 l, u16 *d, u16 n, const u8 desce, u8 ja)      // o caso comum: grupo de cenario com uma pagina so de desenhos
+static __attribute__((noinline)) void mapa_rapido(u8 p, s16 c, s16 l, u16 *d, u16 n, const u8 desce, u8 ja)
 {
     const u16 im = (desce ? l : c) & 1, *i; u16 m; u16 *const falta = rasc->falta;
     if (!n) return;
     i = junta_blocos(MEIO(c), MEIO(l + (s16)r->topo), MEIO(im + n + 1), desce); m = n - im;
     const u8 *const me = (const u8 *)(r->metades + (desce ? c & 1 : (l & 1) << 1)), *const bl = (const u8 *)r->blocos + (p ? 2 : 0);
-    const u16 *const f = (const u16 *)(desce ? mapa_desce : mapa_anda)(m >> 1, m & 1, im, falta, d, (u8 *)dono, i, (const u8 *)r->lugar, me, bl);
+    const u16 *const f = (const u16 *)(r->muitas ? desce ? mapa_desce_m : mapa_anda_m : desce ? mapa_desce : mapa_anda)(m >> 1, m & 1, im, falta, d, (u8 *)dono, i, (const u8 *)r->lugar, me, bl);
     asm volatile("" : : : "memory");
     if (f != falta) falta_carrega(falta, f, ja);
-}
-static inline __attribute__((always_inline)) void do_mapa(u8 p, s16 c, s16 l, u16 *d, u16 n, const u8 desce, u8 ja)
-{
-    const u16 *i = junta_blocos(MEIO(c), MEIO(l + (s16)r->topo), MEIO(((desce ? l : c) & 1) + n + 1), desce);
-    const u8 *const bl = (const u8 *)r->blocos + (p ? 2 : 0);
-    const u8 *const me = (const u8 *)(r->metades + (desce ? c & 1 : (l & 1) << 1));       // a primeira das duas celulas, em toda metade
-    const u8 *lug;                          // com muitas paginas, 'lugar' e uma lista: o trecho de cada pagina
-    u8 *const don = (u8 *)dono;
-
-    u16 *const falta = rasc->falta, *f = falta;
-    s16 k;
-    #define BLOCO u16 b = *i++; s16 pg = 0; b = *(const u16 *)(bl + b); b -= pg = b & 7; lug = ((const u8 *const *)r->lugar)[pg]; pg <<= 12;
-    #define CELULA(k) do { u16 w = *(const u16 *)(me + (u32)b + (k)); s16 o = (w + w) & 0xFFE; if (!o) { *d++ = w & 0xF800; break; }      /* vazio: nao esta na lista de lugares */ \
-        const s16 v = *(const s16 *)(lug + o); o |= pg; \
-        if (v < TILE_MEXE) { s16 *const q = (s16 *)(don + (s16)(v + v)); if (*q != o) { *q = o; *f++ = o; *f++ = v; } } \
-        w &= 0xF800; w |= v; *d++ = w; } while (0)
-    if (((desce ? l : c) & 1) && n) { BLOCO CELULA(desce ? 4 : 2); n--; }
-    for (k = (n >> 1) - 1; k >= 0; k--) { BLOCO CELULA(0); CELULA(desce ? 4 : 2); }
-    if (n & 1) { BLOCO CELULA(0); }
-    falta_carrega(falta, f, ja);
 }
 static void do_bloco(const u16 *b, u8 p, u16 qual, u16 *d, u8 ja)       // uma celula (0 a 3) da camada p de um bloco (baus e areas)
 {
@@ -344,11 +335,10 @@ static void do_bloco(const u16 *b, u8 p, u16 qual, u16 *d, u8 ja)       // uma c
     if (l < TILE_MEXE && l && dono[l] != t << 1) carrega_peca(t, l, ja);
     *d = (w & 0xF800) | l;
 }
-static __attribute__((noinline)) void mapa_muitas(u8 p, s16 c, s16 l, u16 *d, u16 n, u8 desce, u8 ja) { do_mapa(p, c, l, d, n, desce, ja); }
 static inline void mapa_coluna(u8 p, s16 c, s16 l, u16 *d, u16 n, u8 ja)
-{ if (r->muitas) mapa_muitas(p, c, l, d, n, TRUE, ja); else mapa_rapido(p, c, l, d, n, TRUE, ja); }
+{ mapa_rapido(p, c, l, d, n, TRUE, ja); }
 static inline void mapa_linha(u8 p, s16 c, s16 l, u16 *d, u16 n, u8 ja)
-{ if (r->muitas) mapa_muitas(p, c, l, d, n, FALSE, ja); else mapa_rapido(p, c, l, d, n, FALSE, ja); }
+{ mapa_rapido(p, c, l, d, n, FALSE, ja); }
 // n celulas do mapa como estao agora: o mapa de sempre, as copias do roteiro e os baus e portas abertos
 static void chao_faixa(u8 p, s16 c, s16 l, u16 *d, s16 n, const u8 desce, u8 ja, u16 i)      // so o que as areas cheias (maiores que a tela, sem buracos) deixam ver: os desenhos de baixo dividem lugar com os delas
 {
@@ -780,6 +770,54 @@ static void poe_estado(const CorViva *v, u8 e)
     for (i = 0; i < n; i++) { if (!(v->n & 128)) cor_solta(v->vagas[i]); cor_viva(v->vagas[i], *q++); }
     cor_viva(0xFF, 0);
 }
+// Luta final (479): o tunel perde a cor junto com a vida do Lavos (D1:EA4B e EB4C). Uma fileira de cores por oitavo da vida, e de uma para a outra 32 passos, um a cada
+// 8 quadros. Os numeros moram nas vagas de cores vivas que esta cena nao usa.
+#define TU_DE viva_est[1]                   // fileira de gd_tunel de onde sai: 0 = o verde inteiro, 8 = quase preto, 9 = a dos claroes do fim
+#define TU_PARA viva_est[2]                 // e a que vai
+#define TU_FALTA viva_est[3]                // passos que faltam
+#define TU_PEDE viva_est[4]                 // o fim da luta manda: fileira + 1
+#define TU_CONTA viva_conta[1]
+void tunel_pede(u8 f) { TU_PEDE = f + 1; TU_FALTA = f == 9 ? 0 : TU_FALTA; }
+bool tunel_escuro(void) { return TU_PARA > 6; }
+__attribute__((section(".gcc_except_table.tela_c"), noinline)) static u16 anda_cor(u16 x, u16 y, u16 d)    // de x para y, ate d de 31 em cada canal
+{
+    u16 c = 0, m;
+    for (m = 31; ; m <<= 5, d <<= 5) { const u16 p = x & m, q = y & m; c |= q > p ? (q - p > d ? p + d : q) : p - q > d ? p - d : q; if (m == 0x7C00) return c; }
+}
+Era *era_memoria(void) { return (Era *)soma_m; }        // a 479 nao tem desenho que se mexe, e a entrada na cena ja deixa isto zerado
+_Static_assert(sizeof(Era) <= sizeof(soma_m), "a memoria das epocas");
+#ifdef ROM_ERAS_0
+__attribute__((section(".gcc_except_table.tela_c"), noinline)) u16 tunel_medio(void) { return anda_cor(gd_tunel_medio[TU_DE], gd_tunel_medio[TU_FALTA ? TU_PARA : TU_DE], 32 - TU_FALTA); }     // a cor media dele agora (eras.c)
+#endif
+static __attribute__((noinline, optimize("O2"), section(".gcc_except_table.tela_c"))) void tunel_passo(const CorViva *v)
+{
+    static const u8 lugar[14] = {7, 6, 2, 10, 8, 4, 12, 1, 11, 9, 5, 3, 0, 13};      // onde cada cor do nosso tunel cai na roda do SNES
+    MEMORIA; const u16 *a, *b; u8 i, k, n;
+    era_passo();
+    if (!(++TU_CONTA & (TU_PEDE ? 3 : 7)) && (TU_PEDE == 10 || !S(0x5D9B)))       // com um efeito de tela no ar as cores esperam
+    {
+        if (TU_FALTA) { if (!--TU_FALTA) TU_DE = TU_PARA; era_cores(); }
+        else if (TU_PEDE || regras_estado != R_PARADA)
+        {
+            u8 f = 7;
+            if (TU_PEDE) f = TU_PEDE - 1;
+            else { const u16 parte = S16(0x5FB2) >> 3, vida = S16(0x5FB0); u16 soma = parte; while (vida >= soma && f) { soma += parte; f--; } }
+            if (f != TU_DE) { TU_PARA = TU_PEDE ? f : TU_DE + (f > TU_DE ? 1 : -1); TU_FALTA = 32; }
+        }
+    }
+    if (++viva_conta[0] < (TU_PEDE == 10 ? 1 : v->cada)) return;                  // nos claroes a roda anda todo quadro
+    viva_conta[0] = 0; if (++viva_est[0] == v->estados) viva_est[0] = 0;
+    if (!TU_DE && !TU_FALTA) { poe_estado(v, viva_est[0]); return; }
+    a = gd_tunel + mulu(TU_DE, 14); b = gd_tunel + mulu(TU_FALTA ? TU_PARA : TU_DE, 14); n = 32 - TU_FALTA;
+    for (i = 0; i < 14; i++)
+    {
+        u16 x, y; k = lugar[i] + viva_est[0]; if (k >= 14) k -= 14;
+        x = a[k]; y = b[k];
+        if (x != y) x = anda_cor(x, y, n);
+        cor_viva(v->vagas[i], (x >> 1 & 0xE) | (x >> 2 & 0xE0) | (x >> 3 & 0xE00));
+    }
+    cor_viva(0xFF, 0);
+}
 void rola_cor(u8 k, u8 e)                   // 2E 8x e 4E do roteiro: cores do cenario trocadas de uma vez
 {
     if ((r = cena->rola) && k < r->n_vivas) { if (e == 255) { viva_para |= 1 << k; return; } viva_est[k] = e; poe_estado(&r->vivas[k], e); }
@@ -803,7 +841,7 @@ void rola_quadro(void)                      // uma vez por quadro, depois de mov
     u8 k;
     if (e5_fase || campo_treme) copia_ja();
     if (!(r = cena->rola)) return;
-    if (pendente) copia_se_der(6);
+    if (pendente) sinal_liga();
     // depois do E7, o primeiro passo do jogador pelo controle devolve a camera a ele (SNES, 130: depois da luta do corredor ela segue o Crono)
     if (camera_solta && (passo_x || passo_y) && lider != NADA && (!camera_puxa || (cam_x == alvo_x << 4 && cam_y == alvo_y << 4))) camera_solta = FALSE;
     if (e5_fase) { passo_e5(&dx, &dy); passo_x = passo_y = 0; }
@@ -849,9 +887,11 @@ void rola_quadro(void)                      // uma vez por quadro, depois de mov
         manda_rolagem();
         poe_rolagem();
     }
+    sinal_manda = FALSE;
     for (k = 0; k < r->n_vivas; k++)        // cores que mudam sozinhas (FD:E39C)
     {
         const CorViva *const v = &r->vivas[k];
+        if (luta_pede[2] & 1 && em_batalha) { tunel_passo(v); break; }
         if (!v->cada || viva_para >> k & 1 || ++viva_conta[k] != v->cada) continue;       // cada = 0: so o roteiro troca (rola_cor)
         viva_conta[k] = 0;
         if (++viva_est[k] == v->estados) viva_est[k] = 0;

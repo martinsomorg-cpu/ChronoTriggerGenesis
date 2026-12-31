@@ -52,6 +52,8 @@ If a step fails, the build stops there, shows the reason and the command that go
 
 Flash cartridges, by the numbers of the maker: the game is exactly 15 MB, which is the limit of the Mega EverDrive X7 and below the 16 MB of the Pro. It does not fit the X3, X5 and Core (7 MB). A player posted a photo of the title screen running on a Sega Nomad with the Pro. **We have no report of the whole game on a cartridge yet.**
 
+**The game does not open in RetroArch?** Update the Genesis Plus GX core (*Online Updater > Update Installed Cores*). Old builds of it refuse games bigger than 10 MB, and this one has 15.
+
 **Coming from another version?** Unpack this one into a new, empty folder. The build keeps converted scenes in `jogo\out`, and old ones would end up in your ROM. The same goes for you if you change `converter.py`, `fino.py` or `rom.py`: delete `jogo\out\grupo_*.pkl` first.
 
 | 6-button pad | 3-button pad | Action |
@@ -63,6 +65,7 @@ Flash cartridges, by the numbers of the maker: the game is exactly 15 MB, which 
 | Mode | Start + B | Select: the time gauge and the map |
 | Z, C | Start + Left, Start + Right | L and R |
 | L + R together | Start + C | Run away from a battle |
+| L + R together, then A | Start + C, then A | The password of the door in Arris Dome |
 | Start | Start alone | Pause |
 | Start + Mode + Z + C | A + B + C + Start | Restart the game |
 

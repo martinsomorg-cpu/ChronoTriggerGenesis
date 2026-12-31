@@ -171,7 +171,7 @@ The SNES makes them with transparency: it adds or subtracts the colors of two pi
 | **Snow** | The flakes are small sprites with the speed of the original. In light snow they are all there. In heavy snow (2 of the 8 snowy scenes) there is about one in four, because ours are solid and the SNES ones are see-through: all of them would hide the picture |
 | **Night, sunset, flashes, fades** | The whole palette is recalculated by the same command that the original uses |
 | **Beams and circles of light** | The shape is calculated line by line with the math of the original, and filled with sprites or with the console's light mode |
-| **Curtains and round openings between scenes** | The Mega Drive has a "window" that can cover part of the screen. We change its size several times while the TV draws one picture |
+| **Curtains and round openings between scenes** | The Mega Drive has a "window" that can cover part of the screen. We change its size several times while the TV draws one frame |
 | **Screen shaking** | The same movement as the original |
 
 **In the files:** `jogo/src/tela.c`, `jogo/src/facho.c`, `jogo/src/formas.c`, `jogo/src/cortina.c`, `jogo/src/neve.c`, `jogo/ferramentas/neve.py`, `jogo/ferramentas/luz.py`.
@@ -186,11 +186,11 @@ Water taught us a lesson. It is made of three or four tones that are almost equa
 
 ### Keeping it smooth when you run
 
-The TV shows 60 pictures per second, and it waits for nobody: if a picture is not ready, the old one stays on the screen, and you feel a stutter. The Mega Drive processor has a lot to do in that time, because it assembles the scenery and the people by itself. In a crowded place, such as the Millennial Fair, it did not fit. This is what the engine does about it, since version 1.0.3:
+The TV shows 60 frames per second, and it waits for nobody: if a frame is not ready, the old one stays on the screen, and you feel a stutter. The Mega Drive processor has a lot to do in that time, because it assembles the scenery and the people by itself. In a crowded place, such as the Millennial Fair, it did not fit. This is what the engine does about it, since version 1.0.3:
 
 - **It works ahead.** While you walk, it prepares the next strips of the map, a little before they come in at the edges of the screen. When their moment comes, they are only copied.
-- **It does not stand in line.** A finished picture can only be sent to the screen in the short pause between one TV picture and the next. The engine used to wait for that pause doing nothing. Now it leaves the picture ready and starts the next one. This has a price: the buttons are read earlier, and you see the answer one picture later. So, since version 1.0.4, it is only for the places that are heavy enough to need it. In the others, Crono answers as fast as on the SNES.
-- **In heavy places, it draws one picture in full and only moves the next.** Drawing thirty people again takes longer than one TV picture. So, between two full pictures, the game shows one or two "light" ones: the same drawings, taken to their new places. The scenery scrolls, and Crono and his friends walk. The eye follows the movement, and it is smooth.
+- **It does not stand in line.** A finished frame can only be sent to the screen in the short pause between one TV frame and the next. The engine used to wait for that pause doing nothing. Now it leaves the frame ready and starts the next one. This has a price: the buttons are read earlier, and you see the answer one frame later. So, since version 1.0.4, it is only for the places that are heavy enough to need it. In the others, Crono answers as fast as on the SNES.
+- **In heavy places, it draws one frame in full and only moves the next.** Drawing thirty people again takes longer than one TV frame. So, between two full frames, the game shows one or two "light" ones: the same drawings, taken to their new places. The scenery scrolls, and Crono and his friends walk. The eye follows the movement, and it is smooth.
 - **If it still gets late, it catches up little by little,** one step at a time, so that nobody jumps.
 
 **In the files:** `jogo/ferramentas/cena_grande.py`, `jogo/src/rola.c`, `jogo/ferramentas/mapas/agua.py`; the smooth running is in `jogo/src/main.c` and `jogo/src/tela.c`.
@@ -243,15 +243,15 @@ Mode 7 is the most famous trick of the SNES: the video chip takes a flat picture
 
 There is no single trick for everything. Each scene uses the cheapest one that works:
 
-- **The road of the bike race.** While the road goes straight ahead, each line of the TV is moved separately, and that gives the depth. It runs at 60 pictures per second. The rules of the race (speed, boost, bumps, who wins) are the original program, translated.
-- **The turning views** (start and finish of the race, the endings). Here the processor calculates the picture dot by dot, in small blocks, going through the original drawing at an angle. It makes 14 to 20 new pictures per second, while the sky, the bikes and the letters keep moving at 60.
-- **The clock.** Its background waves, and it has its own drawing, at 18.7 new pictures per second. The hands and the letters move at 60.
-- **The time tunnels.** The console draws the color bands once and then only moves each line. They run at 60 pictures per second.
+- **The road of the bike race.** While the road goes straight ahead, each line of the TV is moved separately, and that gives the depth. It runs at 60 frames per second. The rules of the race (speed, boost, bumps, who wins) are the original program, translated.
+- **The turning views** (start and finish of the race, the endings). Here the processor calculates the picture dot by dot, in small blocks, going through the original drawing at an angle. It makes 14 to 20 new frames per second, while the sky, the bikes and the letters keep moving at 60.
+- **The clock.** Its background waves, and it has its own drawing, at 18.7 new frames per second. The hands and the letters move at 60.
+- **The time tunnels.** The console draws the color bands once and then only moves each line. They run at 60 frames per second.
 
 **How can a processor turn a whole floor?** This is the hardest one, and the idea fits in four steps:
 
 1. **Each line of the floor is a straight walk over the original picture.** Near the horizon the steps are long, near your feet they are short. All the lines walk in the same direction: the one of the camera.
-2. **So the way is calculated only once per picture.** The engine writes down where it would be after each small step.
+2. **So the way is calculated only once per frame.** The engine writes down where it would be after each small step.
 3. **Then it writes a small program for itself**, in which each instruction already carries the place of its dot: "copy the dot that is 12 places from here, the one that is 525 places from here...". There is no calculation left when it draws. That is more than twice as fast as calculating each dot.
 4. **It draws less than it shows.** 64 rows of 128 dots become 168 lines of 256, because the video chip can be told to repeat a line, and each dot is two dots wide.
 

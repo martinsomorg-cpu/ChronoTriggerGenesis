@@ -43,9 +43,10 @@ static void entra(u8 luz)                   // luz 0 = fica no escuro
     const u16 de = cena_atual; const u8 musica_antes = musica_tocando();
     if (!veio_do_arquivo && !E_MUNDO(de)) { cena_anterior = de; if (lider != NADA) { lugar_ant[0] = OBJP(lider)->x >> 8; lugar_ant[1] = OBJP(lider)->y >> 8; lugar_ant[2] = OBJP(lider)->dir ^ 1; } }
     guarda_alturas();
+    const u8 do_arquivo = veio_do_arquivo; if (do_arquivo) { extern u8 mr_config1e; volume_musica(0, 255); mr_config1e = config[0x1E]; }      // o titulo deixa a musica em zero
     veio_do_arquivo = FALSE; n_cen_pecas = n_cen_col = 0;            // pecas do cenario velho ainda na fila (passo a mais, sem desenho): cairiam por cima da cena nova
     liga_cortes(FALSE);
-    cena_atual = destino.cena;
+    cena_atual = destino.cena; cor_limpa();      // ja no escuro: o branco do fim da ultima luta nao passa para a cena 503, que abre pelo caminho dos mapas
     while (E_MUNDO(cena_atual))             // de um mapa a Epoch vai direto para outro
     {
         const u16 mundo_visto = cena_atual; const Entrada *e = mundo(cena_atual - MUNDO, destino.x, destino.y, destino.dir);
@@ -73,6 +74,7 @@ static void entra(u8 luz)                   // luz 0 = fica no escuro
     entrada.dir = destino.dir;
     clareia(luz, 1);
     quadros_jogo = 0;
+    if (mem[0x1ED] && do_arquivo) { volume_musica(0, 255); if (config[0x1E]) toca_musica(config[0x1E]); }      // carregou um jogo salvo com a musica presa pelo roteiro (cela da prisao, 29): toca a que ficou guardada em 7E:29AE
     if (!mem[0x1ED]) { volume_da_cena(); if (cena->musica != 255) toca_musica(cena->musica); }     // 1ED: na demonstracao a cena nao troca a musica (C0:1B53)
        // a musica do cabecalho da cena, na tela preta, antes dos roteiros (medido no SNES ao entrar na Feira) [CERTO]
     rola_limites();
@@ -123,6 +125,7 @@ static void saidas(void)
         }
 }
 
+void chega_preta(bool sim) { chega_escuro = sim; }
 void corta_cena(bool escuro)                // DF e E1: troca ja neste quadro
 {
     if (!saindo) return;
@@ -242,11 +245,12 @@ static u16 custo;                           // linhas de TV do ultimo passo com 
 static bool passo_a_mais(u16 c)             // um passo do jogo sem desenho; FALSE: a cena mudou ou vai mudar
 {
     botoes_novos = acao_nova = 0;
-    saidas(); passo_lider(); roteiros_roda(); atualiza_fala(); sai_da_cena();
+    saidas(); if (pendente) sinal_liga(); passo_lider(); sinal_manda = FALSE; roteiros_roda(); atualiza_fala(); sai_da_cena();
     if (em_batalha || saindo || recomecar || cena_atual != c) return FALSE;
-    move_objetos(); rola_quadro(); return TRUE;
+    if (pendente) sinal_liga(); move_objetos(); sinal_manda = FALSE; rola_quadro(); return TRUE;
 }
 
+#include "sem_licenca.h"
 int main(bool reinicio)
 {
     extern void tela_passo(void), memoria_dma(u16 fila, u16 dados); extern vu8 conta_pal;
@@ -265,6 +269,7 @@ int main(bool reinicio)
     JOY_update();
     if (segurado(BUTTON_B)) { som_inicia(); tela_de_sons(); }
     if (segurado(BUTTON_C)) { oficina_ponto = 0x100 | oficina(); }
+    if (!oficina_ponto) sem_licenca();
     tela_inicia();
     som_inicia();
 #ifdef PROVA_SRAM                            // testes: que jeito de memoria o cartucho tem (o numero fica nela)
@@ -281,7 +286,7 @@ int main(bool reinicio)
         else
         {
             saidas();
-            passo_lider();
+            if (pendente) sinal_liga(); passo_lider(); sinal_manda = FALSE;
             marca(11);
             if (acao_nova || (botoes_novos & BUTTON_START) || loja_teste) copia_ja();
             if ((acao_nova & AC_OK) && !acende) conversa();
@@ -289,8 +294,9 @@ int main(bool reinicio)
             {
                 const u8 b = brilho;
                 clareia(b >> 1, 0);
+                const u32 v0 = vtimer;
                 do { som_quadro(); quadro(); } while (!(botoes_novos & BUTTON_START));
-                clareia(b, 0); botoes_novos = 0;
+                clareia(b, 0); botoes_novos = 0; jogo_inicio += vtimer - v0;      // o relogio do jogo tambem para (7E:0407)
             }
             else if ((acao_nova & AC_TROCA) && mem[0] >= 0x49 && !saindo && !sem_menu && !acende && explora && !fala_estado && !clareando() && lider != NADA && !trava_jogador) troca_grupo();      // C0:1985: so depois do Fim dos Tempos
             else if ((acao_nova & AC_MENU) && !saindo && !sem_menu && !acende && explora && (!fala_estado || fala_solta) && !clareando() && lider != NADA && !trava_jogador) { menu_jogo(); fala_refaz(); }
@@ -303,7 +309,9 @@ int main(bool reinicio)
         if (recomecar && !fala_estado) comeca_historia();
         sai_da_cena();
         marca(1);
+        if (pendente) sinal_liga();
         move_objetos();
+        sinal_manda = FALSE;
         marca(2);
         rola_quadro();
         marca(3);

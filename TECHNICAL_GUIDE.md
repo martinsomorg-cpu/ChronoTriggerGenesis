@@ -8,9 +8,9 @@ It starts with **Mode 7 on a Mega Drive with no helper chip**, which is what peo
 
 **How to read it**
 
-- Numbers starting with `0x` and addresses are hexadecimal. A "line" is a line of the TV; a "picture" is one full image of the TV (60 per second).
+- Numbers starting with `0x` and addresses are hexadecimal. A "line" is a line of the TV; a "frame" is one full image of the TV (60 per second).
 - *In theory* means added up from the instruction times in the 68000 manual. *Measured* means read inside an emulator (Genesis Plus GX, and BlastEm where it says so). Nothing here was measured on a real console.
-- The names in the code are in Portuguese. The ones you will meet the most: *giro* = turn, *anel* = ring, *pista* = road, *túnel* = tunnel, *relógio* = clock, *raio* = ray, *fileira* = row, *quadro* = picture, *forma* = layout, *sombra* = shadow, *faixa* = strip, *liga / desliga* = turn on / off, *acha* = find, *regras* = rules, *juiz* = judge.
+- The names in the code are in Portuguese. The ones you will meet the most: *giro* = turn, *anel* = ring, *pista* = road, *túnel* = tunnel, *relógio* = clock, *raio* = ray, *fileira* = row, *quadro* = frame, *forma* = layout, *sombra* = shadow, *faixa* = strip, *liga / desliga* = turn on / off, *acha* = find, *regras* = rules, *juiz* = judge.
 
 ## Contents
 
@@ -20,7 +20,7 @@ It starts with **Mode 7 on a Mega Drive with no helper chip**, which is what peo
    - [Where the camera comes from](#19-where-the-camera-comes-from) · [Use it in your project](#110-use-it-in-your-own-project) · [What did not work](#111-what-did-not-work-and-what-is-still-different)
 2. [Translating the program of a SNES game](#2-translating-the-program-of-a-snes-game)
 3. [Scenery and colors](#3-scenery-and-colors)
-4. [Keeping 60 pictures per second](#4-keeping-60-pictures-per-second)
+4. [Keeping 60 frames per second](#4-keeping-60-frames-per-second)
 5. [Sound](#5-sound)
 6. [More than 4 MB](#6-more-than-4-mb)
 7. [Judges: how to know that it is right](#7-judges-how-to-know-that-it-is-right)
@@ -49,22 +49,22 @@ The video chip of the Mega Drive has nothing of this. What it does have:
 | What | How we use it |
 | --- | --- |
 | A horizontal scroll **for each line** | moves each line on its own, without drawing it again |
-| A vertical scroll that can be changed **in the middle of the picture** | repeats a line: calculate one, show two or three |
+| A vertical scroll that can be changed **in the middle of the frame** | repeats a line: calculate one, show two or three |
 | An interrupt at the end of a line that you choose (H-int) | the moment to make that change |
-| Fast copy from RAM to video (DMA), good only in the pause between two pictures | sends the finished drawing |
+| Fast copy from RAM to video (DMA), good only in the pause between two frames | sends the finished drawing |
 | Shadow mode | dark tones that do not use up colors |
 
-And the budget, in a console of 60 pictures per second, with a screen 256 dots wide:
+And the budget, in a console of 60 frames per second, with a screen 256 dots wide:
 
-- The 68000 has about **128,000 cycles** per picture (262 lines of 488 cycles).
-- In the pause between pictures, the DMA sends about **167 bytes per line**, and the pause has 38 lines: some 6 KB at most, with the processor stopped while it copies.
+- The 68000 has about **128,000 cycles** per frame (262 lines of 488 cycles).
+- In the pause between frames, the DMA sends about **167 bytes per line**, and the pause has 38 lines: some 6 KB at most, with the processor stopped while it copies.
 - A floor of 256 × 168 dots has 43,008 dots. That leaves **3 cycles per dot** to do it at 60. The fastest instruction of the 68000 takes 4.
 
 So a full floor, dot by dot, 60 times per second, does not exist on this machine. Everything below is about choosing what to give up, scene by scene.
 
 ### 1.3 Which engine for which scene
 
-| Scene | What moves in it | Engine | New pictures per second (measured) |
+| Scene | What moves in it | Engine | New frames per second (measured) |
 | --- | --- | --- | --- |
 | Bike race, on the straight | the road only runs sideways; the camera tilts | **B**, lines that turn in a ring | 60 |
 | Start of the race | the camera turns | **A**, floor drawn by program | 14.4 |
@@ -76,7 +76,7 @@ So a full floor, dot by dot, 60 times per second, does not exist on this machine
 | Epoch's clock | a background that waves | its own drawing, 112 rows shown 2 lines each | 18.7 |
 | Map of 1000 A.D. from above | turns and moves away | a simpler version of A | changes only when the camera moves |
 
-"New pictures" is only about the floor. In all of them the sky, the bikes, the letters and the needles go on moving at 60.
+"New frames" is only about the floor. In all of them the sky, the bikes, the letters and the needles go on moving at 60.
 
 > The first rule we learned: **look at what the scene really does before writing an engine.** The race looks like the hardest one. But for almost all of it the camera does not turn, and a floor that does not turn can be done with almost no calculation.
 
@@ -117,7 +117,7 @@ Two things in that code matter for everything that follows:
 
 #### First saving: fewer dots
 
-The engine draws **128 dots per row** (each one is two dots wide) and **64 rows** instead of 168 lines. Each row is shown for 2 lines in the upper part (24 rows) and 3 in the lower part (40 rows): 24 × 2 + 40 × 3 = 168. That is 8,192 dots per picture instead of 43,008.
+The engine draws **128 dots per row** (each one is two dots wide) and **64 rows** instead of 168 lines. Each row is shown for 2 lines in the upper part (24 rows) and 3 in the lower part (40 rows): 24 × 2 + 40 × 3 = 168. That is 8,192 dots per frame instead of 43,008.
 
 Why pairs of dots? In the Mega Drive, one byte holds **two neighboring dots** (4 bits of color each). If a dot of the floor is one byte, copying it is a single instruction, with no shifting and no joining.
 
@@ -157,9 +157,9 @@ add.w   d2,a1
 jsr     giro_codigo      | right half
 ```
 
-#### Where do the numbers come from: one ray per picture
+#### Where do the numbers come from: one ray per frame
 
-At the beginning of each picture, the engine walks **once** along the direction of the camera, in very small steps (half a dot of the picture), and writes down where it is. That is the ray, `giro_r[j]` = `(V << 8) + U` after `j` half dots:
+At the beginning of each frame, the engine walks **once** along the direction of the camera, in very small steps (half a dot of the picture), and writes down where it is. That is the ray, `giro_r[j]` = `(V << 8) + U` after `j` half dots:
 
 ```
 move.w  d6,(a0)+         | write the position
@@ -211,15 +211,15 @@ giro_hint_r:
     rte
 ```
 
-Four instructions, because the drawing routine **gave up three registers** (`a4`, `a5`, `a6`) and leaves them ready for the interrupt. Nothing to save, nothing to load. When other code is running, a slower version enters in its place. In a layout with 64 rows there are about 104 of these per TV picture. At 116 cycles each, already with the entry of the interrupt, that is 12,000 cycles.
+Four instructions, because the drawing routine **gave up three registers** (`a4`, `a5`, `a6`) and leaves them ready for the interrupt. Nothing to save, nothing to load. When other code is running, a slower version enters in its place. In a layout with 64 rows there are about 104 of these per TV frame. At 116 cycles each, already with the entry of the interrupt, that is 12,000 cycles.
 
 One detail that costs an afternoon: the chip only obeys a new counter value **one interrupt later**. So the table always carries the count two changes ahead, and the first interrupt of the screen only arms the next.
 
-#### Two pictures, one switch
+#### Two frames, one switch
 
-While one picture is on the screen, the next one goes to another place in video memory, a slice in each pause: 3 slices of up to 2,816 bytes (one picture has 8,192). That is why the limit is 20 pictures per second: 60 ÷ 3.
+While one frame is on the screen, the next one goes to another place in video memory, a slice in each pause: 3 slices of up to 2,816 bytes (one frame has 8,192). That is why the limit is 20 frames per second: 60 ÷ 3.
 
-To switch, no map is rewritten. Plane B is 64 tiles wide, twice the screen, and has **both pictures side by side**. There are two complete tables of horizontal scroll, at `D800` and `DC00`: the first shows the left picture and the second is moved by 256 dots. Switching is writing **one register** (`0x8D`, the address of the table). The sprites of the new picture go in the same pause, so a sprite on the floor never slides.
+To switch, no map is rewritten. Plane B is 64 tiles wide, twice the screen, and has **both frames side by side**. There are two complete tables of horizontal scroll, at `D800` and `DC00`: the first shows the left frame and the second is moved by 256 dots. Switching is writing **one register** (`0x8D`, the address of the table). The sprites of the new frame go in the same pause, so a sprite on the floor never slides.
 
 #### Colors: a dot that is a pair
 
@@ -231,18 +231,18 @@ In the race, the floor uses **shadow mode**, and that has a story. We mixed two 
 
 #### The bill
 
-For one picture of the floor (64 rows, 28 groups):
+For one frame of the floor (64 rows, 28 groups):
 
 | Part | Cycles, in theory |
 | --- | --- |
 | 64 rows: 2,376 to draw each one, about 370 to find its middle (two multiplications) | 176,000 |
 | 28 fillings of the program | 53,000 |
 | the ray (272 steps) | 8,000 |
-| line interrupts during 3 TV pictures | 36,000 |
+| line interrupts during 3 TV frames | 36,000 |
 | processor stopped by the copies | 25,000 |
 | **Total** | **298,000, or 611 lines** |
 
-In the example, one picture takes **626 to 636 lines** (measured), out of the 786 lines of three TV pictures. The rest is left for the game.
+In the example, one frame takes **626 to 636 lines** (measured), out of the 786 lines of three TV frames. The rest is left for the game.
 
 ### 1.5 Engine B: a road that does not turn, at 60
 
@@ -261,17 +261,17 @@ The position of each line comes from one multiplication: `position = (camera · 
 
 The sizes: 96 entries, of which 23 are the single lines near the horizon and 73 are pairs of lines that share the position. It fills 22 rows of tiles. No drawing in RAM, no large copy: the processor writes straight to the video chip.
 
-**When the camera tilts**, the horizon goes up or down, the scale of every line changes, and all of them have to be redone. That does not fit in one picture. There are 7 positions of the horizon (56, 61, 66, 71, 76, 82, 87), each one with its own lines. On the way from one to the other, up to 26 entries are replaced per picture, **right behind the beam of the TV**: the engine reads which line the TV is drawing and redoes the ones that have just been shown. For a few moments, some lines still have the scale of the previous position.
+**When the camera tilts**, the horizon goes up or down, the scale of every line changes, and all of them have to be redone. That does not fit in one frame. There are 7 positions of the horizon (56, 61, 66, 71, 76, 82, 87), each one with its own lines. On the way from one to the other, up to 26 entries are replaced per frame, **right behind the beam of the TV**: the engine reads which line the TV is drawing and redoes the ones that have just been shown. For a few moments, some lines still have the scale of the previous position.
 
 **The white marks of the road** are sprites tied to the floor, because the road is in shadow (the same reason as before). There is one set for each horizon.
 
-**The rules of the race** (speed, boost, bumps, who wins) are not ours. They are the original program, [translated](#2-translating-the-program-of-a-snes-game). Compared with the memory of the SNES in three runs: 6,155 pictures, 0 differences.
+**The rules of the race** (speed, boost, bumps, who wins) are not ours. They are the original program, [translated](#2-translating-the-program-of-a-snes-game). Compared with the memory of the SNES in three runs: 6,155 frames, 0 differences.
 
 ### 1.6 Engine C: a loose object that turns and grows
 
 Files: [`m7_objeto.c`](jogo/src/m7/m7_objeto.c), [`m7_objeto_a.s`](jogo/src/m7/m7_objeto_a.s).
 
-The shell of Lavos floats in space, turning and growing, and has at most 48 × 48 dots. Here there is time for every dot, without pairs, at 60 pictures per second. The idea is the same as in engine A, a program written for each picture, but now two reads make a byte:
+The shell of Lavos floats in space, turning and growing, and has at most 48 × 48 dots. Here there is time for every dot, without pairs, at 60 frames per second. The idea is the same as in engine A, a program written for each frame, but now two reads make a byte:
 
 ```
 move.b  o(a0),d0         | left dot, from a copy with the color in the upper half
@@ -289,8 +289,8 @@ The tunnel looks like the most expensive effect of the game and is the cheapest 
 
 - **Scale of each line:** `149479 / (|line − 111.5| + 9.9)`, with 256 = one to one. We found this formula by measuring the matrix of the SNES on each line.
 - **When the scene opens**, the console draws the 224 lines, each one at its scale, with 7 steps of color and a 4 × 4 pattern that mixes them. It draws only half of the wave, from dark to light, 256 dots wide. The other half is the same drawing mirrored, by the map.
-- **In each picture**, only the 224 values of horizontal scroll change: `peak − step · sine[((height + time) >> 3) & 63]`.
-- **The colors** go from green to magenta and back in 256 pictures, by changing the palette.
+- **In each frame**, only the 224 values of horizontal scroll change: `peak − step · sine[((height + time) >> 3) & 63]`.
+- **The colors** go from green to magenta and back in 256 frames, by changing the palette.
 - **The star in the middle** is on the other plane, stands still, and also only changes colors: 15 colors that walk along its rays.
 - The SNES **adds** the two layers and divides by two. Here, both planes are in shadow mode, and that is the division.
 
@@ -302,16 +302,16 @@ File: [`persp.c`](jogo/src/persp.c).
 
 It is the scene that shows where each place is on the map of 1000 A.D. It uses the 38-cycle loop shown above, with a picture 256 bytes wide: the high byte of the index is U and the low one is V. There are 128 × 112 dots of 2 × 2, and a line interrupt repeats each row.
 
-It is slower than engine A, and that is fine. The camera also stands still, and then there is time to spare. So it has two qualities: while it moves, only half of the rows are calculated and each one is shown twice; when it stops, the picture is redone in full. The part of each row that falls outside the map is cut before it starts, with a division, and is not drawn.
+It is slower than engine A, and that is fine. The camera also stands still, and then there is time to spare. So it has two qualities: while it moves, only half of the rows are calculated and each one is shown twice; when it stops, the frame is redone in full. The part of each row that falls outside the map is cut before it starts, with a division, and is not drawn.
 
 ### 1.9 Where the camera comes from
 
 Moving the camera by eye would never be right. There were two ways:
 
-- **When the SNES has a script**, we run it. The start and the victory lap of the race are small programs in the ROM, with orders such as "set the scale", "add 2 to the angle", "repeat 40 times, once per picture". [`roteiro.c`](jogo/src/m7/roteiro.c) carries out the same orders.
-- **When it does not**, we measure. [`analisa.py`](modo7/ferramentas/analisa.py) runs the scene in an emulator with your ROM and writes down, for each picture, the matrix of the 224 lines. [`cenas.py`](modo7/ferramentas/cenas.py) takes the numbers apart (`S = √(A² + B²)`, and the angle by the arctangent of `B` and `A`), checks if it really is just turning and stretching, and finds the point it looks at. [`filme_md.py`](modo7/ferramentas/filme_md.py) turns that into five curves (scale, angle, x, y, height), made of straight pieces: "from picture `t` on, start at `v` and add `step` each time".
+- **When the SNES has a script**, we run it. The start and the victory lap of the race are small programs in the ROM, with orders such as "set the scale", "add 2 to the angle", "repeat 40 times, once per frame". [`roteiro.c`](jogo/src/m7/roteiro.c) carries out the same orders.
+- **When it does not**, we measure. [`analisa.py`](modo7/ferramentas/analisa.py) runs the scene in an emulator with your ROM and writes down, for each frame, the matrix of the 224 lines. [`cenas.py`](modo7/ferramentas/cenas.py) takes the numbers apart (`S = √(A² + B²)`, and the angle by the arctangent of `B` and `A`), checks if it really is just turning and stretching, and finds the point it looks at. [`filme_md.py`](modo7/ferramentas/filme_md.py) turns that into five curves (scale, angle, x, y, height), made of straight pieces: "from frame `t` on, start at `v` and add `step` each time".
 
-The curves are read by the clock of the TV, not by the count of drawn pictures. If one picture takes 3 and the next takes 4, the floor is still in the right place, and the scene lasts exactly as long as on the SNES.
+The curves are read by the clock of the TV, not by the count of drawn frames. If one frame takes 3 and the next takes 4, the floor is still in the right place, and the scene lasts exactly as long as on the SNES.
 
 The perspective does not have to be the one of the formula either: a layout can carry **any scale for each line** (`FormaLivre`, in `giro_tex.py`). The endings use it.
 
@@ -332,9 +332,9 @@ It needs SGDK 2.11: `install.cmd` puts it in `ferramentas`, or point the `GDK` v
 
 1. **The picture.** `T` holds a number for each dot and `rgb` the color of each number, from 0 to 31, like the SNES. Call `giro_tex.gera(name, T, rgb, views)`. `views` is a list of cameras (scale, height, angle, horizon, y): the converter stores only what they see. If your camera goes anywhere, give it many.
 2. **The tables.** `giro_tex.tabelas((PISTA,))` writes the sine, the 61 filling programs and the layout of the 64 rows.
-3. **Memory.** The engine asks for `m7_tela`, 18,432 bytes for the two pictures. It is your file `m7_memoria.h` that says how much. Counting its tables, the engine takes about 30,000 bytes of RAM, almost half of the console. It is the price of drawing in RAM with two pictures.
-4. **Start:** `giro_inicio()`, then `giro_liga(picture, tile0, tile1, &giro_forma_pista, horizon)`. Each picture of the floor uses 256 tiles.
-5. **For each picture:** change the camera and call `giro_quadro(&camera, sprites, count)`. It draws, queues the copy and comes back. If the previous picture has not gone yet, it waits.
+3. **Memory.** The engine asks for `m7_tela`, 18,432 bytes for the two frames. It is your file `m7_memoria.h` that says how much. Counting its tables, the engine takes about 30,000 bytes of RAM, almost half of the console. It is the price of drawing in RAM with two frames.
+4. **Start:** `giro_inicio()`, then `giro_liga(frame, tile0, tile1, &giro_forma_pista, horizon)`. Each frame of the floor uses 256 tiles.
+5. **For each frame:** change the camera and call `giro_quadro(&camera, sprites, count)`. It draws, queues the copy and comes back. If the previous frame has not gone yet, it waits.
 6. **Something standing on the floor:** `giro_acha(&camera, x, y, &sx, &sy, &scale)` says where a point falls on the screen and how big it should be.
 7. **To move forward**, add `sin(angle)` to `x` and `cos(angle)` to `y`.
 
@@ -346,7 +346,7 @@ It needs SGDK 2.11: `install.cmd` puts it in `ferramentas`, or point the `GDK` v
 - **The horizon must be even.**
 - **Compile with `-fno-lto`.** The assembly shares variables with the C, and the optimizer of the whole program does not see that.
 - **Nobody else touches the line interrupt or the vertical scroll** while the engine is on. If you need to do something in each pause, use `giro_no_intervalo`.
-- **Never turn the interrupts off near the top of the screen.** One late interrupt moves the whole floor by one line for one picture. We only saw it when a program checked 3,150 pictures in a row.
+- **Never turn the interrupts off near the top of the screen.** One late interrupt moves the whole floor by one line for one frame. We only saw it when a program checked 3,150 frames in a row.
 - **Measure the time by the TV** (`vtimer`), not by the number of floors drawn.
 
 ### 1.11 What did not work, and what is still different
@@ -360,7 +360,7 @@ Things we tried, measured and dropped. They may save you time:
 | One copy of the picture for each direction of the camera, with the pairs in the right order | 1.4 MB more, and the same measure |
 | Mixing distant colors in a checkerboard | The average is right and the eye hates it |
 
-**Still different from the SNES:** 14 to 20 floors per second instead of 60, dots of 2 × 2 or 2 × 3, and 15 colors where the road of the SNES has 45. We calculated the smallest error that this format could have, and most of what is left comes from the **age** of the picture (it arrives 2 to 4 TV pictures late), not from the drawing. So, if you want to improve this engine, more pictures per second is worth more than more dots.
+**Still different from the SNES:** 14 to 20 floors per second instead of 60, dots of 2 × 2 or 2 × 3, and 15 colors where the road of the SNES has 45. We calculated the smallest error that this format could have, and most of what is left comes from the **age** of the frame (it arrives 2 to 4 TV frames late), not from the drawing. So, if you want to improve this engine, more frames per second is worth more than more dots.
 
 ---
 
@@ -431,14 +431,14 @@ Normal colors use every other one (0, 49, 87, 119...). **Shadow mode uses the fi
 
 ---
 
-## 4. Keeping 60 pictures per second
+## 4. Keeping 60 frames per second
 
 Files: [`tela.c`](jogo/src/tela.c), [`rola.c`](jogo/src/rola.c), [`main.c`](jogo/src/main.c).
 
-- **Do not leave work for the last moment.** When you walk, a new column of the map appears every 8 dots. Building it at once cost 65 to 150 lines in a single picture. Since the Millennial Fair already uses some 200 of the 262, that picture was lost: Crono stopped and jumped. Now the rows and columns around the screen are prepared before, a piece at a time. The plane has 64 × 32 cells and the screen only 32 × 28: there is room for that. The PC gives the tiles of the border places that nothing on the screen uses (only the fullest scenes go without this slack).
+- **Do not leave work for the last moment.** When you walk, a new column of the map appears every 8 dots. Building it at once cost 65 to 150 lines in a single frame. Since the Millennial Fair already uses some 200 of the 262, that frame was lost: Crono stopped and jumped. Now the rows and columns around the screen are prepared before, a piece at a time. The plane has 64 × 32 cells and the screen only 32 × 28: there is room for that. The PC gives the tiles of the border places that nothing on the screen uses (only the fullest scenes go without this slack).
 - **Prepare the copy, not only the data.** Asking SGDK for one copy took about 1,300 cycles, and a new row could ask for 24. Now the commands for the video chip are written ready in a list of our own: about 80 cycles each.
-- **Do not wait standing still.** When a picture is ready before the TV finishes the current one, the calculations of the next one begin. What is left over in a light picture pays for a heavy one. A picture is only lost when the *average* does not fit.
-- **The light picture.** With 30 people in the scene, drawing everybody again takes longer than one TV picture. So, in between, the game shows the previous picture **moved**: the scenery scrolls, the sprites go along with it, and Crono and his friends walk what they really walked. It is only an addition for each sprite. The eye follows movement much more than it follows the change of a pose.
+- **Do not wait standing still.** When a frame is ready before the TV finishes the current one, the calculations of the next one begin. What is left over in a light frame pays for a heavy one. A frame is only lost when the *average* does not fit.
+- **The light frame.** With 30 people in the scene, drawing everybody again takes longer than one TV frame. So, in between, the game shows the previous frame **moved**: the scenery scrolls, the sprites go along with it, and Crono and his friends walk what they really walked. It is only an addition for each sprite. The eye follows movement much more than it follows the change of a pose.
 - **Measure in lines of the TV.** Read the line counter before and after each part (`-DMEDE` turns this on). "It is slow" does not help. "Drawing people takes 113 lines in this room" does.
 
 ---
@@ -472,7 +472,7 @@ The noise of the two consoles is not the same. The SNES sends out the whole 15-b
 
 A recorded sound cannot change its volume in the middle. A wind that grows for 18 seconds would come in late and already loud, so it starts again at each step of 3 dB. In a breath of wind, nobody hears the seam.
 
-**The point where the song repeats** deserves a test of its own. A recorded sound leaves one picture early, to arrive on time. When a beat was exactly at the point of the repetition, it stayed on the wrong side of it, and played only the first time. Rounding does the same: a note that begins a fraction of a picture before that point belongs to the repetition, and if it is rounded to the picture before, it is lost, on any channel. We had both mistakes, in 35 songs, and a comparison of the first seconds of each song never sees them. And the command "go back" costs one picture: count it, or each repetition gets 17 ms longer.
+**The point where the song repeats** deserves a test of its own. A recorded sound leaves one frame early, to arrive on time. When a beat was exactly at the point of the repetition, it stayed on the wrong side of it, and played only the first time. Rounding does the same: a note that begins a fraction of a frame before that point belongs to the repetition, and if it is rounded to the frame before, it is lost, on any channel. We had both mistakes, in 35 songs, and a comparison of the first seconds of each song never sees them. And the command "go back" costs one frame: count it, or each repetition gets 17 ms longer.
 
 **If you use XGM2, look at how it lowers the volume of the synthesizer.** The driver of SGDK 2.11 adds the attenuation to the total level of each oscillator, which is right, and also to its sustain level, which is not: in the chip, the sustain level is a point of the envelope and does not depend on the volume. With an instrument that only starts to fall after that point, a note played at low volume never falls. We found it because the first ring of the bell got louder when it should fade: at half volume it came out 2.7 dB louder, and not 6 dB lower. The fix changes one instruction and has the same size and the same time ([`motor_som.py`](jogo/ferramentas/motor_som.py), `updateSLRRFast`).
 
@@ -515,7 +515,7 @@ A judge runs both games in emulators, from the same moment of the story and with
 
 1. **Start by the memory, not by the picture.** The position of each character is a number in the RAM of both games. Comparing numbers gives a clear answer.
 2. **An average is blind.** Comparing averages of 16 × 16 squares approved a horrible checkerboard and a sky that should move and stood still. For each thing the eye complains about, make a measure for that thing: checkerboard, blocks, saturation, something that stopped.
-3. **Compare with neighbors in time.** If the picture of the SNES that looks most like yours is the one from 3 pictures ago, your scene is late, even if the error looks small.
+3. **Compare with neighbors in time.** If the frame of the SNES that looks most like yours is the one from 3 frames ago, your scene is late, even if the error looks small.
 4. **Test the judge with something wrong.** A judge that never refuses is not telling you anything. Run it on an old version with a defect you know: it has to complain.
 5. **Calculate the best possible result.** Knowing how far you are from the SNES is not enough. Knowing how far you are from **the best that this console could do** tells you if it is worth going on.
 6. **Look at it. And play.** All the judges approved a Millennial Fair that dragged, because none of them came in through the door and ran.

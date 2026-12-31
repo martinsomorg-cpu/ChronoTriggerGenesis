@@ -4,7 +4,7 @@ import ast, re, subprocess, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-ALLOWED = {"testrom.bin", "formula.png", "turning_floor.png", "Test ROM MD - BlastEm and RW Cartridge.bin", "Test ROM MD - Retroarch and Genesis Plus GX.bin"}
+ALLOWED = {"testrom.bin", "formula.png", "turning_floor.png", "photo_fair.png", "photo_map.png", "photo_battle.png", "photo_menu.png", "photo_trial.png", "photo_race.png", "photo_castle.png", "photo_bridge.png", "Test ROM MD - BlastEm and RW Cartridge.bin", "Test ROM MD - Retroarch and Genesis Plus GX.bin"}
 FORBIDDEN = {".sfc", ".smc", ".bin", ".gen", ".md_rom", ".sta", ".srm", ".wav", ".spc", ".pkl", ".npy", ".brr", ".vgm", ".xgm", ".xgc", ".png", ".jpg", ".jpeg", ".gif", ".bmp", ".mp4", ".zip", ".7z", ".npz", ".zx0"}
 COLORS = re.compile(r"jogo/ferramentas/mapas/dados/\w+\.npz$")       # which Genesis color each tile of the world maps uses: chosen here, a few KB
 MADE = re.compile(r"jogo/src/(dados.*\.[ch]|cenario_.*|rola_.*|batalha_dados\..*|janelas_dados\..*|creditos_dados\.c|fita_dados\..*|golpe_dados\..*|lista_.*\.h|neve_dados\.h|menu_arte\.c|menu_rom\.s|mundo_dados\..*|mundo_rom\.s|regras_rom\.s|tabelas_rom\.h|relogio\.s|motor_som\..*|m7/m7_dados\.s|m7/regras\.c)$|modo7/src/regras\.c$")

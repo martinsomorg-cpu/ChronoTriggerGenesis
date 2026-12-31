@@ -170,6 +170,14 @@ class Cena:
         return junta(cor), junta(pr)
 
 
+@lru_cache(None)
+def coberta(n):
+    """A camada 3 esta na tela de baixo e cobre quase tudo? Entao a cor do F1 nunca aparece no cenario: a conta do SNES soma a tela de baixo, e a cor fixa so entra onde ela esta vazia (C0:3D07). Com F1, so a 423 e a 473: a agua cobre 94% e 79% da tela; a
+    seguinte cobre 24% [CERTO: SNES rodando, 31/12/2026]."""
+    c = Cena(n)
+    return len(c.camada) > 2 and bool(c.cabecalho[4] >> 4 & 4) and float((c.pixels(2)[0] > 0).mean()) > .5
+
+
 # ---------------------------------------------------------------- personagens
 FICHAS, FICHAS_INI = 0x24F000, 0x24F600                          # 5 bytes cada (herois 0-6, gente 7+) e 10 (inimigos)
 SPR_GRAF, SPR_MONT, SPR_QUADRO, SPR_TEMPO, SPR_PAL = 0x242000, 0x242300, 0x242600, 0x242800, 0x242A00

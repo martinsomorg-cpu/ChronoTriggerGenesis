@@ -106,6 +106,7 @@ PONTE LUTA void le_controle(void)           // C2:8002: 0401 = B Y Sel St U D L 
     if (b & BUTTON_LEFT) c |= 2;
     if (b & BUTTON_RIGHT) c |= 1;
     S(0x400) = a; S(0x401) = c;
+    { extern u32 jogo_inicio; S(0x401) = (vtimer - jogo_inicio) / 60 % 60; }      // a tela de controle nao chega ate as regras: quem le 7E:0401 e o Wonder Shot (C1:EE27), e la moram os segundos do relogio do jogo
 }
 static vu8 som_f[8]; static vu8 som_e, som_s;       // sons pedidos pelas regras, tocados no quadro seguinte
 PONTE LUTA void som(void) { MEMORIA; const u8 c = S(0x1E00); if (c == 0x18 || c == 0x19) { som_f[som_e & 7] = S(0x1E01); som_e++; } }
@@ -116,7 +117,7 @@ static LUTA void devolve(u8 k)              // C1:B6D1: item escolhido e nao usa
     MEMORIA; const u8 c = 7 * k; u16 i;
     if (!(SX(0x93EF, c) & 0x40)) return;
     SX(0x93EF, c) &= ~0x40;
-    for (i = 0; i < 256; i++) if (item_num[i] == SX(0x93F4, c)) { item_qtd[i]++; return; }
+    for (i = 0; i < 256; i++) if (item_num[i] == SX(0x93F4, c)) { item_qtd[i]++; gasta(item_num[i], TRUE); return; }
 }
 PONTE LUTA void item_devolve(void) { MEMORIA; devolve(S(0x14)); }
 PONTE LUTA void itens_devolve(void) { u16 i; devolve(0); devolve(1); devolve(2); for (i = 0; i < 256; i++) if (!item_qtd[i]) item_num[i] = 0; }
@@ -130,6 +131,7 @@ LUTA void regras_prepara(u16 bits)          // o que o mapa entrega para a luta 
 {
     MEMORIA; u8 i; const u32 o = ouro;
     memset(regras_base - (REGRAS_MEM - 1), 0, REGRAS_MEM + 32); memset(regras_base + GOLPE_G1 - (GOLPE_G1_TAM - 1), 0, GOLPE_G1_TAM);
+    S(0x101E0) = mem[0x1E0];                // quem ja recebeu a magia do Spekkio: sem isto ninguem aprende as tecnicas de magia (C1:F45F)
     for (i = 0; i < 9; i++) SX(0x2980, i) = 0x80;
     for (i = 0; i < 3; i++) if (quem_luta[i].obj != NADA) SX(0x2980, i) = quem_luta[i].id;
     S(0x2989) = bits; S(0x2990) = modo_espera ? config[0] & 0xBF : config[0] | 0x40; S(0x2991) = config[1]; S(0x2992) = config[2];      // o que o jogador escolheu no Config: velocidade da luta, das mensagens, barra; o bit 6 e o modo Active
@@ -142,7 +144,11 @@ LUTA void regras_prepara(u16 bits)          // o que o mapa entrega para a luta 
         SX(0x29C4, k) = q->id; SX(0x29C5, k) = 0; SX(0x29C6, k) = (q->parado ? 0x40 : 0) | (q->oculto ? 0x80 : 0);
     }
     S(0x2C53) = o; S(0x2C54) = o >> 8; S(0x2C55) = o >> 16; S(0x2880) = 0;
-    for (i = 0; i < 4; i++) SX(0xAD70, i) = 0x80;
+    if (mem[0xBA] & 1)                      // presos na Blackbird (CF:FB65): quem esta sem as armas nao luta, e sem a mochila ninguem usa item
+    {
+        for (i = 0; i < 3; i++) if (quem_luta[i].obj != NADA) SX(0xA09B, i) = mem[0xB4 + (quem_luta[i].id & 7)];
+        S(0xA0A7) = (mem[0xBA] & 2) ^ 2;
+    }
     som_e = som_s = 0;
 }
 
@@ -202,6 +208,7 @@ LUTA bool tec_pode(u8 linha, u8 p)          // a linha acende: MP de todos, os p
     if (c == 0xFC) return S(0xA6DE) >= 2;
     if (c == 0xFD) return S(0xA6DE) >= 3;
     if (c >= 0xF0 || SX(0xA0D1, p)) return FALSE;
+    if (c == 0x74 && FICHA(4, F_EQUIPO + 2) != 0x42) return FALSE;      // Grand Dream pede a Masamune com o Frog (C1:0EE1)
     a = SX(0x1A83, e); if (!(a & 0x80) && S16(0x5E34) < a) return FALSE;
     a = SX(0x1A85, e); if (!(a & 0x80) && S16(0x5EB4) < a) return FALSE;
     a = SX(0x1A86, e); if (!(a & 0x80) && S16(0x5F34) < a) return FALSE;
@@ -296,4 +303,5 @@ LUTA void regras_guarda(void)               // a luta acabou: ouro, sorte_i e as
     MEMORIA; u8 i;
     ouro = S(0x2C53) | (u32)S(0x2C54) << 8 | (u32)S(0x2C55) << 16; sorte_i = S(0x29AD);
     for (i = 0; i < 7; i++) if (ENTROU << i & 0x80 || i == quem_luta[0].id || i == quem_luta[1].id || i == quem_luta[2].id) refaz_ficha(i);
+    for (i = 0; i < 7; i++) if (!ficha16(i, F_HP)) ficha_poe16(i, F_HP, 1);       // CF:FBE5: quem caiu volta com 1 de vida
 }

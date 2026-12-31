@@ -3,6 +3,7 @@
 #include "jogo.h"
 #include "lista_som.h"
 #include "motor_som.h"
+#include "motor_mono.h"
 #include "retoma.h"
 #include "som.h"
 
@@ -18,7 +19,12 @@ static u16 conta_base, conta_idade, conta_vez;
 vu8 tocando;                                // musica atual; 0 = silencio
 static u16 vinheta_falta;                   // quadros ate a musica que nao repete acabar, desde a ordem (comando EE)
 #define SILENCIO_FIM 150                    // o arquivo dela tem 2,5 s de silencio depois da ultima nota
-static u8 guardada, guardada_b, volta_dela, arranjo_b, ramo;      // a musica que a ordem 14 guardou (e se era o segundo arranjo); a pedida agora e ela; segundo arranjo (ordem 11); ramo pedido (ordem 88)
+static u8 guardada; static struct { u8 guardada_b_ : 1, arranjo_b_ : 1, volta_dela_ : 2, ramo_ : 4; } so_;
+#define guardada_b so_.guardada_b_
+#define volta_dela so_.volta_dela_
+#define arranjo_b so_.arranjo_b_
+#define ramo so_.ramo_
+      // a musica que a ordem 14 guardou (e se era o segundo arranjo); a pedida agora e ela; segundo arranjo (ordem 11); ramo pedido (ordem 88)
 static u8 som_antes, som_n;                  // quadro da tela do ultimo passo do som, e passos que faltam nesta chamada
 static u16 guardada_q;                      // em que quadro ela parou
 
@@ -134,18 +140,27 @@ static u8 and_posto = 60;                   // andamento que o motor tem
 static u8 pcm_pag[3] = {1, 2, 3}, pcm_geral, pcm_quer, pcm_livre, pcm_nova;       // pag: quantos passos de 3 dB cada tabela baixa
 static u8 pcm_falta;                        // pedacos de 32 bytes que faltam da tabela nova
 #define Z80RAM ((vu8 *)0xA00000)
-static u8 ef_cru, ef_corta;                // quadros que faltam do efeito de som inteiro (0 = nenhum); quanto o volume dos efeitos corta (passos de 6 dB; 8 = mudo)
-static void pcm_mapa(void)
+static u16 ef_cru; static bool ef_solto, macio;      // solto: o volume da musica nao o baixa (o volume dos efeitos ja esta no caminho dele); macio: a casa 3 do mapa ficou so para os efeitos
+static u8 ef_corta;                // quadros que faltam do efeito de som inteiro (0 = nenhum); quanto o volume dos efeitos corta (passos de 6 dB; 8 = mudo)
+static void poe_sons(const Musica *m, const u8 *base);
+static __attribute__((optimize("Os"), section(".gcc_except_table.tela_c"), noinline)) void casa_livre(void)     // os sons mais baixos da musica (volume 3) passam para o 2 enquanto a casa 3 for de um efeito: 3 dB a mais, com a musica ja sumindo. A tabela volta quando a musica sobe ou troca
+{
+    vu8 *q = Z80RAM + 0x1C03; u8 i;
+    if (macio) return;
+    macio = TRUE; Z80_requestBus(TRUE); for (i = 63; i; i--, q += 4) if ((*q & 0x60) == 0x60) *q &= 0xDF; Z80_releaseBus();
+}
+static __attribute__((optimize("Os"), section(".gcc_except_table.tela_c"), noinline)) void pcm_mapa(void)
 {
     u8 l, k, v[4];
+    if (ef_cru && pcm_geral) casa_livre();
     for (l = 0; l < 4; l++)                 // o volume l baixa pcm_geral + l passos: serve a tabela mais perto
     {
-        const u8 q = l == 3 && ef_cru ? 2 * ef_corta : pcm_geral + l; u8 melhor = 0, d = 255;
+        const u8 q = l == 3 && ef_cru ? (ef_solto ? 0 : 2 * ef_corta) : pcm_geral + l; u8 melhor = 0, d = 255;
         for (k = 0; k < 3; k++) { const u8 e = abs((s16)pcm_pag[k] - q); if (e < d) { d = e; melhor = k; } }
         v[l] = q && (l < 3 || !ef_cru || ef_corta == 8 || d <= 2) ? 0x16 + melhor : 0;
     }
     Z80_requestBus(TRUE); for (l = 0; l < 4; l++) Z80RAM[0x1D00 + 32 * l] = v[l];
-    if (ef_cru && (Z80RAM[0x1F2] & 0xF8) == 0x38) Z80RAM[0x1F5] |= 0x60;         // o efeito de som inteiro que ja toca nao some junto com a musica: passa para a casa 3, que fica sendo dele
+    if (ef_cru && (ef_solto ? pcm_geral && (Z80RAM[0x1F2] & 0x7F) >= 0x38 : (Z80RAM[0x1F2] & 0xF8) == 0x38)) Z80RAM[0x1F5] |= 0x60;         // o efeito de som inteiro que ja toca nao some junto com a musica: passa para a casa 3, que fica sendo dele
     Z80_releaseBus();
 }
 static void pcm_quadro(void)
@@ -158,6 +173,7 @@ static void pcm_quadro(void)
         if (!--pcm_falta) pcm_pag[pcm_livre] = pcm_nova;
         return;
     }
+    if (macio && !pcm_geral && !pcm_quer && !ef_cru && tocando) { const Musica *m = &musicas[tocando - 1]; poe_sons(m, abre_musica(peca_musica[m->peca])); macio = FALSE; }
     if (pcm_geral != pcm_quer) { pcm_geral += pcm_geral < pcm_quer ? 1 : -1; pcm_mapa(); }
     b = pcm_geral ? pcm_geral : 1;          // deixa prontos os passos b, b + 1 e b + 2
     for (q = b; q < b + 3 && q < 12; q++)
@@ -167,7 +183,7 @@ static void pcm_quadro(void)
         for (k = 0; k < 3; k++) if (pcm_pag[k] < b || pcm_pag[k] > b + 2) { pcm_livre = k; pcm_nova = q; pcm_pag[k] = 100; pcm_falta = 8; return; }
     }
 }
-static void NO_INLINE poe_sons(const Musica *m, const u8 *base)            // XGM2_play com a tabela de sons do nosso motor: ate 63 sons de 4 bytes (endereco / 256, tamanho / 64 com o volume nos bits 13 e 14 e a volta no 15), em 1C00
+static __attribute__((optimize("Os"), section(".gcc_except_table.tela_c"), noinline)) void poe_sons(const Musica *m, const u8 *base)            // XGM2_play com a tabela de sons do nosso motor: ate 63 sons de 4 bytes (endereco / 256, tamanho / 64 com o volume nos bits 13 e 14 e a volta no 15), em 1C00
 {
     const u16 *t = (const u16 *)base + 2 * m->tabela;
     const u16 peca = (u32)base >> 8, comum = (u32)som_comum >> 8; u16 i; u8 ids[63 * 4], *q = ids;
@@ -184,8 +200,26 @@ static void carrega_musica(u8 n, u16 quadro)
     const Musica *m = &musicas[n - 1]; const u8 *base = abre_musica(peca_musica[m->peca]), *p = base + ((u32)m->partitura << 8);
     XGM2_load(p);                                     // a tabela de sons do arquivo vai vazia
     and_posto = 0;                                    // e o andamento volta ao normal; o ajuste da ordem 85/86 vale tambem para a musica nova, como no original
-    poe_sons(m, base); pcm_mapa();
+    poe_sons(m, base); macio = FALSE; pcm_mapa();
     if (quadro) retoma_poe(p, quadro, som_timbres); else XGM2_playTrack(0);
+}
+
+__attribute__((noinline, optimize("Os"), section(".gcc_except_table.tela_c"))) void som_mono(u8 liga)                 // ordem F3 (Config, e ao carregar um jogo): 1 = as vozes do chip, que ficam a esquerda, no meio ou a direita, passam todas para os dois lados. As ondas, os pratos e os sons gravados ja sao dos dois
+{
+    vu8 *t = Z80RAM + MOTOR_LADOS; u8 k, p; const u8 v = liga ? 0xC0 : 0;
+    Z80_requestBus(TRUE); p = Z80RAM[MOTOR_MONO1];
+    if (p != v)
+    {
+        Z80RAM[MOTOR_MONO1] = Z80RAM[MOTOR_MONO2] = v;
+        for (p = 0; p < 2; p++, t += 32) for (k = 0; k < 6; k += 2)      // cada ordem ocupa 9 bytes: direita, esquerda e os dois
+        {
+            const u16 e = t[24 + k] | t[25 + k] << 8, d = liga ? e : e - 54, q = liga ? e : e - 27;
+            t[8 + k] = d; t[9 + k] = d >> 8; t[16 + k] = q; t[17 + k] = q >> 8;
+        }
+        p = 1 ^ v;
+    }
+    Z80_releaseBus();
+    if (p != v && !guardada && !vinheta_falta) { guarda_musica(); if (guardada) { espera_dados = tocando; espera_ate = vtimer; volta_dela = 2; } }       // a voz que ja soa muda de lado na hora: a musica segue do ponto em que esta (som_passo)
 }
 
 static u8 passos_db(u8 v) { return v > 214 ? 0 : v > 151 ? 1 : v > 107 ? 2 : v > 76 ? 3 : v > 54 ? 4 : v > 38 ? 5 : v > 27 ? 6 : v > 12 ? 7 : 11; }      // passos de 3 decibeis (20 log v / 255)
@@ -290,8 +324,9 @@ static void som_passo(void)
     if (ramo && !arranjo_b && !troca && (tocando == 24 || tocando == 13) && N_FAIXAS >= 85) ramo_quadro();
     if (espera_dados && (s32)(vtimer - espera_ate) >= (volta_dela && retoma_falta() ? 30 : 0))       // a conta que ainda falta anda nas sobras por mais meio segundo
     {
-        const bool volta = volta_dela;
-        if (volta) { agora = 16 << 7; aplica(16); passo = (quer - agora) / 40 + 1; arranjo_b = guardada_b; guardada = volta_dela = 0; }      // volta do volume 10 ao cheio em 16 passos (Spc_RestoreSong)
+        const u8 volta = volta_dela;
+        if (volta == 1) { agora = 16 << 7; aplica(16); passo = (quer - agora) / 40 + 1; }
+        if (volta) { arranjo_b = guardada_b; guardada = volta_dela = 0; }      // volta do volume 10 ao cheio em 16 passos (Spc_RestoreSong)
         carrega_musica(faixa(espera_dados, arranjo_b), volta ? guardada_q : 0); espera_dados = 0; conta_idade = 0;
     }
     if (troca)
@@ -436,7 +471,7 @@ static bool ef_cala(void)                   // so se o canal estiver com um efei
     vu8 *a = Z80RAM + 0x1DFC; bool r = FALSE;
     pega();
     if ((Z80RAM[0x102] & 4 && EF_DELE(Z80RAM[0x1F2])) || (Z80RAM[0x100] & 4 && EF_DELE(a[1]))) { a[0] = a[1] = 0; Z80RAM[0x10B] = 0x1F; Z80RAM[0x100] |= 4; r = TRUE; }
-    Z80_releaseBus(); ef_emenda = 0; ef_toca = NULL;
+    Z80_releaseBus(); ef_emenda = 0; ef_toca = NULL; if (ef_cru) ef_cru = 1;
     return r;
 }
 static void ef_solta(void) { chip_vivo = FALSE; chip_faltam = chip_espera = 0; chip_vivo = TRUE; ef_vem = NULL; ef_cala(); }
@@ -445,8 +480,9 @@ static void ef_som(const Efeito *e)
     u8 modo = 0;
     som_n = 0;                              // o que comeca agora so conta os quadros daqui em diante
     ef_dado = abre_som(peca_efeito[e->peca]) + ((u32)e->onde << 8);
-    ef_cru = 0;
-    if (e->meia & 0x80) { ef_cru = e->comeco * 3 / 10 + 3; if (pcm_geral || ef_corta) { modo = 0x60; pcm_mapa(); } }
+    ef_solto = !(e->meia & 0x80);           // no SNES a musica e os efeitos tem volumes separados (ordens 81, 82 e 83): com a musica em zero o efeito toca inteiro
+    ef_cru = e->volta ? 0xFFFF : ((u32)e->comeco * 3 / 10 << (e->meia & 1)) + 3;
+    if (pcm_geral || (!ef_solto && ef_corta)) { modo = 0x60; pcm_mapa(); }
     pega(); ef_pede((u32)ef_dado, e->comeco, modo | 0x10 | (e->meia & 1 ? 14 : 15) | (e->volta ? 0x80 : 0), e->meia & 0x80 ? 0 : 0x80); Z80_releaseBus(); ef_emenda = e->volta ? 2 : 0; ef_toca = e;
 }
 static void ef_liga(const Efeito *e)
@@ -470,7 +506,7 @@ static void quadro_volume(void)             // a tabela troca de uma vez, com o 
 }
 static void ef_quadro(void)                 // fora da interrupcao: o motor nao aceita duas ordens ao mesmo tempo
 {
-    if (ef_cru && !--ef_cru) pcm_mapa();        // a casa 3 volta para a musica
+    if (ef_cru && ef_cru != 0xFFFF && !--ef_cru) pcm_mapa();        // a casa 3 volta para a musica
     if (ef_vem && !(--ef_adia & 0x7F)) { const Efeito *e = ef_vem; ef_vem = NULL; if (ef_adia) ef_som(e); else { ef_liga(e); if (ef_vem) ef_adia--; } return; }       // bit 7: so falta o som gravado
     if (ef_emenda && !--ef_emenda)
     {

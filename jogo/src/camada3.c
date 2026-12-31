@@ -7,6 +7,7 @@
 // Enquanto o golpe carrega, o cenario do plano da frente passa para o de tras (onde ha dos dois, fica o da frente, que era o que se via) e os desenhos
 // do efeito entram nos lugares de cenario que a janela nao usa: a camera nao anda na luta. No fim o mapa e refeito, duas fileiras por quadro.
 #pragma GCC optimize("O2")
+#include "eras.h"
 #define CEL 33
 #define FIL 28
 #define ALTO 0x8000
@@ -35,6 +36,13 @@ static void manda(u16 plano, s16 c, s16 l, const u16 *d, u16 n)       // n celul
 // 90 do efeito de tela: o mosaico do SNES, que o Mega nao tem. Com blocos de 8 ou de 16 pontos cada celula vira uma peca de uma cor so (a do canto dela); os tamanhos
 // 2 a 7 pediriam refazer os desenhos todos a cada 4 quadros, e a imagem fica como esta. giros: 0 = o tamanho na tela, 1 = a proxima fileira + 1.
 // O plano de tras de uma camada solta (ceu, agua, parede ao longe) nao segue o mapa da cena: le o que esta na tela, e rola_solta_refaz devolve
+__attribute__((section(".gcc_except_table.tela_c"), noinline)) bool c3_fileira(u8 l)                       // a fileira l da janela volta a ser a da cena nos dois planos
+{
+    u16 *a = DMA_allocateTemp(CEL), *b = DMA_allocateTemp(CEL); if (!a || !b) return FALSE;
+    rola_fileira(l, a, b); if (luta_pede[2] & 1) era_fileira(l, a, b);
+    manda(VDP_BG_A, rola_canto(0), rola_canto(1) + l, a, CEL); if (!cena->rola->solta) manda(VDP_BG_B, rola_canto(0), rola_canto(1) + l, b, CEL);
+    return TRUE;
+}
 static void mosaico_cor(u16 *d, u8 n, u8 g, u16 tile)
 {
     vu32 *const ctrl = (vu32 *)0xC00004; vu16 *const dado = (vu16 *)0xC00000; u8 c;
@@ -109,9 +117,10 @@ static void rolagem_(bool efeito_)
 }
 void conta_sombra(void)              // quanto do cenario esta na sombra do video: 4 fileiras de amostra (tela.c, aplica_brilho)
 {
-    extern u8 cena_na_sombra; u16 a[CEL], b[CEL]; u8 k, c, sim = 0, nao = 0, outras = 0;
+    extern u8 cena_na_sombra; u16 a[CEL], b[CEL]; u8 k, c, sim = 0, nao = 0, outras = 0, topo = 0;
+    rola_fileira(3, a, b); for (c = 0; c < CEL; c++) if ((a[c] | b[c]) & 0x7FF && (a[c] | b[c]) & ALTO) topo++;       // o ceu claro la em cima (261) nao pode descer pela metade
     for (k = 8; k < 26; k += 5) { rola_fileira(k, a, b); for (c = 0; c < CEL; c++) if ((a[c] | b[c]) & 0x7FF) { if ((a[c] | b[c]) & ALTO) nao++; else { sim++; if ((a[c] & 0x7FF ? a[c] : b[c]) & 0x4000) outras++; } } }
-    cena_na_sombra = sim >> 1 > nao ? outras > sim >> 3 ? 2 : 1 : 0;        // mais de dois tercos; 2: e parte dela nas paletas dos bonecos, que nao podem descer pela metade
+    cena_na_sombra = sim >> 1 > nao ? (outras > sim >> 3 ? 2 : 1) | (nao <= sim >> 3 && topo < CEL / 2 ? 4 : 0) : 0;        // mais de dois tercos; 4: quase toda (tela.c, CLARAO_CEDO); 2: e parte dela nas paletas dos bonecos, que nao podem descer pela metade
 }
 void c3_comeca(FxTela *f, u8 n, s16 x, s16 y)         // x, y: o alvo, na tela
 {
@@ -648,8 +657,8 @@ void c3_passo(void)                         // uma vez por quadro da luta
     rolou = 0;
     if (!fase) return;
     q = Q;
-    if (cena_na_sombra == 1 && q->limpa != c3_limpa()) { extern void aplica_brilho(void); q->limpa ^= 1; aplica_brilho(); }
-    if (fase == C3_VE) { for (v = 0; v < 8 && q->k < FIL && !(v > 3 && TARDE(80)); v++) olha(q); if (q->k == FIL) { fase = C3_LUGAR; if (cena_na_sombra == 1 && (q->reg.n || q->forma)) { extern void golpe_cenario_muda(void); golpe_cenario_muda(); } } }       // as pecas do golpe ficam nas paletas da gente, que nao descem com a do cenario
+    if ((cena_na_sombra & 3) == 1 && q->limpa != c3_limpa()) { extern void aplica_brilho(void); q->limpa ^= 1; aplica_brilho(); }
+    if (fase == C3_VE) { for (v = 0; v < 8 && q->k < FIL && !(v > 3 && TARDE(80)); v++) olha(q); if (q->k == FIL) { fase = C3_LUGAR; if ((cena_na_sombra & 3) == 1 && (q->reg.n || q->forma)) { extern void golpe_cenario_muda(void); golpe_cenario_muda(); } } }       // as pecas do golpe ficam nas paletas da gente, que nao descem com a do cenario
     else if (fase == C3_LUGAR) acha_lugar(q);
     else if (fase == C3_ARRUMA) muda_lugar(q);
     else if (fase == C3_JUNTA) { const u32 t0 = vtimer; do junta(q); while (q->k < FIL && (vtimer == t0 || (vtimer == t0 + 1 && ({ const u8 l_ = GET_VCOUNTER; l_ >= 224 || l_ < 170; }))));  if (q->k == FIL) { fase = C3_CORES; u8 i; const u8 n = ((q->junta_ & 4 ? q->reg.n * 2 : q->reg.n) + 3) >> 2; for (v = 0; v < n; v++) for (i = 0; i < 4; i++) rola_toma(4 * q->base[v] + i); misto = misto == 3; q->n = q->fag = q->flin = q->fk = q->fpal = 0; memset(q->posta, 0, sizeof(q->posta)); } }
@@ -694,8 +703,7 @@ void c3_passo(void)                         // uma vez por quadro da luta
         if (!q->k) { q->tremeu = 0; q->x = q->y = 0; rolagem_(FALSE); q->k = 1; return; }
         for (v = 0; v < 2 && q->k <= FIL; v++, q->k++)
         {
-            u16 *a = DMA_allocateTemp(CEL), *b = DMA_allocateTemp(CEL); if (!a || !b) break;
-            const u8 l = esconde == 2 ? FIL - q->k : q->k - 1; rola_fileira(l, a, b); manda(VDP_BG_A, rola_canto(0), rola_canto(1) + l, a, CEL); if (!cena->rola->solta) manda(VDP_BG_B, rola_canto(0), rola_canto(1) + l, b, CEL);
+            if (!c3_fileira(esconde == 2 ? FIL - q->k : q->k - 1)) break;
         }
         if (q->k > FIL) { cedo_luta = 0, fase = C3_NADA; if (cena->rola->solta) rola_solta_larga(); }
         return;

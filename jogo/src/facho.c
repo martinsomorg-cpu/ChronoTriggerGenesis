@@ -15,6 +15,9 @@ static struct {
 #include "luz_presa.h"
 #define TILE_LUZ 544                        // cena_grande.teto: 96 lugares nas cenas com luz
 extern bool cortina_janela(u8 x0, u8 y0, u8 x1, u8 y1); extern void cortina_desde(u16 n);
+extern u16 *rola_temp(u16 n);
+// Montar o facho leva mais de meio quadro de TV, e a imagem anterior pode estar pronta esperando o intervalo: sem olhar no meio da conta ela perdia a vez (era a perda da 321 e da 494)
+#define VEZ { if (pendente) copia_se_der(16); }
 #define JANELA (facho_on == 3 && F.modo == 1)
 u8 facho_on;                                // 1: a tinta (F1) so vale dentro da forma; 2 e 3: disco escuro do eclipse, sem nada com a tinta
 
@@ -78,7 +81,7 @@ static void disco(u8 *a, u8 *b, s16 cx, s16 cy, u8 r, bool corta)       // corta
         for (i = 0; i < 2; i++) { const s16 l = i ? cy - d : cy + d; if (l >= 0 && l < 224) { const u8 e = max(cx - w, 0), f = min(cx + w, 255); a[l] = corta ? max(a[l], e) : e; b[l] = corta ? min(b[l], f) : f; } }
     }
 }
-static void contorno(u8 *a, u8 *b)          // em cada linha, do ponto mais a esquerda ao mais a direita (C3, WinFx_BuildQuad; o circulo: WinFx_BuildCircle)
+static __attribute__((optimize("O2"), noinline)) void contorno(u8 *a, u8 *b)          // em cada linha, do ponto mais a esquerda ao mais a direita (C3, WinFx_BuildQuad; o circulo: WinFx_BuildCircle)
 {
     u16 y; u8 i;
     memset(a, 255, 224); memset(b, 0, 224);
@@ -103,7 +106,11 @@ static void contorno(u8 *a, u8 *b)          // em cada linha, do ponto mais a es
         x = (x0 << 7) | 63;
         {
             u32 z = (u32)x << 9; const u32 p = (u32)(s32)passo << 9; u8 *pa = a + y0, *pb = b + y0; u16 n = min(y1, fim + 1) > y0 ? min(y1, fim + 1) - y0 : 0;       // x >> 7 fica na metade de cima: sem deslocar
-            for (; n; n--, z += p) { const u8 v = z >> 16; if (v < *pa) *pa = v; pa++; if (v > *pb) *pb = v; pb++; }
+            while (n)
+            {
+                u16 k = min(n, 64); n -= k; VEZ
+                for (; k; k--, z += p) { const u8 v = z >> 16; if (v < *pa) *pa = v; pa++; if (v > *pb) *pb = v; pb++; }
+            }
             if (y1 <= fim) { a[y1] = min(a[y1], x1); b[y1] = max(b[y1], x1); }
         }
     }
@@ -111,24 +118,75 @@ static void contorno(u8 *a, u8 *b)          // em cada linha, do ponto mais a es
     if (y < 224) { a[y] = 255; b[y] = 0; for (y = 223; y && a[y] > b[y]; y--) ; a[y] = 255; b[y] = 0; }
 }
 
-// As pecas de um pedaco de borda, coluna por coluna. A conta que mais pesa no facho (60 linhas de TV por quadro na 494): as mascaras saem de tabela
+// As pecas de um pedaco de borda, coluna por coluna: as mascaras saem de tabela
 static const u32 DE_LA[8] = {0xFFFFFFFF, 0x0FFFFFFF, 0x00FFFFFF, 0x000FFFFF, 0x0000FFFF, 0x00000FFF, 0x000000FF, 0x0000000F}, ATE_LA[8] = {0xF0000000, 0xFF000000, 0xFFF00000, 0xFFFF0000, 0xFFFFF000, 0xFFFFFF00, 0xFFFFFFF0, 0xFFFFFFFF};
-static __attribute__((optimize("O2"))) u32 *borda(u32 *d, const u8 *a, const u8 *b, s16 x, u8 col, u8 y, u8 alt, const u32 *m)
+// Cada fatia de 8 linhas: ate onde vao as bordas nela (l0 a l1 a esquerda, r0 a r1 a direita) e quantas linhas tem forma. A peca toda vazia ou toda cheia sai de uma vez: so a que a borda corta vai linha por linha
+typedef struct {u8 l0, l1, r0, r1, tem, n;} Fatia;
+static __attribute__((optimize("O2"), noinline)) u32 *borda(u32 *d, const u8 *a, const u8 *b, const Fatia *f0, s16 x, u8 col, u8 lin, const u32 *m)
 {
-    const u16 n = y + alt > 224 ? 224 - y : alt;
-    for (a += y, b += y; col--; x += 8)
+    const u32 m0 = m[0], m1 = m[1], m2 = m[2], m3 = m[3];
+    for (; col--; x += 8)
     {
-        const u8 *p = a, *q = b; u16 l;
-        for (l = 0; l < n; l++)
+        const Fatia *f = f0; const u8 *pa = a, *pb = b; u8 k;
+        for (k = lin; k--; f++, pa += 8, pb += 8)
         {
-            const s16 i = *p++, j = *q++, e = i - x, f = j - x;     // de e ate f, dentro desta coluna de 8 pontos
-            u32 v = 0;
-            if (e <= 7 && f >= 0 && i <= j) { v = m[l & 3]; if (e > 0) v &= DE_LA[e]; if (f < 7) v &= ATE_LA[f]; }
-            *d++ = v;
+            if (!f->tem || f->l0 > x + 7 || f->r1 < x) { *d++ = 0; *d++ = 0; *d++ = 0; *d++ = 0; *d++ = 0; *d++ = 0; *d++ = 0; *d++ = 0; continue; }
+            const bool esq = f->l1 > x, dir = f->r0 < x + 7;
+            if (f->tem == 8 && !(esq && dir))
+            {
+                u8 l;
+                if (!esq && !dir) { *d++ = m0; *d++ = m1; *d++ = m2; *d++ = m3; *d++ = m0; *d++ = m1; *d++ = m2; *d++ = m3; continue; }
+                if (esq) for (l = 0; l < 8; l++) { const s16 e = pa[l] - x; *d++ = e <= 0 ? m[l & 3] : e > 7 ? 0 : m[l & 3] & DE_LA[e]; }
+                else for (l = 0; l < 8; l++) { const s16 e = pb[l] - x; *d++ = e >= 7 ? m[l & 3] : e < 0 ? 0 : m[l & 3] & ATE_LA[e]; }
+                continue;
+            }
+            u8 l;
+            for (l = 0; l < f->n; l++)
+            {
+                const s16 i = pa[l], j = pb[l], e = i - x, g = j - x;     // de e ate g, dentro desta coluna de 8 pontos
+                u32 v = 0;
+                if (e <= 7 && g >= 0 && i <= j) { v = m[l & 3]; if (e > 0) v &= DE_LA[e]; if (g < 7) v &= ATE_LA[g]; }
+                *d++ = v;
+            }
+            for (; l < 8; l++) *d++ = 0;
         }
-        for (; l < alt; l++) *d++ = 0;
     }
     return d;
+}
+typedef struct {u8 l0, wl, wr, alt, lin, fina, estreito; s16 x, zr;} Pedaco;
+static bool pedaco(Pedaco *p, const Fatia *f, s16 y, s16 y1, u8 h)            // as medidas de um pedaco de h linhas; FALSE: nao tem forma nele
+{
+    u8 l0 = 255, l1 = 0, r0 = 255, r1 = 0, k; const u8 alt = min(h, y1 - y + 1), lin = (alt + 7) >> 3; s16 x;
+    for (k = lin; k--; f++) if (f->tem) { l0 = min(l0, f->l0); l1 = max(l1, f->l1); r0 = min(r0, f->r0); r1 = max(r1, f->r1); }
+    if (l0 > r1) return FALSE;
+    l0 &= ~1; p->wl = ((l1 - l0) >> 3) + 1; x = l0 + (p->wl << 3);
+    if (x + 8 > r0) { p->wl = ((r1 - l0) >> 3) + 1; p->wr = 0; p->zr = x; }     // estreito: as duas bordas na mesma peca
+    else { p->zr = x + ((r0 + 1 - x) & ~7); p->wr = r1 < p->zr ? 0 : ((r1 - p->zr) >> 3) + 1; }
+    p->fina = (alt >> 3) < lin || lin == 1 ? 4 : 0;                             // a fileira que nao enche os 8 pontos tem peca propria
+    p->l0 = l0; p->x = x; p->alt = alt; p->lin = lin; p->estreito = x + 8 > r0;
+    return TRUE;
+}
+static const u8 PASSO[4] = {32, 16, 8, 16};          // as bordas nao cabem: pedacos mais baixos, que acompanham melhor a linha inclinada; o ultimo aceita degraus
+static __attribute__((optimize("O2"), noinline)) u8 escolhe(const Fatia *fat, s16 y_ini, s16 y1)                          // o primeiro passo em que tudo cabe, sem desenhar nada (antes desenhava, jogava fora e recomecava: ate 5 quadros de TV na 494)
+{
+    u8 q; Pedaco p; s16 y;
+    for (q = 0; q < 3; q++)
+    {
+        const u8 h = PASSO[q]; const Fatia *f = fat; u8 t = CHEIOS, n = 0;
+        for (y = y_ini; y <= y1; y += h, f += h >> 3)
+        {
+            if (!pedaco(&p, f, y, y1, h)) continue;
+            if (t + (p.wl + p.wr) * p.lin + p.fina > LUGARES) break;
+            t += (p.wl + p.wr) * p.lin; n += (p.wl + 3) >> 2;
+            if (!p.wr && p.estreito) continue;
+            n += (p.wr + 3) >> 2;
+            if (p.x >= p.zr) continue;
+            n += ((u8)((p.zr - p.x + 31) >> 5)) * (p.lin == 1 || !p.fina ? 1 : 2); t += p.fina;
+        }
+        if (y <= y1) continue;
+        return n >= MAX_S ? 3 : q;
+    }
+    return 3;
 }
 static void sprite(s16 x, u8 y, u8 col, u8 lin, u8 t)
 {
@@ -157,7 +215,7 @@ static u32 *disco_monta(u32 *d)             // os blocos do quarto de baixo, a d
     }
     return d;
 }
-static u8 monta(void)                       // FALSE: nao houve memoria neste quadro; tenta no outro
+static __attribute__((optimize("O2"), noinline)) u8 monta(void)                       // FALSE: nao houve memoria neste quadro; tenta no outro
 {
     const u8 forca = tinta_agora(); const u8 tom = F.modo > 4 || JANELA ? 4 : !(forca & 31) ? 0 : (forca & 31) < 10 ? 1 : (forca & 31) < 18 ? 2 : (forca & 31) < 26 ? 3 : 4;
     u8 *a, *b; u32 *base, *d; s16 y, y1; u8 t = CHEIOS; const u32 *m;
@@ -168,7 +226,7 @@ static u8 monta(void)                       // FALSE: nao houve memoria neste qu
         if (atrasos != atr0) { atr0 = atrasos; pesado = 90; } else if (pesado) pesado--;
         if (pesado && tom == F.tom && (vez ^= 1)) return TRUE;
     }
-    if (!(a = (u8 *)DMA_allocateTemp(224 + (LUGARES - CHEIOS) * 16 + 256))) return FALSE;
+    if (!(a = (u8 *)rola_temp(224 + (LUGARES - CHEIOS) * 16 + 256))) return FALSE;
     b = a + 224; base = (u32 *)(b + 224); m = malha[tom];
     if (tom != F.tom) { u16 i; for (i = 0; i < 128; i++) base[i] = m[i & 3]; DMA_queueDma(DMA_VRAM, base, TILE0 * 32, 256, 2); base += 128; F.tom = tom; }
     if (JANELA) { F.sujo = 0; F.n = 0; janela(); return TRUE; }
@@ -176,35 +234,38 @@ static u8 monta(void)                       // FALSE: nao houve memoria neste qu
     F.sujo = 0; F.n = 0; contorno(a, b); d = base;
     for (y = 0; y < 224 && a[y] > b[y]; y++) ;
     for (y1 = 223; y1 > y && a[y1] > b[y1]; y1--) ;
-    static const u8 PASSO[4] = {32, 16, 8, 16};      // as bordas nao cabem: recomeca com pedacos mais baixos, que acompanham melhor a linha inclinada; o ultimo aceita degraus
-    const s16 y_ini = y & ~1; u8 tenta = 0, h;
-    de_novo: h = PASSO[tenta]; F.n = 0; t = CHEIOS; d = base;
-    for (y = y_ini; y <= y1; y += h)
+    const s16 y_ini = y & ~1; const u8 n_fat = y > y1 ? 0 : (y1 - y_ini + 8) >> 3; Fatia fat[29], *f; u8 h, tenta;
     {
-        u8 l0 = 255, l1 = 0, r0 = 255, r1 = 0; const u8 alt = min(h, y1 - y + 1), lin = (alt + 7) >> 3; s16 l, x, zr; u8 wl, wr;
-        for (l = y; l < y + alt; l++) if (a[l] <= b[l]) { l0 = min(l0, a[l]); l1 = max(l1, a[l]); r0 = min(r0, b[l]); r1 = max(r1, b[l]); }
-        if (l0 > r1) continue;
-        l0 &= ~1; wl = ((l1 - l0) >> 3) + 1; x = l0 + (wl << 3);
-        if (x + 8 > r0) { wl = ((r1 - l0) >> 3) + 1; wr = 0; zr = x; }           // estreito: as duas bordas na mesma peca
-        else { zr = x + ((r0 + 1 - x) & ~7); wr = r1 < zr ? 0 : ((r1 - zr) >> 3) + 1; }
-        const u8 cheias = lin == 1 ? 0 : alt >> 3, fina = cheias < lin ? 4 : 0;   // a fileira que nao enche os 8 pontos tem peca propria
-        if (t + (wl + wr) * lin + fina > LUGARES)                                          // nao cabe: contorno em degraus de 8 pontos com a peca cheia
+        const u8 *pa = a + y_ini, *pb = b + y_ini; s16 falta = y1 - y_ini + 1;
+        for (f = fat; f < fat + n_fat; f++, falta -= 8)
         {
-            if (tenta < 3) { tenta++; goto de_novo; }
+            u8 l0 = 255, l1 = 0, r0 = 255, r1 = 0, tem = 0, l;
+            if (!(falta & 56)) VEZ
+            f->n = min(8, falta);
+            for (l = f->n; l; l--) { const u8 i = *pa++, j = *pb++; if (i > j) continue; tem++; if (i < l0) l0 = i; if (i > l1) l1 = i; if (j < r0) r0 = j; if (j > r1) r1 = j; }
+            f->l0 = l0; f->l1 = l1; f->r0 = r0; f->r1 = r1; f->tem = tem;
+        }
+    }
+    VEZ tenta = escolhe(fat, y_ini, y1); h = PASSO[tenta];
+    for (y = y_ini, f = fat; y <= y1; y += h, f += h >> 3)
+    {
+        Pedaco p; s16 l, x; u8 lin, cheias;
+        if (!pedaco(&p, f, y, y1, h)) continue;
+        lin = p.lin; cheias = lin == 1 ? 0 : p.alt >> 3;
+        if (t + (p.wl + p.wr) * lin + p.fina > LUGARES)                                    // nao cabe nem assim: contorno em degraus de 8 pontos com a peca cheia
+        {
             for (l = 0; l < lin; l++) { const u8 k = min(y + l * 8 + 4, y1); s16 c; for (c = a[k] & ~1; c < b[k]; c += 32) sprite(c, y + l * 8, min(4, ((b[k] - c) >> 3) + 1), 1, 0); }
             continue;
         }
-        d = borda(d, a, b, l0, wl, y, lin << 3, m);
-        for (l = 0; l < wl; l += 4) { const u8 c = min(4, wl - l); sprite(l0 + l * 8, y, c, lin, t); t += c * lin; }
-        if (!wr && x + 8 > r0) continue;
-        const s16 meio = x;
-        d = borda(d, a, b, zr, wr, y, lin << 3, m);
-        for (l = 0; l < wr; l += 4) { const u8 c = min(4, wr - l); sprite(zr + l * 8, y, c, lin, t); t += c * lin; }
-        if (meio >= zr) continue;
-        for (x = meio; x < zr; x += 32) { const u8 c = min(4, (zr - x) >> 3); if (cheias) sprite(x, y, c, cheias, 0); if (fina) sprite(x, y + cheias * 8, c, 1, t); }
-        if (fina) { for (l = 0; l < 32; l++) { const u8 k = cheias * 8 + (l & 7); *d++ = k < alt && a[y + k] <= b[y + k] ? m[l & 3] : 0; } t += 4; }
+        VEZ d = borda(d, a + y, b + y, f, p.l0, p.wl, lin, m);
+        for (l = 0; l < p.wl; l += 4) { const u8 c = min(4, p.wl - l); sprite(p.l0 + l * 8, y, c, lin, t); t += c * lin; }
+        if (!p.wr && p.estreito) continue;
+        VEZ d = borda(d, a + y, b + y, f, p.zr, p.wr, lin, m);
+        for (l = 0; l < p.wr; l += 4) { const u8 c = min(4, p.wr - l); sprite(p.zr + l * 8, y, c, lin, t); t += c * lin; }
+        if (p.x >= p.zr) continue;
+        for (x = p.x; x < p.zr; x += 32) { const u8 c = min(4, (p.zr - x) >> 3); if (cheias) sprite(x, y, c, cheias, 0); if (p.fina) sprite(x, y + cheias * 8, c, 1, t); }
+        if (p.fina) { for (l = 0; l < 32; l++) { const u8 k = cheias * 8 + (l & 7); *d++ = k < p.alt && a[y + k] <= b[y + k] ? m[l & 3] : 0; } t += 4; }
     }
-    if (F.n >= MAX_S && tenta < 3) { tenta = 3; goto de_novo; }
     if (d != base) DMA_queueDma(DMA_VRAM, base, (TILE0 + CHEIOS) * 32, (d - base) << 1, 2);
     return TRUE;
 }

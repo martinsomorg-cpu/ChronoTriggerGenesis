@@ -20,7 +20,9 @@ ligou, SOM = [], []                       # a imagem e o som de cada quadro de u
 def anda(imagens, sons):
     t.audio.clear(); t.est['grava'] = True; roda(1); t.est['grava'] = False
     imagens.append(imagem()); a = np.frombuffer(bytes(t.audio), np.int16).astype(float); sons.append(float((a ** 2).mean()) if len(a) else 0.)
-for _ in range(N + 60): anda(ligou, SOM)
+TELA = 180 if any('sem_licenca' in k for k in simb) else 0      # a primeira tela (sem_licenca.h) so aparece ao ligar, nunca no Reset: o resto e igual, 180 quadros depois
+for _ in range(N + 60 + TELA): anda(ligou, SOM)
+del ligou[:TELA], SOM[:TELA]
 def volume(x): return 10 * np.log10(np.add.reduceat(np.array(x[:N]), range(0, N, 60)) / 60 + 100)          # um numero por segundo, em dB
 core.retro_get_memory_data.restype = C.c_void_p
 def saves(): return C.string_at(core.retro_get_memory_data(0), 16384)

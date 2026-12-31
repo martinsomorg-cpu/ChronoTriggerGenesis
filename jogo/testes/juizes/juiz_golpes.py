@@ -5,13 +5,18 @@ import os, sys, json, subprocess, time
 from pathlib import Path
 J = Path(os.environ.setdefault("CTMD_J", str(Path(sys.argv[2]).resolve().parent.parent) if len(sys.argv) > 2 and sys.argv[2].endswith(".bin") and (Path(sys.argv[2]).resolve().parent.parent / "testes").is_dir() else str(__import__('pathlib').Path(__file__).resolve().parents[2])));      # a pasta da ROM medida: a lista de cenas tem de ser a dela
 sys.dont_write_bytecode = True; sys.path[:0] = [str(J / "ferramentas"), str(J / "testes")]
-D_, CENA, POS, QUANTOS = "DOWN", 132, (8, 61), 520      # 440 cortava o golpe seguinte do inimigo, que cai no quadro 439 do SNES
+D_, CENA, POS, QUANTOS = "DOWN", 132, (8, 61), int(os.environ.get("QUADROS", 520))      # 440 cortava o golpe seguinte do inimigo, que cai no quadro 439 do SNES
 # nome: (grupo, vaga de quem usa, linha do menu 0 Att 1 Tech 2 Item, posicao na lista, vagas prontas junto)
 GOLPES = dict(ataque_crono=((0, 1, 2), 0, 0, 0, ()), ataque_marle=((0, 1, 2), 1, 0, 0, ()), ataque_lucca=((0, 1, 2), 2, 0, 0, ()), ataque_frog=((0, 4, 2), 1, 0, 0, ()), cyclone=((0, 1, 2), 0, 1, 0, ()), slash=((0, 1, 2), 0, 1, 1, ()),
               aura=((0, 1, 2), 1, 1, 0, ()), provoke=((0, 1, 2), 1, 1, 1, ()), flame_toss=((0, 1, 2), 2, 1, 0, ()), hypno_wave=((0, 1, 2), 2, 1, 1, ()), slurp=((0, 4, 2), 1, 1, 0, ()), slurp_cut=((0, 4, 2), 1, 1, 1, ()),
               lightning=((0, 1, 2), 0, 1, 2, ()), ice=((0, 1, 2), 1, 1, 2, ()), fire=((0, 1, 2), 2, 1, 2, ()), water=((0, 4, 2), 1, 1, 2, ()),
               item=((0, 1, 2), 0, 2, 0, ()))
-# as tecnicas duplas e triplas ainda nao entram aqui: falta por na ficha que elas foram aprendidas
+# qualquer tecnica pelo numero dela (rom, C0:C15C4), as duplas e triplas tambem: tNN = Crono, Marle e Lucca; tNN_g = o grupo (t43_042 = Crono, Frog e Lucca); tNN_g_v = quem usa. Escolhe a 3a tecnica da lista (um inimigo) e troca o numero
+# e os parceiros na fila (93F3 e 93F4), a mesma nos dois consoles
+def tec(n):
+    a = n[1:].split('_'); g = tuple(int(c) for c in a[1]) if len(a) > 1 else (0, 1, 2); v = int(a[2]) if len(a) > 2 else 0; return (g, v, 1, 2 if g[v] < 5 else 0, tuple(k for k in range(3) if k != v))
+for n_ in ','.join(sys.argv[1:]).split(','):
+    if n_[:1] == 't' and len(n_) > 2 and all(c in '0123456789ABCDEF' for c in n_[1:3]): GOLPES[n_] = tec(n_)
 for k in range(4): GOLPES[f"inimigo_{k}"] = ((0, 1, 2), 3 + k, -1, 0, ())
 def corre(le, poe, roda, foto, nome, P, L):
     import numpy as np
@@ -38,7 +43,15 @@ def corre(le, poe, roda, foto, nome, P, L):
         def anda(n):
             for _ in range(n): segura(solto); roda(1)
         solto |= set(juntos); [poe(0xAFAB + k, 1) for k in juntos]; anda(40); vida()
-        for b in [D_] * linha + ["A"] + [D_] * idx + ["A", "A"][: 2 if linha else 1]: roda(3, b); anda(14); passos.append(g())
+        T_ = int(nome[1:3], 16) if nome[:1] == 't' and nome[1:3].strip('0123456789ABCDEF') == '' else 0; ps = [k for k in range(3) if k != vaga]; par = 0xFF if T_ < 0x39 else 0xF0 | next(k for k in ps if k in juntos) if T_ < 0x66 else ps[0] | ps[1] << 4
+        def troca():
+            if T_ and w(0x93EE + 7 * vaga) & 0x2040 == 0x2040 and le(0x93F4 + 7 * vaga) != T_:
+                poe(0x93F3 + 7 * vaga, par); poe(0x93F4 + 7 * vaga, T_)
+        def anda(n):
+            for _ in range(n): troca(); segura(solto); roda(1)
+        for b in [D_] * linha + ["A"] + [D_] * idx + ["A", "A"][: 2 if linha else 1]:
+            for _ in range(3): roda(1, b); troca()
+            anda(14); passos.append(g())
     else: poe(0xAFAB + vaga, 1)
     F, V = [], [[w(0x5E30 + 0x80 * k) for k in range(7)]]; ev = []; O = []
     for q in range(QUANTOS):

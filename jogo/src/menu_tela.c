@@ -513,12 +513,13 @@ VOLTA void mt_poe_numero(void)              // C2:F1DA: os algarismos de 8A em $
     }
     M8(0x8F) = f; gAH = 0; gX = 0xFFFF; gY = y; menu_db = 0x7E;
 }
-VOLTA void mt_som(void)                      // C7:0004: 18 e 19 = efeito, 14 = musica (a tela de troca aberta pela historia), 81 = volume da musica aos poucos. FALTA: F3 (mono ou estereo da configuracao)
+VOLTA void mt_som(void)                      // C7:0004: 18 e 19 = efeito, 14 = musica (a tela de troca aberta pela historia), 81 = volume da musica aos poucos. F3 = mono ou estereo (Config, e ao carregar)
 {
     const u8 c = M8(0x1E00), a = M8(0x1E01);
     if ((c == 0x18 || c == 0x19) && a != 0xFF) efeito(a);
     else if (c == 0x14 || c == 0x11) toca_musica(a);        // 11 = a que tocava antes
     else if (c == 0x81) volume_musica(a, M8(0x1E02));
+    else if (c == 0xF3) som_mono(a);
 }
 VOLTA void menu_porta(u16 o, u8 v)
 {
@@ -613,14 +614,11 @@ VOLTA void mt_letras(void)
 void menu_toque(void);
 static void menu_controle(void)
 {
-    vu8 *const p = (vu8 *)0xA10003; u8 a, b, c, d; u16 v;
-    #define PULA asm volatile("nop\n\tnop\n\tnop\n\tnop")
+    extern u16 seis_botoes(void); extern u8 tres; u16 v;
     if (!T->cego) { menu_toque(); return; }
     Z80_enableBusProtection();
-    *p = 0x40; PULA; a = *p; *p = 0; PULA; b = *p; *p = 0x40; PULA; *p = 0; PULA; *p = 0x40; PULA; *p = 0; PULA; c = *p; *p = 0x40; PULA; d = *p; *p = 0; PULA; *p = 0x40;
-    Z80_disableBusProtection();
-    v = ((a & 0x3F) | ((b & 0x30) << 2) | ((c & 0x0F) ? 0x0F00 : (u16)(d & 0x0F) << 8)) ^ 0x0FFF;
-    if (c & 0x0F) v = v & BUTTON_START ? 0 : v & BUTTON_C ? (v & ~BUTTON_C) | BUTTON_X : v;
+    v = seis_botoes(); Z80_disableBusProtection();
+    if (tres) v = v & BUTTON_START ? 0 : v & BUTTON_C ? (v & ~BUTTON_C) | BUTTON_X : v;
     T->pad = v; T->pad_t |= v;
 }
 static void controle_ja(void)               // o que foi apertado desde a volta passada, mais o que ainda esta
@@ -677,7 +675,7 @@ static void controle_do_quadro(void)        // C2: NmiPad
     e = M8(0xD19);
     if (M8(0xF2) & 0xFE || M8(0xF3)) { if (M8(0xF4) || M8(0xF5)) e = 0; } else e = 1;
     M8(0xD19) = e; M8(0xFC) = demora[e & 1]; M8(0xD18) = 0;
-    if ((M8(0xF2) & m) == m) M8(0x83) = m;
+    if ((M8(0xF2) & m) == m) M8(0xD83) = m;
 }
 
 // ------------------------------------------------------------------ os bonecos (C2:F3CA a F8FF): paginas de 40h bytes em 1800
@@ -1898,7 +1896,26 @@ VOLTA vu8 marco_[24]; static u8 marco_n;
 #endif
 static u8 config_ja; u8 config[32] = {0x84, 0xA0, 1, 0x80, 0x08, 0x40, 0x08, 0x02, 0x04, 0x10, 0x20};      // 2990 em diante; 3 a 10: os botoes (tela.c olha a toda hora, e vale antes do primeiro menu)
 static u16 semente;
-u8 voo_snes[21] = {[18] = 0, [2] = 0xA0, [4] = 0xA0, [5] = 1};       // 027E, 027F e 0290 a 02A2: onde estao a Epoch e o outro veiculo; o jogo ainda nao usa, mas vai e volta no arquivo
+#define VOO_(i) mem[0x406 + ((i) < 2 ? (i) : (i) + 0x10)]            // 027E, 027F e 0290 a 02A2: onde estao a Epoch e os pterodatilos, e o estado do voo (o mapa os guarda em mem, mundo_motor.c). Vao no arquivo, e o menu olha: voando nao se salva (C2:CEDC)
+u8 voo_perdido;                           // o arquivo aberto e da 1.0 a 1.0.8, que nao guardava a Epoch: o mapa a poe no chao de novo (mundo_motor.c, voo_conserta)
+static __attribute__((noinline)) void conserta_arquivo(void)
+{
+    const u8 h = mem[0], f = mem[0x1F0]; u8 i, k;
+    voo_perdido = FALSE;
+    if (!(VOO_(6) & 0x80))                  // num arquivo inteiro o bit 7 de 0294 esta sempre ligado: a cena 23 o liga quando o jogo comeca [CERTO: roteiro]
+    {
+        VOO_(6) = mem[0xBA] & 0x80 ? 0xA0 : 0x80; VOO_(0) = 0;       // 7F:00BA bit 7: ela ja voltou da Blackbird, com asas (roteiro 275)
+        voo_perdido = h >= 0xAE;            // AE: o roteiro 163, em 2300, entrega a Epoch
+        if (mem[0xAB] & 0x80) { voo_perdido = FALSE; VOO_(17) = 0xD9; VOO_(18) = 1; }       // 7F:00AB bit 7: ela espera no Fim dos Tempos
+    }
+    // Quem caiu da reserva (o D3 e o D4 empurravam as seis vagas) volta para ela. So da D3 em diante, quando a cena 406 junta todos; fora fica quem a historia tirou: o Crono ate voltar a vida (7F:0057, roteiro 67), o Robo na floresta (7F:01F0), o Magus que nao entrou (7F:01E0)
+    if (h >= 0xD3) for (i = 0; i < 7; i++)
+    {
+        if (!(ENTROU << i & 0x80) || (!i && !(mem[0x57] & 0x40)) || (i == 3 && f & 0x70 && !(f & 0x80)) || (i == 6 && !(mem[0x1E0] & 0x40))) continue;
+        for (k = 0; k < 9 && (k < 3 ? grupo[k] : reserva[k - 3]) != i; k++);
+        if (k == 9) for (k = 0; k < 6; k++) if (reserva[k] == NADA) { reserva[k] = i; break; }
+    }
+}
 u8 cursor_luta[30];                       // 2C7C a 2C99, que tambem vai no save: a memoria do cursor da luta (batalha.c). Por heroi: linha, topo e lugar na lista, tecnica; no fim, topo e lugar dos itens
 static u8 cursor_arq[10];     // 0411 a 041A: a linha em que cada tela do menu ficou, e em 0414 o ultimo arquivo (C2:D09A abre a tela de gravar nele)
 static u8 botoes_arq[8] = {0x80, 0x08, 0x40, 0x08, 0x02, 0x04, 0x10, 0x20}; static u8 grupo_arq[9] = {128, 128, 128, 128, 128, 128, 128, 128, 128}; u8 resto_arq[7];       // 2989 a 298F e o mapa de botoes do original (0408): o jogo nao usa, mas o arquivo tem de continuar valendo no SNES
@@ -1929,7 +1946,7 @@ static u8 jan2_ok; static void entra(u8 pedido, u16 x, u8 px, u8 py, u8 lado, u8
     // o que e do jogo entra na memoria do SNES
     if (!config_ja) { config_ja = TRUE; for (i = 0; i < 12; i++) config[i] = menu_le(0xC2FCA6UL + i); if (modo_espera) config[0] = 0x84; else config[0] = 0xC4; }
     copia_vira(FIM_(0x2400), item_num, 256); copia_vira(FIM_(0x2500), item_qtd, 256);
-    if (pedido && !E_MUNDO(cena_atual) && musica_tocando()) config[0x1E] = musica_tocando();      // 29AE: a musica do lugar, que a tela de troca devolve ao sair
+    if (pedido && (!E_MUNDO(cena_atual) || mem[0x1ED]) && musica_tocando()) config[0x1E] = musica_tocando();      // 29AE: a musica do lugar, que a tela de troca devolve ao sair
     for (i = 0; i < 32; i++) *(FIM_(0x2990) - i) = config[i];
     for (i = 0; i < 7; i++) *(FIM_(0x2989) - i) = resto_arq[i];
     for (i = 0; i < 9; i++) *(FIM_(0x2980) - i) = grupo_arq[i];          // 81: da equipe, mas longe agora
@@ -1942,8 +1959,9 @@ static u8 jan2_ok; static void entra(u8 pedido, u16 x, u8 px, u8 py, u8 lado, u8
     for (i = 0; i < 8; i++) *(FIM_(0x408) - i) = botoes_arq[i];
     for (i = 0; i < 10; i++) *(FIM_(0x411) - i) = cursor_arq[i];
     for (i = 0; i < 30; i++) *(FIM_(0x2C7C) - i) = cursor_luta[i];
-    for (i = 0; i < 2; i++) *(FIM_(0x27E) - i) = voo_snes[i];
-    for (i = 0; i < 19; i++) *(FIM_(0x290) - i) = voo_snes[2 + i];
+    for (i = 0; i < 2; i++) *(FIM_(0x27E) - i) = VOO_(i);
+    for (i = 2; i < 21; i++) *(FIM_(0x28E) - i) = VOO_(i);
+    if (voo_perdido) M8(0x294) &= 0x7F;     // ainda sem lugar: o arquivo continua marcado para o conserto
     for (i = 0; i < 32; i++) *(FIM_(0x2860) - i) = menu_le(0xCC0260UL + i);
     if (pedido)                             // 0100: a cena, x, y, lado; 0105: a cena de antes; 010A: a mesma, como entrou (C0, Field_SaveState)
     {
@@ -1967,8 +1985,7 @@ static void sai(void)                       // e volta para o jogo
     for (i = 0; i < 8; i++) botoes_arq[i] = *(FIM_(0x408) - i);
     for (i = 0; i < 10; i++) cursor_arq[i] = *(FIM_(0x411) - i);
     for (i = 0; i < 30; i++) cursor_luta[i] = *(FIM_(0x2C7C) - i);
-    for (i = 0; i < 2; i++) voo_snes[i] = *(FIM_(0x27E) - i);
-    for (i = 0; i < 19; i++) voo_snes[2 + i] = *(FIM_(0x290) - i);
+    if (recomeca) { memset(mem + 0x406, 0, 0x33); for (i = 0; i < 2; i++) VOO_(i) = *(FIM_(0x27E) - i); for (i = 2; i < 21; i++) VOO_(i) = *(FIM_(0x28E) - i); }
     { const u8 *const l = lugar_(), *const r = FIM_(0x400); if (l[-1] < 2) { destino.cena = l[0] | l[-1] << 8; destino.x = l[-2]; destino.y = l[-3]; destino.dir = l[-4] & 3; destino.desvio = l[-4] >> 2 & 3; cena_anterior = l[-5] | l[-6] << 8; for (i = 0; i < 8; i++) lugar_ant[i] = l[-7 - (s16)i]; }
       if (recomeca && !E_MUNDO(destino.cena)) resto_arq[0] = 0;          // C0:0C5E: quem carrega numa cena comeca sem as marcas da ultima luta; no mapa elas ficam
       if (recomeca) jogo_inicio = vtimer - (((u32)(r[-5] * 10 + r[-4]) * 60 + r[-3] * 10 + r[-2]) * 60 + r[-1]) * 60 - r[0]; }
@@ -1982,6 +1999,7 @@ static void sai(void)                       // e volta para o jogo
     for (i = 0; i < 6; i++) { const u8 g = *(FIM_(0x2983) - i); reserva[i] = g & 0x80 ? NADA : g; }
     ouro = M8(0x2C53) | (u32)M8(0x2C54) << 8 | (u32)M8(0x2C55) << 16; semente = M8(0x29AD);
     for (k = 0; k < 8; k++) for (i = 0; i < 5; i++) { const u8 c = *(FIM_(0x2C23) - 6 * k - i); nome_heroi[k][i] = c < 0xA0 ? 255 : c == 0xEF ? 79 : c - 0xA0; }
+    if (recomeca) conserta_arquivo();
 }
 VOLTA vu8 menu_aberto; VOLTA u16 menu_livre;
 u32 jogo_inicio;                            // vtimer quando a historia comecou: o relogio do menu (TIME)
@@ -2106,7 +2124,7 @@ static void menu_abre(u8 pedido, u16 x, void (*passo)(void), void (*volta)(void)
 static void nada_(void) { fecha_quadro(); }
 u8 menu_carrega(void)                       // a tela dos arquivos, ao ligar: TRUE = um arquivo foi aberto (destino diz onde o jogo continua); FALSE = jogo novo
 {
-    memset(mem, 0, 512); mem[0x61] = 2; memset(item_num, 0, 256); memset(item_qtd, 0, 256); memset(grupo, NADA, 3); memset(reserva, NADA, 6); ouro = 0; config_ja = FALSE; memset(cursor_arq, 0, 10); destino.cena = 0xFFFF; recomeca = FALSE;
+    memset(mem, 0, 512); memset(mem + 0x406, 0, 0x33); mem[0x61] = 2; memset(item_num, 0, 256); memset(item_qtd, 0, 256); memset(grupo, NADA, 3); memset(reserva, NADA, 6); ouro = 0; config_ja = FALSE; memset(cursor_arq, 0, 10); destino.cena = 0xFFFF; recomeca = FALSE;
     menu_abre(0, 0, nada_, nada_); recomeca = FALSE;
     return destino.cena != 0xFFFF;
 }

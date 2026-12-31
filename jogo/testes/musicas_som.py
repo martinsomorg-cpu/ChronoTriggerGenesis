@@ -3,7 +3,7 @@ import sys, os; sys.path.insert(0, 'ferramentas')
 import numpy as np, testar as t
 P, seg, L = sys.argv[1], float(sys.argv[2]), [int(a) for a in sys.argv[3:]]
 os.makedirs(P, exist_ok=True)
-t.roda(40, 'B'); t.roda(20)
+t.roda(90, 'B'); t.roda(20)
 at = 0
 for i in L:
     while at < i: t.roda(3, 'RIGHT'); t.roda(3); at += 1

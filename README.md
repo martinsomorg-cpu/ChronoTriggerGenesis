@@ -27,6 +27,20 @@ It is **not an emulator**: it is a program made for the Mega Drive. The tools he
 
 ▶️ **[Watch version 1.0 side by side with the SNES on YouTube](https://youtu.be/_79x4oW19zw)**
 
+These pictures were taken from version 1.0.9 running as a Mega Drive game in an emulator:
+
+<p>
+<img src="pictures/photo_fair.png" width="205" alt="The Millennial Fair">
+<img src="pictures/photo_map.png" width="205" alt="The world map of 1000 A.D.">
+<img src="pictures/photo_battle.png" width="205" alt="A battle in the castle of Magus">
+<img src="pictures/photo_menu.png" width="205" alt="The menu">
+<br>
+<img src="pictures/photo_trial.png" width="205" alt="The trial">
+<img src="pictures/photo_race.png" width="205" alt="The bike race">
+<img src="pictures/photo_castle.png" width="205" alt="The top of the castle of Magus">
+<img src="pictures/photo_bridge.png" width="205" alt="The fight on the bridge">
+</p>
+
 ## Is this an "AI game"?
 
 No. The game is the original *Chrono Trigger*, made by people in 1995. What was built here is the program that translates it to the Mega Drive.

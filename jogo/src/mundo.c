@@ -1105,7 +1105,8 @@ void mundo_som(u8 c, u8 a, u8 b, u8 d)
         case 0x18: case 0x19: efeito(a); break;
         case 0x80: case 0x81: volume_musica(a, b); break;
         case 0x82: case 0x83: volume_efeitos(a, b); break;
-        case 0x85: case 0x86: case 0x88: andamento_musica(a, b); break;
+        case 0x85: case 0x86: andamento_musica(a, b); break;
+        case 0x88: ramo_musica(a); break;                // o ponto da historia: a musica 13 tem uma parte que so toca depois
         case 0xF0: toca_musica(0); efeito(255); break;
         case 0xF2: efeito(255); break;
     }
@@ -1307,6 +1308,7 @@ const Entrada *mundo(u8 qual, u8 x, u8 y, u8 dir)
         const u8 m = B_(0x27C);
         if (m == 5 || m == 9)
         {
+            mr_sai();                       // o menu olha e salva o estado do voo e as marcas do mapa (7F:01F0)
             apaga(17); clareia(0, 0); fecha_sprites(0); VDP_setEnable(FALSE); guarda9(FALSE); VDP_setEnable(TRUE);
             voltou = FALSE; if (m == 5) menu_jogo_com(passo_menu, volta_menu); else troca_grupo_com(passo_menu, volta_menu);
             if (B_(0x1B58)) B_(0x1B59)++;
@@ -1328,7 +1330,7 @@ const Entrada *mundo(u8 qual, u8 x, u8 y, u8 dir)
     apaga(18); clareia(0, 0); nivel = 0;
     for (i = 0; i < 4; i++) passo_nada();   // 3 a 14 quadros pretos antes de a cena mudar; a carga do lugar espera em preto_snes (main.c) [CERTO:]
     if (persp_on) { persp_fecha(); persp_on = FALSE; }
-    mr_sai();
+    mr_sai(); volume_efeitos(0, 255);       // C2:24D5: a cena seguinte recebe os efeitos inteiros (a 382, depois do voo da historia)
     VDP_setScrollingMode(HSCROLL_PLANE, VSCROLL_PLANE);
     VDP_setHorizontalScroll(BG_A, 0); VDP_setHorizontalScroll(BG_B, 0);
     fecha_sprites(0); i = 0;
